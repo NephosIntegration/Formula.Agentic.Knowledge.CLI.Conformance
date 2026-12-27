@@ -1,0 +1,5 @@
+{"case": "no-markdown", "glob": [], "status": 0, "files": 0, "version": null, "findings": [[".", null, "W125"]]}
+{"case": "lowercase-extension", "glob": ["Asset.md"], "status": 1, "files": 1, "version": null, "findings": [[".", null, "W125"], ["Asset.md", 1, "E002"]]}
+{"case": "uppercase-extension", "glob": ["Asset.MD"], "status": 1, "files": 1, "version": null, "findings": [[".", null, "W125"], ["Asset.MD", 1, "E002"]]}
+{"case": "lowercase-reserved", "glob": ["index.md", "sub/log.md"], "status": 1, "files": 2, "version": "0.3", "findings": [["sub/log.md", 1, "E005"]]}
+{"case": "mixed-case-reserved", "glob": ["Index.md", "sub/LOG.MD"], "status": 0, "files": 2, "version": "0.3", "findings": [["Index.md", 1, "W120"], ["sub/LOG.MD", 1, "W120"]]}
