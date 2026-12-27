@@ -6,10 +6,6 @@
   "required": [
     "toolVersion",
     "reportVersion",
-    "specification",
-    "scope",
-    "lintRequested",
-    "policy",
     "capabilities",
     "limitations",
     "occurrences",
@@ -152,7 +148,28 @@
           "minLength": 1
         }
       },
-      "additionalProperties": false
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "not": {
+                  "const": "COMPLETE"
+                }
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "reason"
+            ],
+            "properties": {
+              "reason": true
+            }
+          }
+        }
+      ]
     },
     "limitation": {
       "type": "object",
@@ -447,5 +464,36 @@
         }
       ]
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "summary": {
+            "type": "object",
+            "required": [
+              "complete"
+            ],
+            "properties": {
+              "complete": {
+                "const": true
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "scope",
+          "lintRequested",
+          "policy"
+        ],
+        "properties": {
+          "scope": true,
+          "lintRequested": true,
+          "policy": true
+        }
+      }
+    }
+  ]
 }

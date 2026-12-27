@@ -21,11 +21,11 @@ Stable working EC identifiers are preserved. These are scenario inputs and inten
 | EC-003 | Separate catalog and docs directories | Layout alone valid | SPEC §§3.3, 5.2 |
 | EC-004 | Ordinary uncataloged Markdown / unrelated asset | Absence of entry alone is not a violation | CLI-D007 |
 | EC-005 | Managed source marker without designating relationship | Under provisional §5.5, an established owned source is orphaned only after sufficient negative inspection. Missing evidence leaves absence unconfirmed. | CLI-D007, FAK #13 |
-| EC-006 | Nested independent example base | Establish a distinct child using §5.5 evidence before excluding its subtree. Physical nesting alone cannot justify exclusion or attribution. No implicit child assessment. | CLI-D006/D007, provisional §5.5 |
+| EC-006 | Nested independent example base | Establish independence using sufficient CLI boundary evidence. Exclude the subtree from selected-base membership without assessing child conformance or reporting its internal diagnostics. | CLI-D006/D007, provisional §5.5 |
 | EC-007 | Multiple levels of nested bases | Counts and reconciliation proposed, not required | CLI-D007 |
 | EC-008 | Multiple units designate a single managed source | No one-to-one restriction; evaluate each applicable identity relationship | SPEC §3.5, CLI-D030 |
 | EC-009 | Two bases designate shared source | An external designation does not transfer ownership or replace the owning base's qualifying relationship. No external fetch in MVP. | Provisional §5.5, CLI-D006 |
-| EC-010 | Parent catalog root . overlaps nested catalog | Prune an established nested subtree. A parent catalog rooted within that child fails containment. | SPEC §5.1, provisional §5.5 |
+| EC-010 | Parent catalog root . overlaps nested catalog | Exclude artifacts of a confirmed independent subtree. When actual containment of the parent's declared catalog cannot be determined, stop dependent discovery and disclose the limitation. | SPEC §5.1–5.3, CLI-D007/D036 |
 | EC-011 | External target unavailable | No external retrieval; report target resolution unassessed, local declarations assessed | CLI-D006 |
 | EC-012 | Unreadable eligible artifact | Incomplete inspection; no inferred absence | SPEC §5.1 |
 | EC-013 | Run from subdirectory without manifest | Exit 2 without upward search | CLI-D005/D012 |
@@ -69,7 +69,7 @@ Stable working EC identifiers are preserved. These are scenario inputs and inten
 | CLI-D025/026 | Normative complete but eligible lint incomplete; same resource unneeded without --lint; ineligible lint vs unconfirmed; same code different approved catalog contexts; suppression still executes checks; no skip. |
 | CLI-D027/028 | Strict and config conflict; strict plus warning gate; malformed embedded tool policy ignored in strict without ignoring normative envelope; help/version, unknown positional commands, explicit/empty config; consumer report comparison. |
 | CLI-D029/030 | Foreign source self-suppression ignored; distinct relationship contexts, entry-local no redundant context, invocation-level no location/context, omit unavailable type, strict reports both. |
-| CLI-D031 | Self-reference, multi-artifact cycles, symlinks/junctions, same file via paths, overlapping catalog roots, nested manifests, unreadable directory and partial discovery. Under provisional §5.5, test positive matches, unresolved boundaries and qualifying-denial cases without child assessment or unsupported absence claims. |
+| CLI-D031 | Self-reference, cycles, symlinks/junctions, overlapping roots, partial discovery and the [CLI-D007 boundary evidence cases](requirements.md#reverse-integrity-and-nested-bases-cli-d007-upstream-13). Test marked invalid, reliably unmarked and unclassifiable manifests separately. Test proven independence despite unrelated child defects and uncertain actual catalog containment. |
 | CLI-D032–034 | Sequential invocation with changed facts/policy; successful check no diagnostic; unknown applicability not false; unavailable prerequisite; one rule multiple codes; no mandatory per-check count; suppression independent. |
 | CLI-D035/036 | Malformed YAML/recognized loader exceptions vs unexpected errors; independent recovery without speculative mechanisms; preserve partial report; later run reveals further findings; internal/external links and junctions, traversal, binaries ignored, permission denied, deep/oversized YAML, invalid encoding, huge file counts, concurrent changes; assert zero target writes. |
 

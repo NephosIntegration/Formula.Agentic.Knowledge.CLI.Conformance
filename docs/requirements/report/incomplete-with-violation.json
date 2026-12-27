@@ -3,7 +3,7 @@
   "reportVersion": "0.1.0-draft.1",
   "specification": {
     "contractVersion": "0.1.0-draft.1",
-    "sourceRevision": "6e3335a2683184eba9baa96274a586e2df3acec1",
+    "sourceRevision": "a4c4244049281db1d4ed4af1bba87a69985223ba",
     "okfRevision": "dfef2d1572aba0f9a1b7d305f6cf02836b62cce1"
   },
   "scope": {
@@ -19,10 +19,11 @@
   "capabilities": {
     "fak": {
       "status": "UNCONFIRMED",
-      "reason": "A required catalog candidate could not be read."
+      "reason": "The unreadable boundary candidate leaves membership and possible designations unconfirmed."
     },
     "okf": {
-      "status": "COMPLETE"
+      "status": "UNCONFIRMED",
+      "reason": "The unreadable candidate prevents establishing applicable native OKF checks."
     },
     "lint": {
       "status": "NOT_REQUESTED",
@@ -32,9 +33,16 @@
   "limitations": [
     {
       "capability": "FAK",
-      "reason": "Unable to read an eligible catalog candidate.",
+      "reason": "Cannot establish ownership or exclude a possible independent subtree.",
       "location": {
-        "path": "catalog/unreadable.md"
+        "path": "examples/knowledge.md"
+      }
+    },
+    {
+      "capability": "OKF",
+      "reason": "Cannot classify the candidate or determine required OKF assessment.",
+      "location": {
+        "path": "examples/knowledge.md"
       }
     }
   ],
@@ -54,6 +62,17 @@
         "path": "catalog/manual.md",
         "artifactType": "Catalog Entry"
       }
+    },
+    {
+      "code": "FAK-COMMON-OPERATIONAL-BOUNDARY_EVIDENCE_UNAVAILABLE",
+      "type": "COMMON",
+      "category": "OPERATIONAL",
+      "severity": "ERROR",
+      "message": "Unable to read a relevant boundary candidate.",
+      "suppressed": false,
+      "location": {
+        "path": "examples/knowledge.md"
+      }
     }
   ],
   "summary": {
@@ -62,12 +81,17 @@
     "policyPassed": false,
     "exitCode": 2,
     "total": {
-      "detected": 1,
+      "detected": 2,
       "suppressed": 0,
-      "reported": 1
+      "reported": 2
     },
     "byType": {
       "VALIDATE": {
+        "detected": 1,
+        "suppressed": 0,
+        "reported": 1
+      },
+      "COMMON": {
         "detected": 1,
         "suppressed": 0,
         "reported": 1
@@ -78,17 +102,27 @@
         "detected": 1,
         "suppressed": 0,
         "reported": 1
-      }
-    },
-    "bySeverity": {
-      "ERROR": {
+      },
+      "OPERATIONAL": {
         "detected": 1,
         "suppressed": 0,
         "reported": 1
       }
     },
+    "bySeverity": {
+      "ERROR": {
+        "detected": 2,
+        "suppressed": 0,
+        "reported": 2
+      }
+    },
     "byCode": {
       "FAK-VALIDATE-NORMATIVE-SOURCE_ID_MISMATCH": {
+        "detected": 1,
+        "suppressed": 0,
+        "reported": 1
+      },
+      "FAK-COMMON-OPERATIONAL-BOUNDARY_EVIDENCE_UNAVAILABLE": {
         "detected": 1,
         "suppressed": 0,
         "reported": 1

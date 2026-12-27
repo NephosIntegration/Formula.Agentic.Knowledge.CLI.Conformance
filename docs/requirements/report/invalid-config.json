@@ -1,0 +1,79 @@
+{
+  "toolVersion": "0.0.0-example",
+  "reportVersion": "0.1.0-draft.1",
+  "scope": {
+    "basePath": ".",
+    "kind": "LOCAL_BASE",
+    "description": "Selected synthetic local base. External dependencies excluded."
+  },
+  "lintRequested": false,
+  "capabilities": {
+    "fak": {
+      "status": "UNCONFIRMED",
+      "reason": "Assessment did not start after the invocation failure."
+    },
+    "okf": {
+      "status": "UNCONFIRMED",
+      "reason": "Assessment did not start after the invocation failure."
+    },
+    "lint": {
+      "status": "NOT_REQUESTED",
+      "reason": "The parsed invocation did not select lint."
+    }
+  },
+  "limitations": [
+    {
+      "capability": "INVOCATION",
+      "reason": "The selected configuration could not be parsed."
+    }
+  ],
+  "occurrences": [
+    {
+      "code": "FAK-COMMON-OPERATIONAL-INVALID_CONFIGURATION",
+      "type": "COMMON",
+      "category": "OPERATIONAL",
+      "severity": "ERROR",
+      "message": "The selected configuration could not be parsed.",
+      "suppressed": false
+    }
+  ],
+  "summary": {
+    "complete": false,
+    "conformance": "UNDETERMINED",
+    "policyPassed": false,
+    "exitCode": 2,
+    "total": {
+      "detected": 1,
+      "suppressed": 0,
+      "reported": 1
+    },
+    "byType": {
+      "COMMON": {
+        "detected": 1,
+        "suppressed": 0,
+        "reported": 1
+      }
+    },
+    "byCategory": {
+      "OPERATIONAL": {
+        "detected": 1,
+        "suppressed": 0,
+        "reported": 1
+      }
+    },
+    "bySeverity": {
+      "ERROR": {
+        "detected": 1,
+        "suppressed": 0,
+        "reported": 1
+      }
+    },
+    "byCode": {
+      "FAK-COMMON-OPERATIONAL-INVALID_CONFIGURATION": {
+        "detected": 1,
+        "suppressed": 0,
+        "reported": 1
+      }
+    }
+  }
+}

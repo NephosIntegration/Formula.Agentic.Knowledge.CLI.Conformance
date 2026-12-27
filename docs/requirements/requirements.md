@@ -77,7 +77,17 @@ Scenario: Unsupported version is not a fabricated violation
 
 ### Reverse integrity and nested bases (CLI-D007; upstream #13)
 
-Provisional acceptance under the [proposed upstream baseline](../planning/implementation-proposal.md#supported-specification-baseline-to-review). Require owned managed sources to reconcile by actual destination and source identity with one or more eligible canonical managed designations in their own catalog. Apply the upstream nested-manifest boundary rule before admitting artifacts. Keep CLI-D036 filesystem restrictions. A positive match does not require complete negative evidence for that source. No normative orphan rule follows from the pre-refinement snapshot.
+Provisional acceptance under the [proposed upstream baseline](../planning/implementation-proposal.md#supported-specification-baseline-to-review). Require an owned managed source to reconcile by actual destination and identity with one or more eligible canonical managed designations in its own catalog. An orphan requires sufficient evidence of both ownership and absence. The CLI assesses one selected base. Its own boundary recognition avoids false attribution and is subject to CLI-D036. A positive match does not require complete negative evidence for that source. The pre-refinement snapshot has no normative orphan requirement.
+
+Use the selected manifest and verified collection evidence to establish membership. Physical location alone and a conventional filename are insufficient. Investigate a plausible independent subtree only as necessary for the selected assessment, using a relevant declaration or equivalent reliable evidence. A confirmed independent subtree is excluded from the selected base's catalog and managed-source assessment. Do not enumerate it for reverse reconciliation, assess its overall conformance or include its internal diagnostics. Keep authorized, explicitly designated forward dependencies separate. No production discovery algorithm, recursive child scan or staging convention is assumed.
+
+| Boundary evidence | Selected-base assessment |
+|---|---|
+| Reliably unmarked document using the conventional filename | It supplies no marker or boundary. Continue using other reliable membership evidence. |
+| Malformed or unreadable content prevents establishing marker presence | Do not treat the document as unmarked. Leave affected membership unconfirmed unless independently established. |
+| Reliably marked but invalid manifest | Invalid data does not establish independence or parent ownership. Independently reliable identity and boundary evidence can suffice even if unrelated manifest fields fail. Do not report child-internal diagnostics as selected-base findings. |
+| Recognizable manifest but unresolved identity or boundary | Do not claim parent ownership or child exclusion. Report the impact on required checks. |
+| Actual containment of a declared catalog locator cannot be established | Do not traverse or attribute its records. The locator-dependent work remains unconfirmed. Independently established base boundaries stay established. |
 
 ```gherkin
 Scenario: Established orphan and unrelated Markdown
@@ -90,8 +100,16 @@ Scenario: Established orphan and unrelated Markdown
 Scenario: Established nested boundary
   Given the selected base uses a flat catalog
   And a descendant root has qualifying evidence of a distinct base
+  And the independent base has an invalid internal entry
   When the parent collection is assessed
-  Then the child entries and sources are excluded from the parent collection
+  Then exclude its entries and sources from the selected collection
+  And do not reconcile its sources, assess child conformance or report its internal entry error
+
+Scenario: Conventional filename without a participation marker
+  Given an ordinary document is reliably unmarked
+  And it uses the conventional manifest filename
+  When evaluating whether its directory is a separate base
+  Then the document supplies no evidence of a boundary
 
 Scenario: Unavailable boundary
   Given an unmatched source may be owned by an unverified nested root
@@ -126,7 +144,7 @@ Scenario: Keep OKF assessment within FAK scope
   And it neither reads the nested base for an OKF rule nor reports standalone OKF bundle conformance
 ```
 
-The nested-base scenario requires a boundary under the selected specification snapshot. The provisional §5.5 rules use a supported conforming manifest and a distinct identity. They leave inaccessible or conflicting evidence unverified without granting authorization. See [upstream issue #13](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/issues/13).
+The nested-base scenario requires independently sufficient boundary evidence under the CLI assessment policy. An unreadable or unclassifiable candidate may prevent establishing applicability for both FAK and native OKF. Disclose both impacts when applicable. Recognition of a boundary conveys no authorization. See [upstream issue #13](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/issues/13).
 
 The existing [unavailable eligible content](#assessment-lifecycle-and-reliability-cli-d008-d023025-d031036) scenario applies when bounds prevent a required OKF check. Report the check as unconfirmed and preserve independent findings.
 

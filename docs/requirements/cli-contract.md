@@ -53,6 +53,8 @@ Invalid invocation, absent root manifest, malformed effective config, failure to
 
 Ineligible or unrequested lint is disclosed where appropriate, not unconfirmed. Out-of-scope external targets are not accessed and do not inherently make local assessment incomplete. policyPassed is true only if complete and effective policy satisfied. Suppression cannot turn a violation into conformance, make incomplete checks complete or restore lint eligibility.
 
+Invalid invocation or configuration may leave no established scope or effective policy. For a JSON assessment failure, retain independently established facts and omit unavailable fields. Report an operational failure and exit 2. See the [application acceptance invariants and examples](report/README.md#application-acceptance-invariants) for cross-capability limitations, uncertain ownership and known violations in partial reports.
+
 ## Configuration (illustrative, not runtime-validated schema)
 
 Within the existing `x-fak-knowledge-base` mapping, use the attributes extension for manifest policy, for example:
