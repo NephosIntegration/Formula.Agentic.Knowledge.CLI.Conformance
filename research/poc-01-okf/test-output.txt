@@ -1,0 +1,36 @@
+
+> test
+> node --test probe.test.ts
+
+✔ unknown types and extensions pass; non-concepts and broken links are advisory (303.52671ms)
+ℹ {"status":0,"version":null,"files":3,"errors":0,"warnings":4,"info":1,"codes":[[".",null,"W125"],["README.md",1,"W120"],["doc.md",6,"W115"],["doc.md",1,"I203"],["guide.md",1,"W120"]]}
+ℹ {"status":1,"version":null,"files":3,"errors":0,"warnings":4,"info":1,"codes":[[".",null,"W125"],["README.md",1,"W120"],["doc.md",6,"W115"],["doc.md",1,"I203"],["guide.md",1,"W120"]]}
+✔ malformed YAML, duplicates, wrong shape and exact delimiters (115.580538ms)
+ℹ {"status":1,"version":"0.3","files":5,"errors":4,"warnings":0,"info":0,"codes":[["delimiter.md",1,"E002"],["duplicate.md",3,"E007"],["sequence.md",1,"E002"],["syntax.md",1,"E002"]]}
+✔ YAML 1.1, empty block and BOM differ from the candidate envelope (118.913779ms)
+ℹ {"status":1,"version":"0.3","files":4,"errors":1,"warnings":1,"info":0,"codes":[["core.md",3,"E007"],["empty.md",1,"W120"]]}
+✔ reserved-file checks depend on the identified bundle role (142.569417ms)
+ℹ {"status":1,"version":"0.3","files":3,"errors":3,"warnings":0,"info":0,"codes":[["sub/index.md",1,"E004"],["sub/log.md",1,"E006"],["sub/log.md",4,"E005"]]}
+✔ a copied allowlist bounds recursion; the original tree enlists the nested base (296.567328ms)
+ℹ {"status":0,"version":null,"files":1,"errors":0,"warnings":1,"info":0,"codes":[[".",null,"W125"]]}
+ℹ {"status":0,"version":null,"files":3,"errors":0,"warnings":2,"info":0,"codes":[[".",null,"W125"],["nested/README.md",1,"W120"]]}
+✔ staging selected bytes changes bundle link and index semantics (241.260709ms)
+ℹ {"status":0,"version":"0.3","files":3,"errors":0,"warnings":0,"info":0,"codes":[]}
+ℹ {"status":0,"version":null,"files":1,"errors":0,"warnings":2,"info":0,"codes":[[".",null,"W125"],["doc.md",5,"W115"]]}
+✔ the Python bundle walk follows an internal file link and skips an external one (106.078502ms)
+ℹ {"status":0,"version":null,"files":2,"errors":0,"warnings":3,"info":0,"codes":[[".",null,"W125"],["internal.md",1,"W120"],["plain.md",1,"W120"]]}
+✔ the reserved root index is pre-read even when its fixture link leaves bundle scope (115.966401ms)
+ℹ {"status":0,"version":"0.2","files":1,"errors":0,"warnings":0,"info":0,"codes":[]}
+✔ operational failure, confirmed invalid bytes and unconfirmed bounded input are distinct (236.592941ms)
+ℹ {"status":1,"stderr":"UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff in position 0: invalid start byte"}
+ℹ {"status":2,"stderr":"validate.py: --now must be an RFC 3339 date-time with an offset"}
+✔ malformed optional fields and missing computation runtime stay outside the bundle error count (117.180561ms)
+ℹ {"status":0,"version":"0.3","files":2,"errors":0,"warnings":3,"info":1,"codes":[["compute.md",1,"W104"],["compute.md",1,"W111"],["compute.md",1,"W112"],["compute.md",1,"I205"]]}
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2267.975173
