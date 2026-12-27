@@ -1,0 +1,19 @@
+{
+  "name": "fak-conformance-technology-poc",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test dist/**/*.test.js",
+    "cli": "node dist/cli/cli.js"
+  },
+  "dependencies": {
+    "commander": "15.1.0",
+    "yaml": "2.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^7.1.2"
+  }
+}

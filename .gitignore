@@ -1,0 +1,13 @@
+# Isolated investigation/build outputs; no active root Node package yet.
+node_modules/
+dist/
+coverage/
+.npm-cache/
+*.tsbuildinfo
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+.env
+.env.*
+!.env.example

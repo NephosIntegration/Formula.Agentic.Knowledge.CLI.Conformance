@@ -1,0 +1,39 @@
+
+> test
+> npm run build && node --test dist/**/*.test.js
+
+
+> build
+> tsc -p tsconfig.json
+
+error: unknown option '--unknown'
+error: option '--base-path <path>' argument missing
+error: too many arguments. Expected 0 arguments but got 1: extra.
+✔ Commander provides help and version text (5.579405ms)
+✔ boolean defaults and explicit switches are parsed (3.685546ms)
+✔ path and configuration options preserve argument values (1.107066ms)
+✔ invalid and unknown options are rejected (3.242331ms)
+✔ exit mapping gives incomplete assessment precedence (0.263009ms)
+✔ JSON stdout stays parseable while verbose events use stderr (78.659773ms)
+✔ real help and version invocations exit successfully (185.486251ms)
+✔ the prototype can run from a different working directory (126.431289ms)
+✔ --strict and --config conflict is an invocation error (79.264026ms)
+✔ Node test runner can create and clean representative layouts repeatedly (30.273928ms)
+✔ all requested edge-case bases can be materialized as isolated fixtures (87.551393ms)
+✔ static-shaped relationships and policy inputs can be generated (5.392399ms)
+✔ filesystem edge cases can be represented without following them (7.778565ms)
+✔ changed, partial and cyclic discovery inputs are reproducible data (18.546338ms)
+✔ generated pathological YAML and document sizes have stable inputs (13.147569ms)
+✔ extracts YAML metadata with source ranges and leaves body separate (5.513198ms)
+✔ duplicate mapping keys are parser errors with a source position (1.84092ms)
+✔ YAML 1.2 Core scalar, alias, custom tag and recursive alias behavior is observable (9.657401ms)
+✔ metadata loading stops before a large Markdown body (16.280108ms)
+✔ invalid UTF-8 and over-limit front matter fail explicitly (5.511355ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 20
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1047.551589

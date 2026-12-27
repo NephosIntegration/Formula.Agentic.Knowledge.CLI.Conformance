@@ -1,0 +1,13 @@
+digraph G {
+graph [rankdir=TB,bgcolor="white",pad=.35,ranksep=.7,nodesep=.4,labelloc=t,fontsize=22,fontname="DejaVu Sans"]; node [shape=box,style="rounded,filled",fillcolor="#e9f1fa",color="#55728c",fontname="DejaVu Sans",margin=".19,.13"]; edge [color="#526477",fontname="DejaVu Sans",fontsize=10];
+graph [label="C4 · System context | FAK Conformance"];
+{rank=same; human [label="Maintainer [Person]"]; ci [label="CI pipeline [External system]"]; agent [label="Agent consumer [External system]"];}
+cli [label="fak-conform [Software system]\nLocal read-only assessment",fillcolor="#23639a",fontcolor=white];
+human -> cli [label="Invoke / terminal report + exit",dir=both];
+ci -> cli [label="Invoke / JSON or terminal + exit",dir=both];
+agent -> cli [label="Invoke / JSON + exit",dir=both];
+cli -> base [label="Read authorized local artifacts"];
+cli -> spec [label="Use version-matched contract assets"];
+base [label="Selected local FAK base\n[Data]"]; spec [label="Independent FAK / OKF contracts\n[Specification authority]"];
+{rank=same; base; spec;}
+}
