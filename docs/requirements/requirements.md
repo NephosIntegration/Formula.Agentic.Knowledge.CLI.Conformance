@@ -106,11 +106,14 @@ Scenario: Apply the pinned OKF requirements without Python
   Then it reports the pinned representation violation
 
 Scenario: Keep OKF assessment within FAK scope
-  Given an authorized FAK base contains an independently maintained nested base outside the selected assessment scope
+  Given an authorized FAK base contains an independently maintained nested base
+  And the nested base has been independently established to be outside the selected assessment scope
   When fak-conform assesses the selected base
   Then it assesses OKF requirements imposed by FAK in the selected scope
   And it neither reads the nested base for an OKF rule nor reports standalone OKF bundle conformance
 ```
+
+The nested-base scenario assumes an independently established scope exclusion. Physical nesting and the presence of another manifest, alone or together, are insufficient to establish exclusion while [upstream FAK issue #13](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/issues/13) remains unresolved.
 
 The existing [unavailable eligible content](#assessment-lifecycle-and-reliability-cli-d008-d023025-d031036) scenario applies when bounds prevent a required OKF check. Report the check as unconfirmed and preserve independent findings.
 

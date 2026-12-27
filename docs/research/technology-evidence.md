@@ -12,7 +12,7 @@ tags:
 
 # Technology evidence and remaining research
 
-**Status:** The completed OKF POC is adopted as engineering evidence. [CLI-D037](../decisions/decision-register.md#cli-d037--native-okf-validation-integration) approves its OKF integration direction. Other technology recommendations and production dependency versions await separate approval. Read the [original Codex report](../../research/FAK-Conformance-CLI-Technology-Validation.md), [POC instructions](../../research/poc/README.md), [test log](../../research/poc/test-output.txt) and [OKF access notes](../../research/poc/upstream/ACCESS-NOTES.md). Original POC code, tests and dependency lockfile are preserved under research/poc; they are not production code or root package dependencies.
+**Status:** POC-01 is complete. Adoption of the report as cataloged engineering evidence is pending review in [PR #2](https://github.com/NephosIntegration/Formula.Agentic.Knowledge.CLI.Conformance/pull/2). [CLI-D037](../decisions/decision-register.md#cli-d037--native-okf-validation-integration) approves its OKF integration direction. Other technology recommendations and production dependency versions await separate approval. Read the [original Codex report](../../research/FAK-Conformance-CLI-Technology-Validation.md), [POC instructions](../../research/poc/README.md), [test log](../../research/poc/test-output.txt) and [OKF access notes](../../research/poc/upstream/ACCESS-NOTES.md). Original POC code, tests and dependency lockfile are preserved under research/poc; they are not production code or root package dependencies.
 
 ## Evidence
 
@@ -24,7 +24,7 @@ tags:
 
 ## Completed POC-01
 
-The [completed investigation](../../research/poc-01-okf/README.md) recovered access to the pinned OKF sources and compared direct Python invocation, native TypeScript and narrow adaptation. Its ten Linux fixtures and reported limitations are preserved. The [decision register](../decisions/decision-register.md#cli-d037--native-okf-validation-integration) owns the adopted direction. The [roadmap](../planning/roadmap.md) tracks the specification-backed rule inventory, regression fixtures, bounded parsing, and cross-platform verification required before production adoption.
+The [completed investigation](../../research/poc-01-okf/README.md) recovered access to the pinned OKF sources and compared direct Python invocation, native TypeScript and narrow adaptation. Its ten Linux fixture results and reported limitations are preserved. The two filesystem fixtures explicitly skipped on Windows are listed in the [POC verification note](../../research/poc-01-okf/README.md#windows-fixture-coverage). The [decision register](../decisions/decision-register.md#cli-d037--native-okf-validation-integration) owns the adopted direction. The [roadmap](../planning/roadmap.md) tracks the specification-backed rule inventory, regression fixtures, bounded parsing, and cross-platform verification required before production adoption.
 
 ## Technology options
 
