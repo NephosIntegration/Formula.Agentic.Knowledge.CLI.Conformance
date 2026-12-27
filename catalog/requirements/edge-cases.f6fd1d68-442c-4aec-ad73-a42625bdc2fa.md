@@ -1,7 +1,7 @@
 ---
 type: Catalog Entry
 title: Edge cases and test-design register
-description: Preserve EC-001–039 and decision-specific candidate tests for scope, diagnostics, policy,
+description: Find EC-001–043 and decision-specific candidate tests for scope, diagnostics, policy,
   failure and filesystem behavior.
 tags:
 - testing
@@ -19,6 +19,6 @@ x-fak-catalog-entry:
     domain: requirements
 ---
 
-Preserve EC-001–039 and decision-specific candidate tests for scope, diagnostics, policy, failure and filesystem behavior.
+Use EC-001–043 to plan tests for scope, diagnostics, policy, filesystem boundaries and supported-platform provisioning.
 
 Read [Edge cases and test-design register](../../docs/requirements/edge-cases.md).

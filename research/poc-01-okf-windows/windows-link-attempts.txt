@@ -1,0 +1,32 @@
+✖ the Python bundle walk follows an internal file link and skips an external one (6.8805ms)
+✖ the reserved root index is pre-read even when its fixture link leaves bundle scope (5.8434ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 351.9848
+
+✖ failing tests:
+
+test at probe.windows.force-links.test.ts:167:1
+✖ the Python bundle walk follows an internal file link and skips an external one (6.8805ms)
+  Error: EPERM: operation not permitted, symlink 'plain.md' -> '<fixture>\bundle\internal.md'
+    errno: -4048,
+    code: 'EPERM',
+    syscall: 'symlink',
+    path: 'plain.md',
+    dest: '<fixture>\\bundle\\internal.md'
+  }
+
+test at probe.windows.force-links.test.ts:176:1
+✖ the reserved root index is pre-read even when its fixture link leaves bundle scope (5.8434ms)
+  Error: EPERM: operation not permitted, symlink '..\outside-index.md' -> '<fixture>\bundle\index.md'
+    errno: -4048,
+    code: 'EPERM',
+    syscall: 'symlink',
+    path: '..\\outside-index.md',
+    dest: '<fixture>\\bundle\\index.md'
+  }

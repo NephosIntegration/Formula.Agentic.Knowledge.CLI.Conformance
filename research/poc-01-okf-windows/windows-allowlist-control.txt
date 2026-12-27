@@ -1,0 +1,11 @@
+✔ a copied allowlist bounds recursion; the original tree enlists the nested base (346.4807ms)
+ℹ {"status":0,"version":null,"files":1,"errors":0,"warnings":1,"info":0,"codes":[[".",null,"W125"]]}
+ℹ {"status":1,"version":null,"files":4,"errors":1,"warnings":2,"info":0,"codes":[[".",null,"W125"],["Asset.MD",1,"E002"],["nested/README.md",1,"W120"]]}
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 627.4724

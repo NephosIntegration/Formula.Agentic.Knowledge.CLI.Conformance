@@ -1,7 +1,7 @@
 ---
 type: Test Scenarios
 title: Edge cases and test-design register
-description: Preserve EC-001–039 and decision-specific candidate tests for scope, diagnostics, policy,
+description: Find EC-001–043 and decision-specific candidate tests for scope, diagnostics, policy,
   failure and filesystem behavior.
 x-fak-source-id: edge-cases-source.9d99d3b6-0506-4a8d-8d1b-f54d70f2c4de
 tags:
@@ -72,6 +72,17 @@ Stable working EC identifiers are preserved. These are scenario inputs and inten
 | CLI-D031 | Self-reference, multi-artifact cycles, symlinks/junctions, same file via paths, overlapping catalog roots, nested manifests, unreadable directory, partial discovery, potential orphan vs unrelated file. Demand-driven membership candidate: no unnecessary nested inspection, positive match, unresolved/partial inspection, overlapping claims and cycles. Normative expectations contingent on #13. |
 | CLI-D032–034 | Sequential invocation with changed facts/policy; successful check no diagnostic; unknown applicability not false; unavailable prerequisite; one rule multiple codes; no mandatory per-check count; suppression independent. |
 | CLI-D035/036 | Malformed YAML/recognized loader exceptions vs unexpected errors; independent recovery without speculative mechanisms; preserve partial report; later run reveals further findings; internal/external links and junctions, traversal, binaries ignored, permission denied, deep/oversized YAML, invalid encoding, huge file counts, concurrent changes; assert zero target writes. |
+
+## Windows follow-up fixtures
+
+These candidates follow from the [Windows POC-01 evidence](../../research/poc-01-okf-windows/README.md). Their expectations come from [FAK draft §5.1](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/blob/8ed20e78318c80506e621947ecc900f789597483/specification/versions/0.1.0-draft.1/SPEC.md#51-catalog-discovery-and-filesystem-boundaries) and the existing CLI decisions.
+
+| ID | Scenario | Expected behavior / status | Trace |
+|---|---|---|---|
+| EC-040 | Marked catalog files with `.md` and mixed-case suffixes, exact `index.md` and `log.md`, and variants `Index.md` and `Log.md`. Use separate directories for case-only variants on case-insensitive volumes. | Discover exact lowercase `.md` only. Exclude exact reserved basenames at any depth. Marked variants such as `Index.md` and `Log.md` remain eligible. Verify the result independent of enumeration order. Report a scope limitation where the host cannot distinguish exact path spellings. | SPEC §5.1, CLI-D037 |
+| EC-041 | Synthetic internal and external file symlinks, a dangling link, directory symlinks and junctions, and an index symlink to a synthetic sibling. | Reject links and prevent target reads and directory traversal. Record inability to create a fixture as blocked setup. Run on a pre-provisioned runner. | CLI-D036 |
+| EC-042 | Permission-denied eligible file or catalog directory with an independently confirmed violation elsewhere. | Report incomplete required inspection and preserve the confirmed violation. Do not infer absence from denied access. Distinguish a denied read from a test runner that could not establish the intended permissions. | SPEC §5.1, CLI-D035/036, extends EC-012 |
+| EC-043 | Clean locked POC dependency provisioning, unavailable optional Python/PyYAML, and clean installed CLI invocation once packaging exists. | Record exact versions, lockfile install and invocation results. Report an unavailable comparator as a setup limitation. Verify installed production CLI behavior independently across supported platforms under the existing dependency boundary. | CLI-D037, roadmap A12 |
 
 ## Fixture strategy
 
