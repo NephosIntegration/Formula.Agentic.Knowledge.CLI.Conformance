@@ -94,6 +94,26 @@ Scenario: Nested independent example base, candidate
   And no orphan conclusion relies solely on physical nesting
 ```
 
+## Pinned OKF validation (CLI-D037)
+
+Apply every normative OKF requirement imposed by the supported FAK contract to the artifacts and relationships in authorized FAK scope. Use the contract's pinned OKF revision and the shared, bounded YAML facts. Standalone OKF bundle validation is beyond MVP. A specification-backed rule inventory must identify applicability, required evidence and outcomes, with regression fixtures and verification across supported platforms. The exact bounds, supported platform matrix and unresolved interpretations require implementation-stage review. [CLI-D037](../decisions/decision-register.md#cli-d037--native-okf-validation-integration)
+
+```gherkin
+Scenario: Apply the pinned OKF requirements without Python
+  Given a selected FAK base contains an applicable concept with duplicate YAML frontmatter keys
+  And Python is unavailable
+  When fak-conform assesses the base
+  Then it reports the pinned representation violation
+
+Scenario: Keep OKF assessment within FAK scope
+  Given an authorized FAK base contains an independently maintained nested base outside the selected assessment scope
+  When fak-conform assesses the selected base
+  Then it assesses OKF requirements imposed by FAK in the selected scope
+  And it neither reads the nested base for an OKF rule nor reports standalone OKF bundle conformance
+```
+
+The existing [unavailable eligible content](#assessment-lifecycle-and-reliability-cli-d008-d023025-d031036) scenario applies when bounds prevent a required OKF check. Report the check as unconfirmed and preserve independent findings.
+
 ## Assessment lifecycle and reliability (CLI-D008, D023–025, D031–036)
 
 ```gherkin

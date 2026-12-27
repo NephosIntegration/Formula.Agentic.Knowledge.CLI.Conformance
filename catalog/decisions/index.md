@@ -1,6 +1,6 @@
 # Decisions
 
-Individually discoverable CLI-D001–036 selections and consolidated register.
+Individually discoverable CLI-D001–037 selections and consolidated register.
 
 - [CLI architectural decision register](cli-decision-register.de083f57-8697-4d8f-880d-a087bc5a5ea4.md) — Review the complete decision baseline and status distinctions before proposing changes.
 - [CLI-D001 — Product identity and repository boundary](cli-d001.d87778b6-2780-424d-bee7-6bd717732573.md) — Founder-approved; upstream reconciliation pending. Conformance is an independently operable, standalone first tool.
@@ -39,5 +39,7 @@ Individually discoverable CLI-D001–036 selections and consolidated register.
 - [CLI-D034 — Minimal assessment accounting](cli-d034.f0e52592-ca36-4e58-9cf0-e352f19359c0.md) — Founder-approved. Retain facts/outcomes necessary for correctness, prerequisites, eligibility and completeness; no mandatory per-check execution records or considered/passed/not-applicable counters or coverage percentages.
 - [CLI-D035 — Bounded failure containment and recovery](cli-d035.52db3f74-7821-4310-a6a9-53dc4843dbd7.md) — Founder-approved. Best-effort, non-exhaustive assessment may terminate or be incomplete; later runs may find more after blockers resolved.
 - [CLI-D036 — Bounded read-only filesystem assessment](cli-d036.5cb8934f-9466-4f99-91e1-c99b9f073f36.md) — Founder-approved. Only artifacts/content within applicable FAK/OKF scope; no binary or arbitrary attachment evaluation.
+
+- [CLI-D037 — Native OKF Validation Integration](cli-d037.c9a8abf0-a940-47eb-bd98-a3fa9b8cd493.md) — Founder-approved. Use native TypeScript for applicable pinned OKF rules over shared YAML facts within FAK assessment scope.
 
 [Catalog](../index.md).

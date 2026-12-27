@@ -1,7 +1,7 @@
 ---
 type: Architecture Decision
 title: CLI architectural decision register
-description: Current CLI-D001–036 direction, status, rationale, consequences and unresolved issues.
+description: Current CLI-D001–037 direction, status, rationale, consequences and unresolved issues.
 x-fak-source-id: decision-register-source.4de121e7-d74e-49a3-8153-e805cb47cfb7
 tags:
 - architecture
@@ -11,7 +11,7 @@ tags:
 
 # CLI architecture decision register
 
-**Baseline for maintainer review.** Individual status statements reflect recorded founder directions, not the review status of this migration. No technology or production implementation approval is inferred. FAK upstream decisions use D identifiers; this project uses CLI-D identifiers. Historical proposals are superseded only where explicitly indicated.
+**Baseline for maintainer review.** Individual status statements reflect recorded founder directions, not the review status of this migration. CLI-D037 explicitly approves the OKF integration direction. Other technology selections and production implementation require separate approval. FAK upstream decisions use D identifiers; this project uses CLI-D identifiers. Historical proposals are superseded only where explicitly indicated.
 
 ## Reading guide
 
@@ -55,6 +55,7 @@ The earlier working decision page opened with an obsolete blanket proposed state
 | [CLI-D034](#cli-d034--minimal-assessment-accounting) | Minimal assessment accounting | Founder-approved |
 | [CLI-D035](#cli-d035--bounded-failure-containment-and-recovery) | Bounded failure containment and recovery | Founder-approved |
 | [CLI-D036](#cli-d036--bounded-read-only-filesystem-assessment) | Bounded read-only filesystem assessment | Founder-approved |
+| [CLI-D037](#cli-d037--native-okf-validation-integration) | Native OKF Validation Integration | Founder-approved |
 
 ## CLI-D001 — Product identity and repository boundary
 
@@ -280,7 +281,7 @@ The earlier working decision page opened with an obsolete blanket proposed state
 
 **Status:** Founder-directed.
 
-**Decision / direction:** One deployable CLI with libraries only where justified. SOLID, cohesive self-contained testable responsibilities, unit tests and ENG-DOC-01 teaching-oriented source documentation. Logical architecture is guidance, not inflexible class/package layout. Unified artifact analysis with classified normative/advisory rules, no duplicate full traversal; share parsed facts and load bounded content as needed. Reuse suitable OKF tooling when practical; integration selection deferred pending POC.
+**Decision / direction:** One deployable CLI with libraries only where justified. SOLID, cohesive self-contained testable responsibilities, unit tests and ENG-DOC-01 teaching-oriented source documentation. Logical architecture is guidance, not inflexible class/package layout. Unified artifact analysis with classified normative/advisory rules, no duplicate full traversal; share parsed facts and load bounded content as needed. The OKF integration choice is recorded in [CLI-D037](#cli-d037--native-okf-validation-integration).
 
 **Context, alternatives, rationale and consequences:** No microservices, public SDK, separate packages or speculative infrastructure. Choose maintainable implementation; document justified material deviations and consult founder before significant refactor/abandonment per CLI-D033. C4 context/container/component views with DOT+PNG, code diagrams once justified.
 
@@ -416,6 +417,18 @@ The earlier working decision page opened with an obsolete blanket proposed state
 
 **Trace:** CLI-D004/D006/D007/D024/D031/D035; FAK SPEC §§3, 5–6.
 
+## CLI-D037 — Native OKF Validation Integration
+
+**Status:** Founder-approved. Applies to the OKF integration direction for `fak-conform`.
+
+**Decision / direction:** Implement the normative OKF requirements applicable under each supported FAK contract natively in TypeScript, against the OKF revision pinned by that contract. Reuse the invocation's parsed YAML facts for OKF and FAK checks. FAK owns discovery, authorization and assessment scope. The pinned upstream Python validator is optional development comparison tooling. Standalone OKF bundle validation is deferred beyond MVP. All OKF requirements imposed by FAK remain in MVP scope when applicable.
+
+**Rationale and consequences:** POC-01 compared direct invocation, native checks and narrow adaptation. The upstream script traversed unselected Markdown, used different YAML semantics and returned exit 1 for both a completed report with violations and a run that ended without a report. Staging selected files changed bundle observations. Native checks can use FAK's shared parse and bounded artifact access. [POC-01 evidence](../../research/poc-01-okf/README.md)
+
+**Verification and open questions:** Require a specification-backed rule inventory tied to the FAK and OKF pins, regression fixtures, bounded parsing and cross-platform verification. Derive applicability and expected outcomes from the specifications. Use upstream results as comparative evidence. Preserve unconfirmed outcomes when required checks cannot complete. Rule interpretations, production runtime, libraries, dependency versions, packaging and implementation authorization remain open. [Requirements and scenarios](../requirements/requirements.md#pinned-okf-validation-cli-d037) · [Readiness gates](../planning/roadmap.md#ordered-next-milestones)
+
+**Trace:** CLI-D023, CLI-D031–033, CLI-D035–036. [FAK draft §§2–3, 6](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/blob/8ed20e78318c80506e621947ecc900f789597483/specification/versions/0.1.0-draft.1/SPEC.md#2-versions-and-okf-applicability) · [Pinned OKF v0.3](https://github.com/open-knowledge-format/open-knowledge-format/blob/dfef2d1572aba0f9a1b7d305f6cf02836b62cce1/SPEC.md)
+
 ## Upstream traceability
 
 - [FAK specification draft](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/blob/8ed20e78318c80506e621947ecc900f789597483/specification/versions/0.1.0-draft.1/SPEC.md) — authoritative contract independent of implementation.
@@ -428,4 +441,4 @@ The earlier working decision page opened with an obsolete blanket proposed state
 
 - [FAK issue #10](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/issues/10) — exploration; [#13](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/issues/13) — reverse integrity; [#14](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/issues/14) — extension configuration; [#15](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/issues/15) — project documentation; [#16](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/issues/16) — independent assessment; [#17](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/issues/17) — governance.
 
-This register preserves the CLI-D001–036 identifiers. New decisions should use a fresh ID when warranted; record supersession and update affected requirements and examples in the same reviewed change.
+This register preserves the CLI-D001–037 identifiers. New decisions should use a fresh ID when warranted; record supersession and update affected requirements and examples in the same reviewed change.
