@@ -1,0 +1,98 @@
+{
+  "toolVersion": "0.0.0-example",
+  "reportVersion": "0.1.0-draft.1",
+  "specification": {
+    "contractVersion": "0.1.0-draft.1",
+    "sourceRevision": "6e3335a2683184eba9baa96274a586e2df3acec1",
+    "okfRevision": "dfef2d1572aba0f9a1b7d305f6cf02836b62cce1"
+  },
+  "scope": {
+    "basePath": ".",
+    "kind": "LOCAL_BASE",
+    "description": "Selected synthetic local base. External dependencies excluded."
+  },
+  "lintRequested": false,
+  "policy": {
+    "mode": "STRICT",
+    "failOnWarnings": false
+  },
+  "capabilities": {
+    "fak": {
+      "status": "UNCONFIRMED",
+      "reason": "A required catalog candidate could not be read."
+    },
+    "okf": {
+      "status": "COMPLETE"
+    },
+    "lint": {
+      "status": "NOT_REQUESTED",
+      "reason": "Invocation did not select lint."
+    }
+  },
+  "limitations": [
+    {
+      "capability": "FAK",
+      "reason": "Unable to read an eligible catalog candidate.",
+      "location": {
+        "path": "catalog/unreadable.md"
+      }
+    }
+  ],
+  "occurrences": [
+    {
+      "code": "FAK-VALIDATE-NORMATIVE-SOURCE_ID_MISMATCH",
+      "type": "VALIDATE",
+      "category": "NORMATIVE",
+      "severity": "ERROR",
+      "message": "Managed identity differs from the canonical relationship.",
+      "suppressed": false,
+      "location": {
+        "path": "docs/manual.md",
+        "line": 4
+      },
+      "context": {
+        "path": "catalog/manual.md",
+        "artifactType": "Catalog Entry"
+      }
+    }
+  ],
+  "summary": {
+    "complete": false,
+    "conformance": "NONCONFORMANT",
+    "policyPassed": false,
+    "exitCode": 2,
+    "total": {
+      "detected": 1,
+      "suppressed": 0,
+      "reported": 1
+    },
+    "byType": {
+      "VALIDATE": {
+        "detected": 1,
+        "suppressed": 0,
+        "reported": 1
+      }
+    },
+    "byCategory": {
+      "NORMATIVE": {
+        "detected": 1,
+        "suppressed": 0,
+        "reported": 1
+      }
+    },
+    "bySeverity": {
+      "ERROR": {
+        "detected": 1,
+        "suppressed": 0,
+        "reported": 1
+      }
+    },
+    "byCode": {
+      "FAK-VALIDATE-NORMATIVE-SOURCE_ID_MISMATCH": {
+        "detected": 1,
+        "suppressed": 0,
+        "reported": 1
+      }
+    }
+  }
+}

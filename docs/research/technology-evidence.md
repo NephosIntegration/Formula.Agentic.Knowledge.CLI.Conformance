@@ -12,7 +12,7 @@ tags:
 
 # Technology evidence and remaining research
 
-**Status.** POC-01 is complete, and merged [PR #2](https://github.com/NephosIntegration/Formula.Agentic.Knowledge.CLI.Conformance/pull/2) adopted its Linux evidence into the catalog. The independent Windows follow-up is complete within its experimental limits. [CLI-D037](../decisions/decision-register.md#cli-d037--native-okf-validation-integration) records the approved OKF integration direction. Other technology recommendations and production dependency versions await separate approval. The [original Codex report](../../research/FAK-Conformance-CLI-Technology-Validation.md), [POC instructions](../../research/poc/README.md), [test log](../../research/poc/test-output.txt) and [OKF access notes](../../research/poc/upstream/ACCESS-NOTES.md) document the earlier isolated feasibility experiments.
+**Status.** Merged [PR #2](https://github.com/NephosIntegration/Formula.Agentic.Knowledge.CLI.Conformance/pull/2) adopted the completed Linux POC-01 evidence. Merged [PR #3](https://github.com/NephosIntegration/Formula.Agentic.Knowledge.CLI.Conformance/pull/3) separately adopted the bounded Windows follow-up. [CLI-D037](../decisions/decision-register.md#cli-d037--native-okf-validation-integration) records the approved OKF integration direction. The founder accepted the [MVP technology families](../../research/ajv-compatibility/README.md); exact versions and production verification remain open. The [original Codex report](../../research/FAK-Conformance-CLI-Technology-Validation.md), [POC instructions](../../research/poc/README.md), [test log](../../research/poc/test-output.txt) and [OKF access notes](../../research/poc/upstream/ACCESS-NOTES.md) document the earlier isolated feasibility experiments.
 
 ## Evidence
 
@@ -29,6 +29,8 @@ The [original investigation](../../research/poc-01-okf/README.md) recovered acce
 The [roadmap](../planning/roadmap.md#production-verification-planning) tracks the specification-backed rule inventory, regression fixtures, bounded parsing, filesystem behavior and supported-platform provisioning still required for production.
 
 ## Technology options
+
+The founder has accepted a technology baseline for implementation preparation. The [current baseline and Ajv investigation](../../research/ajv-compatibility/README.md) supersede the provisional technology recommendations below for the selected families. The Linux and Windows captures remain point-in-time evidence. Confirm exact versions and production support in the relevant increments.
 
 | Candidate | Recommendation (not approval) | Limits / further test |
 |---|---|---|

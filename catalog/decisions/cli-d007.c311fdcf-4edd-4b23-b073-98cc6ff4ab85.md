@@ -1,9 +1,7 @@
 ---
 type: Catalog Entry
 title: CLI-D007 — Reverse managed-source integrity and nested ownership
-description: Founder intent; upstream normative question OPEN. Founder intends an in-scope OKF document
-  with x-fak-source-id but no designating managed catalog relationship to be detected, preferably as a
-  normative violation.
+description: Find the founder intent and provisional upstream dependency for owned managed-source reconciliation and nested boundaries.
 tags:
 - architecture
 - decisions
@@ -21,6 +19,6 @@ x-fak-catalog-entry:
     domain: decisions
 ---
 
-Consult this decision when addressing reverse managed-source integrity and nested ownership. Status: Founder intent; upstream normative question OPEN. The selected section is the maintained decision; this catalog description is a discovery aid, not a separate approval.
+Consult this decision for reverse managed-source integrity and nested ownership. The proposed normative behavior depends on upstream contract review and immutable repinning.
 
 Read [CLI-D007 — Reverse managed-source integrity and nested ownership](../../docs/decisions/decision-register.md#cli-d007--reverse-managed-source-integrity-and-nested-ownership).

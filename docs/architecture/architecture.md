@@ -37,7 +37,7 @@ Status: founder-approved direction (CLI-D023–037). The diagrams describe logic
 |---|---|
 | CLI adapter | Parse args, help/version, exact target selection and streams; map evaluated outcome to exit. |
 | Assessment orchestration | Establish authorized scope, select supported contract, organize discovery/analysis, manage invocation lifetime, coordinate bounded failure containment. |
-| Discovery and resolution | Enumerate contract-defined eligible catalog candidates; discover and reconcile declared relationships within scope; resolve paths/IDs without arbitrary directory conventions; avoid cycles and scope escape. Reverse orphan/nested membership remains upstream issue #13. |
+| Discovery and resolution | Enumerate eligible catalog and managed-source candidates within contract-defined ownership. The provisional §5.5 baseline excludes established child roots, discloses uncertain boundaries and reconciles owned sources against eligible local designations. Verify actual paths and identities, respecting CLI-D036 restrictions. |
 | Artifact access and parsing | Read only authorized supported content parts as needed; decode UTF-8 Markdown and YAML 1.2 Core safely; retain source positions where available; project JSON-compatible logical data and apply matching schema. Reject unsafe construction, duplicate keys, invalid keys, cycles/nonfinite values, unsupported tags; enforce bounds. |
 | Unified rule analysis | Evaluate applicable normative FAK and native pinned OKF rules over shared parsed YAML facts. Evaluate eligible advisory lint separately and keep policy downstream. |
 | Diagnostic collection / definition registry | Capture minimal raw occurrences; authoritative stable code metadata and future generated catalog source. |
@@ -65,6 +65,8 @@ This is a logical ordering, not a mandate for multiple complete passes or eager 
 A rule conceptually establishes applicability, checks required reliable facts, performs assessment and returns outcome; a rule may emit zero or multiple occurrences/codes. Unknown applicability is unconfirmed when required; NOT_APPLICABLE is positively known. PASSED, FAILED, UNCONFIRMED and NOT_APPLICABLE are conceptual outcomes, not mandated public rule records. Prefer fact-based guards; simple dependencies/fallbacks are acceptable if reliable. Preserve normative eligibility for lint regardless of suppression. If whole-base gating is the simpler MVP path, record it.
 
 Invocation state distinguishes scope, descriptors/inventory, reliable facts, inspection state, rule outcomes and raw diagnostics. Access through narrow capabilities, not a universal god object; no persistent cache. Established absence differs from inability to inspect. Retain only what is required for correctness and completeness. Shared source facts reused where practical; catalog relationships assessed separately.
+
+Under the [provisional upstream refinement](../planning/implementation-proposal.md#supported-specification-baseline-to-review), carry boundary, designation and inspection evidence separately. Scope selection alone does not prove producer membership. Boundary evidence only admits or excludes local discovery under the chosen contract and prior authorization. A matching designation can complete one reverse check even if the catalog remains incomplete overall.
 
 ## Assessment layers and authority
 

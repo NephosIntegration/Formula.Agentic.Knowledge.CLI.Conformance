@@ -15,7 +15,7 @@ tags:
 
 ## Reading guide
 
-The earlier working decision page opened with an obsolete blanket proposed statement; individual later approvals govern the scope actually approved. CLI-D002 and CLI-D004 retain their original proposal history while later founder-approved decisions establish the compatible direction. CLI-D007 remains contingent on upstream issue #13. CLI-D013 and CLI-D015 distinguish decided structure and policy from provisional taxonomy. CLI-D001 is the founder-approved product direction; FAK D029 remains an upstream conflict.
+The earlier working decision page opened with an obsolete blanket proposed statement. Individual approvals govern their stated scope. CLI-D002 and CLI-D004 retain their proposal history. CLI-D007 tracks upstream issue #13 and CLI-D001 records the approved product direction. The [upstream draft PR](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/pull/18) proposes the membership contract and D029 reconciliation. CLI-D013 and CLI-D015 distinguish decided structure and policy from provisional taxonomy.
 
 | ID | Topic | Status |
 |---|---|---|
@@ -25,7 +25,7 @@ The earlier working decision page opened with an obsolete blanket proposed state
 | [CLI-D004](#cli-d004--local-first-read-only) | Local-first read-only | Direction confirmed by CLI-D006 and CLI-D035–036; original proposal not separately approved |
 | [CLI-D005](#cli-d005--knowledge-base-target-selection) | Knowledge base target selection | Founder-directed |
 | [CLI-D006](#cli-d006--assessment-boundary) | Assessment boundary | Founder-approved |
-| [CLI-D007](#cli-d007--reverse-managed-source-integrity-and-nested-ownership) | Reverse managed-source integrity and nested ownership | Founder intent; upstream normative question OPEN |
+| [CLI-D007](#cli-d007--reverse-managed-source-integrity-and-nested-ownership) | Reverse managed-source integrity and nested ownership | Founder intent and dependent proposal pending upstream review |
 | [CLI-D008](#cli-d008--comprehensive-but-bounded-validation) | Comprehensive but bounded validation | Founder-approved |
 | [CLI-D009](#cli-d009--lint-finding-suppression-and-configuration-sources) | Lint finding suppression and configuration sources | Founder-approved direction; exact external schema pending |
 | [CLI-D010](#cli-d010--normative-diagnostic-suppression) | Normative diagnostic suppression | Founder-approved |
@@ -119,7 +119,11 @@ The earlier working decision page opened with an obsolete blanket proposed state
 
 ## CLI-D007 — Reverse managed-source integrity and nested ownership
 
-**Status:** Founder intent; upstream normative question OPEN.
+**Status.** Founder intent recorded. The dependent proposal below applies only to the provisional upstream snapshot pending review and repinning.
+
+**Dependent proposal.** For the proposed §5.5 baseline, use the selected manifest's root and the upstream boundary evidence rule. Prune an established child without assessing it. Do not enlist an uncertain subtree or claim it is a verified exclusion. Compare each owned source's actual destination and source identity with eligible local canonical managed designations. A match passes reverse integrity for that source. Establish an orphan only with sufficient negative evidence. CLI-D036 continues to reject symbolic links and forbid junction traversal. CLI-D031 still leaves discovery scheduling and depth of applicable reads implementation choices. [Provisional baseline and adoption gates](../planning/implementation-proposal.md#supported-specification-baseline-to-review).
+
+**Original direction and rationale.** The paragraphs below record the discovery state before the upstream proposal.
 
 **Decision / direction:** Founder intends an in-scope OKF document with x-fak-source-id but no designating managed catalog relationship to be detected, preferably as a normative violation. Draft SPEC defines forward managed ID matching and marked catalog enumeration, not an explicit reverse obligation. Do not invent a normative orphan rule; potential advisory detection only when evidence and ownership are sufficient. Ordinary uncataloged Markdown/assets are permitted. Multiple units may designate one source. Flat, separated and deep catalog layouts remain valid subject to contract.
 

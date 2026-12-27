@@ -1,0 +1,451 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "fak-conform assessment report 0.1.0-draft.1 (proposed)",
+  "description": "Final report for one invocation. See the companion README for derivation and capability rules.",
+  "type": "object",
+  "required": [
+    "toolVersion",
+    "reportVersion",
+    "specification",
+    "scope",
+    "lintRequested",
+    "policy",
+    "capabilities",
+    "limitations",
+    "occurrences",
+    "summary"
+  ],
+  "properties": {
+    "toolVersion": {
+      "type": "string",
+      "minLength": 1
+    },
+    "reportVersion": {
+      "const": "0.1.0-draft.1"
+    },
+    "specification": {
+      "$ref": "#/$defs/specification"
+    },
+    "scope": {
+      "$ref": "#/$defs/scope"
+    },
+    "lintRequested": {
+      "type": "boolean"
+    },
+    "policy": {
+      "$ref": "#/$defs/policy"
+    },
+    "capabilities": {
+      "type": "object",
+      "required": [
+        "fak",
+        "okf",
+        "lint"
+      ],
+      "properties": {
+        "fak": {
+          "$ref": "#/$defs/capability"
+        },
+        "okf": {
+          "$ref": "#/$defs/capability"
+        },
+        "lint": {
+          "$ref": "#/$defs/capability"
+        }
+      },
+      "additionalProperties": false
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/limitation"
+      }
+    },
+    "occurrences": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/occurrence"
+      }
+    },
+    "summary": {
+      "$ref": "#/$defs/summary"
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "specification": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "contractVersion": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sourceRevision": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "okfRevision": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        }
+      },
+      "additionalProperties": false
+    },
+    "scope": {
+      "type": "object",
+      "required": [
+        "kind",
+        "description"
+      ],
+      "properties": {
+        "basePath": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "const": "LOCAL_BASE"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "policy": {
+      "type": "object",
+      "required": [
+        "mode",
+        "failOnWarnings"
+      ],
+      "properties": {
+        "mode": {
+          "enum": [
+            "EMBEDDED",
+            "EXPLICIT",
+            "STRICT"
+          ]
+        },
+        "failOnWarnings": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "capability": {
+      "type": "object",
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "COMPLETE",
+            "UNCONFIRMED",
+            "NOT_REQUESTED",
+            "NOT_APPLICABLE"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "limitation": {
+      "type": "object",
+      "required": [
+        "capability",
+        "reason"
+      ],
+      "properties": {
+        "capability": {
+          "enum": [
+            "FAK",
+            "OKF",
+            "LINT",
+            "INVOCATION"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "location": {
+          "$ref": "#/$defs/artifact"
+        }
+      },
+      "additionalProperties": false
+    },
+    "artifact": {
+      "type": "object",
+      "required": [
+        "path"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "artifactType": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "location": {
+      "type": "object",
+      "required": [
+        "path"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "artifactType": {
+          "type": "string",
+          "minLength": 1
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "column": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "occurrence": {
+      "type": "object",
+      "required": [
+        "code",
+        "type",
+        "category",
+        "severity",
+        "message",
+        "suppressed"
+      ],
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^FAK-(VALIDATE|LINT|COMMON)-(NORMATIVE|ADVISORY|OPERATIONAL)-[A-Z][A-Z0-9_]*$"
+        },
+        "type": {
+          "enum": [
+            "VALIDATE",
+            "LINT",
+            "COMMON"
+          ]
+        },
+        "category": {
+          "enum": [
+            "NORMATIVE",
+            "ADVISORY",
+            "OPERATIONAL"
+          ]
+        },
+        "severity": {
+          "enum": [
+            "ERROR",
+            "WARNING",
+            "INFO"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1
+        },
+        "suppressed": {
+          "type": "boolean"
+        },
+        "location": {
+          "$ref": "#/$defs/location"
+        },
+        "context": {
+          "$ref": "#/$defs/artifact"
+        }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "category": {
+                "const": "OPERATIONAL"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "suppressed": {
+                "const": false
+              }
+            }
+          }
+        }
+      ]
+    },
+    "counts": {
+      "type": "object",
+      "required": [
+        "detected",
+        "suppressed",
+        "reported"
+      ],
+      "properties": {
+        "detected": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "suppressed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reported": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "summary": {
+      "type": "object",
+      "required": [
+        "complete",
+        "conformance",
+        "policyPassed",
+        "exitCode",
+        "total",
+        "byType",
+        "byCategory",
+        "bySeverity",
+        "byCode"
+      ],
+      "properties": {
+        "complete": {
+          "type": "boolean"
+        },
+        "conformance": {
+          "enum": [
+            "CONFORMANT",
+            "NONCONFORMANT",
+            "UNDETERMINED"
+          ]
+        },
+        "policyPassed": {
+          "type": "boolean"
+        },
+        "exitCode": {
+          "enum": [
+            0,
+            1,
+            2
+          ]
+        },
+        "total": {
+          "$ref": "#/$defs/counts"
+        },
+        "byType": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/counts"
+          }
+        },
+        "byCategory": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/counts"
+          }
+        },
+        "bySeverity": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/counts"
+          }
+        },
+        "byCode": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/counts"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "complete": {
+                "const": false
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "exitCode": {
+                "const": 2
+              },
+              "policyPassed": {
+                "const": false
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "exitCode": {
+                "enum": [
+                  0,
+                  1
+                ]
+              },
+              "conformance": {
+                "enum": [
+                  "CONFORMANT",
+                  "NONCONFORMANT"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "policyPassed": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "exitCode": {
+                "const": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "exitCode": {
+                "const": 0
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "policyPassed": {
+                "const": true
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

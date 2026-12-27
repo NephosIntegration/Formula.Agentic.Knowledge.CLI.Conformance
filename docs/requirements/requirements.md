@@ -75,23 +75,36 @@ Scenario: Unsupported version is not a fabricated violation
   And any independently established violations remain reportable
 ```
 
-### Unresolved reverse integrity / nested bases (CLI-D007; upstream #13)
+### Reverse integrity and nested bases (CLI-D007; upstream #13)
 
-The founder intends orphan detection, but normative reverse integrity and membership are not established by the current draft. Candidate requirements only: identify reliably recognized local Markdown with a managed-source marker; reconcile against authorized membership evidence; do not treat ordinary uncataloged Markdown or binaries as violations. Positive match may allow early termination; negative membership requires complete relevant inspection. Recognize potential nested independent bases without automatically assessing them. Nested count, nearest-manifest ownership, overlapping roots and exact reconciliation remain open. No mandatory orphan error or nested skip behavior until upstream approval.
+Provisional acceptance under the [proposed upstream baseline](../planning/implementation-proposal.md#supported-specification-baseline-to-review). Require owned managed sources to reconcile by actual destination and source identity with one or more eligible canonical managed designations in their own catalog. Apply the upstream nested-manifest boundary rule before admitting artifacts. Keep CLI-D036 filesystem restrictions. A positive match does not require complete negative evidence for that source. No normative orphan rule follows from the pre-refinement snapshot.
 
 ```gherkin
-Scenario: Candidate orphan, upstream decision required
-  Given an in-scope OKF source has x-fak-source-id
-  And no qualifying catalog relationship is found after complete membership inspection
-  When reverse integrity is assessed under a contract that defines this obligation
-  Then report the established violation
-  # Before such a contract exists, do not return a normative violation by inference.
+Scenario: Established orphan and unrelated Markdown
+  Given a valid managed source belongs to the selected base
+  And sufficient inspection rules out a qualifying canonical managed designation
+  When reverse integrity is assessed under the refined contract
+  Then report the source violation
+  And the lack of a designation for unmarked Markdown is not a violation
 
-Scenario: Nested independent example base, candidate
-  Given base A physically contains another manifest for base B
-  When A is selected
-  Then B is not implicitly fully assessed
-  And no orphan conclusion relies solely on physical nesting
+Scenario: Established nested boundary
+  Given the selected base uses a flat catalog
+  And a descendant root has qualifying evidence of a distinct base
+  When the parent collection is assessed
+  Then the child entries and sources are excluded from the parent collection
+
+Scenario: Unavailable boundary
+  Given an unmatched source may be owned by an unverified nested root
+  When the selected base is assessed
+  Then affected reverse integrity remains unconfirmed
+  And independently established violations remain reportable
+
+Scenario: Unavailable designation
+  Given ownership is established for an unmatched managed source
+  And a denied local candidate might supply a qualifying designation
+  When the selected base is assessed
+  Then report the reverse check as unconfirmed
+  And do not report an orphan
 ```
 
 ## Pinned OKF validation (CLI-D037)
@@ -113,7 +126,7 @@ Scenario: Keep OKF assessment within FAK scope
   And it neither reads the nested base for an OKF rule nor reports standalone OKF bundle conformance
 ```
 
-The nested-base scenario assumes an independently established scope exclusion. Physical nesting and the presence of another manifest, alone or together, are insufficient to establish exclusion while [upstream FAK issue #13](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/issues/13) remains unresolved.
+The nested-base scenario requires a boundary under the selected specification snapshot. The provisional §5.5 rules use a supported conforming manifest and a distinct identity. They leave inaccessible or conflicting evidence unverified without granting authorization. See [upstream issue #13](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/issues/13).
 
 The existing [unavailable eligible content](#assessment-lifecycle-and-reliability-cli-d008-d023025-d031036) scenario applies when bounds prevent a required OKF check. Report the check as unconfirmed and preserve independent findings.
 
