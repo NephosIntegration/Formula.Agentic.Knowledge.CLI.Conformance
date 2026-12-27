@@ -24,7 +24,7 @@ tags:
 
 ## Completed POC-01
 
-The [original investigation](../../research/poc-01-okf/README.md) recovered access to the pinned OKF sources and compared direct Python invocation, native TypeScript and narrow adaptation. All ten Linux fixtures passed. The [independent Windows follow-up](../../research/poc-01-okf-windows/README.md) recorded seven passes, one assertion failure due to uppercase suffix matching and two harness skips. Attempts to enable the skipped tests reached fixture setup only. The Windows report retains the supplemental controls separately. The founder confirmed the direction in CLI-D037 after reviewing these findings.
+The [original investigation](../../research/poc-01-okf/README.md) recovered access to the pinned OKF sources and compared direct Python invocation, native TypeScript and narrow adaptation. All ten Linux fixtures passed. The [independent Windows follow-up](../../research/poc-01-okf-windows/README.md) recorded seven passes, one assertion failure due to uppercase suffix matching and two harness skips. Attempts to enable the skipped tests reached fixture setup only. The Windows report retains the supplemental controls separately. The Windows findings independently reinforce the previously founder-approved CLI-D037 integration direction. No amendment or additional architectural approval was required.
 
 The [roadmap](../planning/roadmap.md#production-verification-planning) tracks the specification-backed rule inventory, regression fixtures, bounded parsing, filesystem behavior and supported-platform provisioning still required for production.
 

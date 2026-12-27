@@ -12,7 +12,7 @@ tags:
 
 # POC-01 — Independent Windows verification
 
-The adapted Windows baseline ran ten POC-01 fixtures with **7 passed, 1 failed and 2 skipped**. The [recorded Linux run](../poc-01-okf/test-output.txt) passed all ten. The founder's architectural review supported the Windows findings and confirmed the existing [CLI-D037](../../docs/decisions/decision-register.md#cli-d037--native-okf-validation-integration) direction. The [original POC-01 report](../poc-01-okf/README.md) remains the record of the Linux investigation.
+The adapted Windows baseline ran ten POC-01 fixtures with **7 passed, 1 failed and 2 skipped**. The [recorded Linux run](../poc-01-okf/test-output.txt) passed all ten. The Windows findings reinforce the [CLI-D037](../../docs/decisions/decision-register.md#cli-d037--native-okf-validation-integration) integration direction, which the founder approved before this verification. The [original POC-01 report](../poc-01-okf/README.md) remains the record of the Linux investigation.
 
 ## Environment and provenance
 
