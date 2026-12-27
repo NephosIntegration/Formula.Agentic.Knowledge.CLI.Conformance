@@ -1,0 +1,8 @@
+{
+  "name": "fak-poc-01-okf",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": { "test": "node --test probe.test.ts" },
+  "devDependencies": { "yaml": "2.9.1" }
+}
