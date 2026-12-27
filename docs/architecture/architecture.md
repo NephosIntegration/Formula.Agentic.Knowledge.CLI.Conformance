@@ -13,7 +13,7 @@ tags:
 
 # Logical architecture
 
-Status: founder-approved logical direction (CLI-D023–036); diagrams are descriptive responsibility views, not a class or package mandate. TypeScript/Node is a strongly supported research recommendation but exact production stack and OKF integration remain open.
+Status: founder-approved direction (CLI-D023–037). The diagrams describe logical responsibilities. [CLI-D037](../decisions/decision-register.md#cli-d037--native-okf-validation-integration) selects native TypeScript for OKF integration. The broader production stack remains open.
 
 ## System context
 
@@ -39,8 +39,7 @@ Status: founder-approved logical direction (CLI-D023–036); diagrams are descri
 | Assessment orchestration | Establish authorized scope, select supported contract, organize discovery/analysis, manage invocation lifetime, coordinate bounded failure containment. |
 | Discovery and resolution | Enumerate contract-defined eligible catalog candidates; discover and reconcile declared relationships within scope; resolve paths/IDs without arbitrary directory conventions; avoid cycles and scope escape. Reverse orphan/nested membership remains upstream issue #13. |
 | Artifact access and parsing | Read only authorized supported content parts as needed; decode UTF-8 Markdown and YAML 1.2 Core safely; retain source positions where available; project JSON-compatible logical data and apply matching schema. Reject unsafe construction, duplicate keys, invalid keys, cycles/nonfinite values, unsupported tags; enforce bounds. |
-| OKF adapter | Apply applicable pinned document rules, distinguish bundle assessment only with identified roots/scopes; no uncontrolled recursion. Integration mechanism open. |
-| Unified rule analysis | Classify normative validation and optional advisory lint; evaluate applicability and reliable prerequisites; share facts. Keep policy downstream. |
+| Unified rule analysis | Evaluate applicable normative FAK and native pinned OKF rules over shared parsed YAML facts. Evaluate eligible advisory lint separately and keep policy downstream. |
 | Diagnostic collection / definition registry | Capture minimal raw occurrences; authoritative stable code metadata and future generated catalog source. |
 | Policy and summary | Apply operator/embedded policy to occurrences, derive suppression, normative result/completeness, aggregates, policyPassed and exit. |
 | Renderers / observer | Share evaluated final report, preserve stdout and stderr separation; no reassessment or policy mutation. |
@@ -69,7 +68,7 @@ Invocation state distinguishes scope, descriptors/inventory, reliable facts, ins
 
 ## Assessment layers and authority
 
-Interpret the applicable FAK draft: native OKF representation, YAML safety and projection, matching JSON Schema, internal referential integrity and scope. Facts such as managed identity mismatch can be normative; semantic adequacy, source authenticity, truth, trust and authorization are not conformance. Report unsupported versions and unconfirmed checks without inventing violations. FAK owns discovery; if upstream OKF tool recurses independently it must not be allowed to expand assessment scope. Document and bundle results distinct.
+Interpret the applicable FAK draft: native OKF representation, YAML safety and projection, matching JSON Schema, internal referential integrity and scope. Facts such as managed identity mismatch can be normative; semantic adequacy, source authenticity, truth, trust and authorization are not conformance. Report unsupported versions and unconfirmed checks without inventing violations. FAK owns discovery, authorization and assessment scope. Native TypeScript OKF checks consume invocation-scoped YAML facts from the bounded artifact parser together with applicable FAK checks. Keep the pinned Python validator outside the production CLI and its assessment pipeline. Its sole use is optional development-only differential testing against controlled synthetic fixtures. MVP includes the OKF requirements imposed by FAK and defers standalone OKF bundle validation. Rule inventories must cite the pinned specifications and be supported by regression fixtures, bounded parsing and cross-platform verification. [CLI-D037](../decisions/decision-register.md#cli-d037--native-okf-validation-integration)
 
 ## Safety and operational constraints
 

@@ -1,4 +1,29 @@
+---
+type: Research Report
+title: POC-01 — OKF validation for fak-conform
+description: Compare native TypeScript, the pinned Python validator and narrow adaptation using synthetic fixtures and recorded verification limits.
+x-fak-source-id: okf-validation-poc-source.6fd1b15b-52e9-4b55-86b3-994c4f29ea21
+tags:
+- research
+- validation
+- okf
+- testing
+---
+
 # POC-01 — OKF validation for fak-conform
+
+**Adoption note.** The POC investigation is complete. [PR #2](https://github.com/NephosIntegration/Formula.Agentic.Knowledge.CLI.Conformance/pull/2) proposes adopting this report as cataloged engineering evidence. The [founder-approved CLI-D037](../../docs/decisions/decision-register.md#cli-d037--native-okf-validation-integration) is the authority for the approved integration direction. It limits the pinned Python validator to optional development-only differential testing against controlled synthetic fixtures and defers standalone OKF bundle validation beyond MVP.
+
+### Windows fixture coverage
+
+The [existing harness](probe.test.ts) explicitly skips two fixtures on Windows:
+
+- The Python bundle walk follows an internal file symlink and skips an external file symlink.
+- The Python validator pre-reads a reserved root index through a fixture symlink that leaves the bundle scope.
+
+A passing Windows test run would leave both behaviors unverified. The recorded experiment ran on Linux.
+
+The original report follows, including its recommendations at the time of the experiment and its verification limits.
 
 **Recommendation for founder review.** Implement the applicable pinned OKF document rules in TypeScript over the same parsed facts used for FAK conformance. Keep FAK in charge of authorization, artifact discovery, and nested base scope. Use the upstream Python CLI as a development comparison on synthetic bundles with independently specified expectations. Assess bundle conformance only when the invocation establishes an authorized OKF bundle root and scope. [CLI architecture](../../docs/architecture/architecture.md) · [Prior research and POC evidence](../../docs/research/technology-evidence.md)
 

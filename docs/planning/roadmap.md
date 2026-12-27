@@ -12,18 +12,18 @@ tags:
 
 # MVP roadmap and review gates
 
-This is a living planning baseline, not a release promise. The new conformance repository has been established; the founder will import the seed. No production implementation or publishing authorized. See [seed review](seed-review.md) and [technology evidence](../research/technology-evidence.md).
+This roadmap tracks review gates for the established conformance repository. Production implementation and publishing require separate authorization. See [seed review](seed-review.md) and [technology evidence](../research/technology-evidence.md).
 
 | Concern | Readiness / next action |
 |---|---|
 | A01 Product identity/repository | CLI-D001 founder-approved independent repository and name; reconcile upstream D029 via reviewed change. |
 | A02 Principles | Founder-directed ENG-DOC-01, PEP/PND/PIE, SOLID and read-only guardrails recorded. |
 | A03 Capability boundaries | Conformance-only initial product; deferred sibling tools. |
-| A04 Logical architecture | CLI-D023–036 direction captured with C4; deliberate implementation flexibility remains. |
-| A05 Technology selection | POCs support TypeScript/Node, Commander, yaml, node:test; OKF POC-01 blocked previously, schema test and cross-platform evidence outstanding. Stack not approved. |
+| A04 Logical architecture | CLI-D023–037 direction is recorded in the architecture and C4 views. |
+| A05 Technology selection | CLI-D037 approves native TypeScript for OKF integration. Other stack choices, targeted schema evidence and cross-platform verification remain open. |
 | A06 Contract/versioning | Independent JSON report contract approved; schema, initial versions, compatibility and supported matrix pending. |
 | A07 Discovery/resolution | Exact root and local scope approved; orphan/nested ownership issue #13 unresolved. |
-| A08 Validation | Best-effort bounded normative rules; version-specific inventory and safety limits pending. |
+| A08 Validation | Define a specification-backed FAK/OKF rule inventory, regression fixtures and parsing bounds. Verify on supported platforms. |
 | A09 Lint | Additive advisory; choose practical artifact-level vs whole-base gate; first lint inventory pending. |
 | A10 Diagnostics/exit | Core approved semantics; category/severity/code inventory, exact JSON/schema and config shapes pending. |
 | A11 Security | Read-only, scope and no symlinks; Windows junction, path/case/race/limits verification outstanding. |
@@ -35,14 +35,14 @@ This is a living planning baseline, not a release promise. The new conformance r
 
 1. **Review and adopt the architectural knowledge seed.** Confirm public content, licensing choice and statuses; inspect catalog and identity checks. Use a branch/PR or reviewed initial commit as appropriate to the new repository. Maintain adopted knowledge here rather than parallel authority. Do not mark the Space retired until adoption is confirmed.
 2. **Reconcile upstream FAK D029.** Prepare an upstream decision amendment or supersession documenting the separate CLI repo and technology-independent contracts; preserve history and cross-reference CLI-D001. Do not unilaterally modify the upstream contract. Track upstream issues #13 (membership), #14 (tool extensions), #15 (knowledge-based docs), #16 (independent assessment/producer evidence), #17 (governance).
-3. **Complete POC-01** using the bounded plan in [research](../research/technology-evidence.md). Review source/test evidence from prior POCs and perform targeted schema/platform checks as needed; do not repeat full research. Approve or reject stack and relevant integration choices individually.
-4. **Independent readiness review.** Reconcile FAK specification (current unreleased 0.1.0-draft.1), dependency choices, requirements and scenarios, diagnostic semantics, resource limits and scope. Record accepted deviations and actual blockers. Avoid treating #13-dependent behavior as normative until approved.
+3. **Review adoption of the completed POC-01.** The [POC-01 investigation](../../research/poc-01-okf/README.md) is complete, and [CLI-D037](../decisions/decision-register.md#cli-d037--native-okf-validation-integration) records the approved OKF direction. Adoption of the evidence into the maintained catalog is pending review in [PR #2](https://github.com/NephosIntegration/Formula.Agentic.Knowledge.CLI.Conformance/pull/2). Track other technology selections individually.
+4. **Independent readiness review.** Reconcile the pinned FAK and OKF specifications, rule inventory, dependency choices, requirements and scenarios, diagnostic semantics, resource bounds and scope. Plan regression fixtures and cross-platform verification. Record accepted deviations and actual blockers. Avoid treating #13-dependent behavior as normative until approved.
 5. **Review OpenSpec implementation proposal.** Establish the project's OpenSpec workflow when authorized; reference upstream conformance-assessment, scoped-discovery, artifact-contract and identity/relationship specifications, without duplicating normative authority. Trace project behaviors to decisions, meaningful scenarios and acceptance criteria. Do not initialize empty framework folders or implement prior to approval.
 6. **Implementation increments (not authorized by this seed):** exact-root invocation and scope; bounded discovery and artifact parsing; applicable versioned validation; relationship assessment; optional lint eligibility; diagnostic/policy/report output; regression/CLI tests; dogfood diagnostic knowledge. Order is proposed and can change with evidence. Include read-only, partial report and cross-platform tests.
 7. **Release readiness:** supported platform/runtime/install checks, versioned report schema, independent-assessment caveats, clean-room adopter walkthrough, credible CI, licensing/notices and reviewed versioning. Preserve generated diagnostic knowledge identities and scope. No publication merely because a test passes.
 
 ## Deferred possibilities
 
-Explore adoption/curation/consumption skills, complementary tools, future unified entry point, artifact-level gating if MVP chose whole-base, published revision-bound assessment evidence, standalone binary, richer lint, and downstream integrations only when concrete needs justify them. No obligation to build.
+Standalone OKF bundle validation is deferred beyond MVP. Explore adoption/curation/consumption skills, complementary tools, future unified entry point, artifact-level gating if MVP chose whole-base, published revision-bound assessment evidence, standalone binary, richer lint, and downstream integrations only when concrete needs justify them. No obligation to build.
 
 [Upstream #5](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/issues/5) clean-room adopter exercise: versioned spec/schemas/examples, starter and quickstart, create manifest/canonical managed source, deliberately introduce and correct ID mismatch, second reader follows catalog, optional two-base registry exercise. This is not an MVP requirement for registry resolution by fak-conform.

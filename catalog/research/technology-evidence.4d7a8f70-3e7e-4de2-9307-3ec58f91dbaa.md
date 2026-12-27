@@ -1,8 +1,7 @@
 ---
 type: Catalog Entry
-title: Technology research evidence and next OKF POC
-description: Summarize prior research and Codex POCs, limits, current recommendation, and bounded next
-  experiment.
+title: Technology research evidence and follow-up
+description: Find historical POCs, the completed OKF investigation, and verification gaps before implementation.
 tags:
 - research
 - technology
@@ -20,6 +19,6 @@ x-fak-catalog-entry:
     domain: research
 ---
 
-Summarize prior research and Codex POCs, limits, current recommendation, and bounded next experiment.
+Find historical POCs, the completed OKF investigation, and verification gaps before implementation.
 
-Read [Technology research evidence and next OKF POC](../../docs/research/technology-evidence.md).
+Read [Technology research evidence and follow-up](../../docs/research/technology-evidence.md).
