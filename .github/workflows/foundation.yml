@@ -18,7 +18,7 @@ jobs:
         include:
           - { runner: ubuntu-24.04, node: '24.15.0' }
           - { runner: windows-2025, node: '24.15.0' }
-          - { runner: macos-14, node: '24.15.0' }
+          - { runner: macos-15, node: '24.15.0' }
           - { runner: ubuntu-24.04, node: '24.x' }
     steps:
       # Pin the reviewed v5 action revisions and avoid leaving Git credentials
@@ -46,7 +46,7 @@ jobs:
       - name: Build and exercise CLI behavior
         shell: bash
         run: node "$RUNNER_TEMP/fak-npm/node_modules/npm/bin/npm-cli.js" test
-      - name: Exercise clean offline tarball installation and installed executable
+      - name: Exercise clean tarball installation and offline installed assessment
         shell: bash
         run: node "$RUNNER_TEMP/fak-npm/node_modules/npm/bin/npm-cli.js" run test:package
       - name: Check whitespace

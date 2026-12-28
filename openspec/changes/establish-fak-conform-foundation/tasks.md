@@ -29,5 +29,5 @@ The founder authorized application in PR #5. Completed boxes indicate verified w
 
 ### Verification disposition
 
-- Linux x64, Node 24.15.0 and npm 11.12.1. A clean `npm ci`, `npm test` and `npm run test:package` exercised the supported Node floor. The installed assessment ran with a process-level network sentinel. It reported incomplete scope for a valid manifest and preserved an independent violation after missing or altered installed assets. The locked runtime dependency audit reported zero known vulnerabilities at the time of the check.
+- Linux x64, Node 24.15.0 and 24.22.3 with npm 11.12.1. A clean `npm ci`, `npm test` and `npm run test:package` exercised the supported Node floor. Tarball installation may resolve dependencies through npm. The installed assessment ran with a process-level network sentinel. It reported incomplete scope for a valid manifest and preserved an independent violation after missing or altered installed assets. The locked runtime dependency audit reported zero known vulnerabilities at the time of the check.
 - The three-platform workflow is present. Build and installed execution are tracked in task 4.1. Production filesystem verification outside Linux and Linux host/filesystem variants are tracked in task 4.2. Task 4.3 remains open for maintainer review and the decision about synchronizing or archiving.

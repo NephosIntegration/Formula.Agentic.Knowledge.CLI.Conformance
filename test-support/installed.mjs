@@ -1,6 +1,6 @@
 /**
  * Run via npm run test:package after npm ci. Pack the real artifact, install
- * it without scripts or network access using the populated npm cache, then
+ * it without lifecycle scripts into a fresh npm prefix, then
  * invoke its platform bin shim from a clean synthetic base. Verify the
  * installed copy, including behavior when a packaged schema is absent.
  */
@@ -72,7 +72,7 @@ try {
   const base = join(scratch, "base");
   mkdirSync(installation);
   mkdirSync(base);
-  npmResult(installation, "install", "--offline", "--ignore-scripts", "--no-audit", "--no-fund",
+  npmResult(installation, "install", "--prefer-offline", "--ignore-scripts", "--no-audit", "--no-fund",
     "--omit=dev", join(scratch, packed.filename));
   const modules = join(installation, "node_modules");
   const shim = join(modules, ".bin", windows ? "fak-conform.cmd" : "fak-conform");
