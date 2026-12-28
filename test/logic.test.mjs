@@ -12,7 +12,7 @@ import { parseBoundedYaml, unknownValue } from "../dist/yaml-input.js";
 
 test("YAML preserves exact numeric meaning or returns an explicit evidence marker", () => {
   const accepts = [
-    ["-0", 0], ["0e1000000", 0], ["1.25e-1", 0.125], ["-2.50", -2.5],
+    ["-0", 0], ["0e1000000", 0], ["1.25e-1", 0.125], ["-2.50", -2.5], ["!!float 1", 1],
     ["9007199254740992", 9007199254740992], ["0o400000000000000000", 9007199254740992],
     ["0x20000000000000", 9007199254740992], ["5.9604644775390625e-8", 2 ** -24],
   ];
@@ -23,12 +23,15 @@ test("YAML preserves exact numeric meaning or returns an explicit evidence marke
     assert.equal(parsed.precisionUnconfirmed, false, lexeme);
   }
   for (const lexeme of ["9007199254740993", "-9007199254740993", "0x20000000000001",
-    "0.1", "0.12500000000000001", "1e-400", "1e400", "4.9406564584124654e-324"]) {
+    "0.1", "0.12500000000000001", "1e-400", "1e400", "4.9406564584124654e-324",
+    "!!float 9007199254740993"]) {
     const parsed = parseBoundedYaml(`sample: ${lexeme}`);
     assert.ok(parsed.precisionUnconfirmed, lexeme);
     assert.equal(parsed.mapping.sample, unknownValue, lexeme);
   }
   assert.equal(parseBoundedYaml('x: "9007199254740993"').mapping.x, "9007199254740993");
+  assert.equal(parseBoundedYaml("x: ! 123").mapping.x, "123");
+  assert.ok(parseBoundedYaml("x: !!float xyz").syntaxInvalid);
 });
 
 test("aliases preserve declared data without YAML merge or object constructors", () => {

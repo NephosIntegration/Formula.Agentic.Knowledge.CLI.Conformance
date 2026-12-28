@@ -19,6 +19,8 @@ const marker = "x-fak-knowledge-base";
 const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 const permittedTags = new Set(["null", "bool", "int", "float", "str", "seq", "map"]
   .map((tag) => `tag:yaml.org,2002:${tag}`));
+// YAML's non-specific ! uses the default tag for that node kind.
+permittedTags.add("!");
 
 /**
  * Scan exact delimiter lines, accepting LF or CRLF including a closing
@@ -143,6 +145,15 @@ export function parseBoundedYaml(text: string): ParsedYaml {
   }
   const documents = Array.from(new Composer({
     version: "1.2", schema: "core", intAsBigInt: true, merge: false, strict: true,
+    resolveKnownTags: false,
+    // YAML Core's float expression accepts integral spellings with an
+    // explicit float tag. Extend only yaml's decimal float matcher. Implicit
+    // integers keep their earlier BigInt resolver; exponent and special
+    // float forms keep their original resolvers.
+    customTags: (tags) => tags.map((tag) =>
+      typeof tag !== "string" && tag.tag === "tag:yaml.org,2002:float" && tag.test?.test("0.125")
+        ? { ...tag, test: /^[-+]?(?:\.[0-9]+|[0-9]+(?:\.[0-9]*)?)$/u }
+        : tag),
   }).compose(tokens, true, text.length));
   const doc = documents[0];
   const root = doc?.contents;

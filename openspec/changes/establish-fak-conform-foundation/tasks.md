@@ -22,7 +22,7 @@ The founder authorized application in PR #5. Completed boxes indicate verified w
 
 ## 4. Verify packaging and platform behavior
 
-- [ ] 4.1 Configure the approved CI matrix. Test clean `npm ci`, build, tests, `npm pack`, install into an empty temporary prefix and invoke the installed bin on Windows, Linux and macOS. Verify the package allowlist, required notices/assets and absence of development-only prerequisites at runtime.
+- [x] 4.1 Configure the approved CI matrix. Test clean `npm ci`, build, tests, `npm pack`, install into an empty temporary prefix and invoke the installed bin on Windows, Linux and macOS. Verify the package allowlist, required notices/assets and absence of development-only prerequisites at runtime.
 - [ ] 4.2 Verify exact case behavior, file/directory symlinks, dangling links, Windows junctions, denied reads, detected mutation and applicable host limits using provisioned fixtures. Capture tool/OS/filesystem and privilege evidence. Mark blocked setup or unverified routes explicitly and keep dependent assessment unconfirmed.
 - [ ] 4.3 Review strict OpenSpec validation, fixture and report checks, observed compatibility and coverage with maintainers. Keep catalog traversal, reserved catalog names, native OKF coverage, richer policy, diagnostic generation and release checks in their later increments. Seek approval before archive/synchronization.
 
@@ -30,4 +30,4 @@ The founder authorized application in PR #5. Completed boxes indicate verified w
 ### Verification disposition
 
 - Linux x64, Node 24.15.0 and 24.22.3 with npm 11.12.1. A clean `npm ci`, `npm test` and `npm run test:package` exercised the supported Node floor. Tarball installation may resolve dependencies through npm. The installed assessment ran with a process-level network sentinel. It reported incomplete scope for a valid manifest and preserved an independent violation after missing or altered installed assets. The locked runtime dependency audit reported zero known vulnerabilities at the time of the check.
-- The three-platform workflow is present. Build and installed execution are tracked in task 4.1. Production filesystem verification outside Linux and Linux host/filesystem variants are tracked in task 4.2. Task 4.3 remains open for maintainer review and the decision about synchronizing or archiving.
+- The [three-platform CI run](https://github.com/NephosIntegration/Formula.Agentic.Knowledge.CLI.Conformance/actions/runs/52358624733) passed on Ubuntu 24.04 at the minimum and latest 24.x, Windows 2025 and macOS 15. On Windows and macOS this verified build, installation, informational commands and fail-closed assessment reporting. It did not verify production target reads. Safe target access outside Linux and outstanding host/filesystem variants remain in task 4.2. Task 4.3 remains open for maintainer review and subsequent synchronization or archival.
