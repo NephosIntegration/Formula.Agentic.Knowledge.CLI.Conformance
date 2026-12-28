@@ -1,8 +1,7 @@
 ---
 type: Catalog Entry
 title: CLI-D001 — Product identity and repository boundary
-description: Founder-approved; upstream reconciliation pending. Conformance is an independently operable,
-  standalone first tool.
+description: Find the founder-approved standalone CLI and its specification and tooling repository boundaries.
 tags:
 - architecture
 - decisions
@@ -20,6 +19,6 @@ x-fak-catalog-entry:
     domain: decisions
 ---
 
-Consult this decision when addressing product identity and repository boundary. Status: Founder-approved; upstream reconciliation pending. The selected section is the maintained decision; this catalog description is a discovery aid, not a separate approval.
+Consult this decision for the standalone CLI, its independent repository and compatibility coordination with FAK.
 
 Read [CLI-D001 — Product identity and repository boundary](../../docs/decisions/decision-register.md#cli-d001--product-identity-and-repository-boundary).

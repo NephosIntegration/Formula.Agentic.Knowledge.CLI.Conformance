@@ -13,19 +13,19 @@ tags:
 
 # Logical architecture
 
-Status: founder-approved direction (CLI-D023–037). The diagrams describe logical responsibilities. [CLI-D037](../decisions/decision-register.md#cli-d037--native-okf-validation-integration) selects native TypeScript for OKF integration. The broader production stack remains open.
+**Status.** Founder-approved logical direction (CLI-D023–037). The [MVP technology baseline](../../research/ajv-compatibility/README.md) includes TypeScript, Node.js 24 and npm packaging. Exact dependency pins, the minimum supported Node version and production implementation remain open.
 
 ## System context
 
 ![C4 system context](diagrams/context.png)
 
-[Editable DOT](diagrams/context.dot). Human maintainers, CI and independent agents invoke the same CLI. It reads the explicitly authorized local base and version-matched contract assets; emits final terminal/JSON report, optional pre-policy stderr trace and process exit. No network retrieval or target mutation. The [FAK specification](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/blob/8ed20e78318c80506e621947ecc900f789597483/specification/versions/0.1.0-draft.1/SPEC.md) is a separate technology-independent authority; no runtime coupling to the spec repository.
+[Editable DOT](diagrams/context.dot). Human maintainers, CI and independent agents invoke the same CLI. It reads the explicitly authorized local base and local version-matched contract assets. It emits a final terminal or JSON report, optional pre-policy stderr trace and process exit. The [FAK specification baseline](../planning/implementation-proposal.md#supported-specification-baseline) is selected through reviewed development changes. Runtime assessment performs no network retrieval or target mutation.
 
 ## Containers
 
 ![C4 container](diagrams/container.png)
 
-[Editable DOT](diagrams/container.dot). One deployable CLI application. Local base and versioned contract assets are data dependencies, not services; the output and exit interface is explicit. No required database, persistent cache, shared service, dispatcher, plugin system or public SDK. The Node/npm direction is research; packaging details remain open.
+[Editable DOT](diagrams/container.dot). One deployable CLI application with local data dependencies and explicit reports and exit status. Packaging and platform verification are tracked in the [implementation proposal](../planning/implementation-proposal.md#reviewable-increments).
 
 ## Components
 
@@ -37,7 +37,7 @@ Status: founder-approved direction (CLI-D023–037). The diagrams describe logic
 |---|---|
 | CLI adapter | Parse args, help/version, exact target selection and streams; map evaluated outcome to exit. |
 | Assessment orchestration | Establish authorized scope, select supported contract, organize discovery/analysis, manage invocation lifetime, coordinate bounded failure containment. |
-| Discovery and resolution | Enumerate contract-defined eligible catalog candidates; discover and reconcile declared relationships within scope; resolve paths/IDs without arbitrary directory conventions; avoid cycles and scope escape. Reverse orphan/nested membership remains upstream issue #13. |
+| Discovery and resolution | Identify candidates in the selected base's permitted scope. Gather only needed evidence to distinguish its membership from established independent subtrees. Reconcile owned managed sources against eligible designations under pinned §5.5. Apply CLI-D036 restrictions before resolving or opening paths. |
 | Artifact access and parsing | Read only authorized supported content parts as needed; decode UTF-8 Markdown and YAML 1.2 Core safely; retain source positions where available; project JSON-compatible logical data and apply matching schema. Reject unsafe construction, duplicate keys, invalid keys, cycles/nonfinite values, unsupported tags; enforce bounds. |
 | Unified rule analysis | Evaluate applicable normative FAK and native pinned OKF rules over shared parsed YAML facts. Evaluate eligible advisory lint separately and keep policy downstream. |
 | Diagnostic collection / definition registry | Capture minimal raw occurrences; authoritative stable code metadata and future generated catalog source. |
@@ -51,7 +51,7 @@ flowchart TD
     A["Invoke / select exact root"] --> B["Establish scope and contract"]
     B --> C["Discover and index reliable facts"]
     C --> D["Unified normative assessment"]
-    D --> ELint requested and eligible?
+    D --> E{"Lint requested and eligible?"}
     E -->|Yes| F["Advisory rules"]
     E -->|No| G["Evaluate policy and outcome"]
     F --> G
@@ -65,6 +65,8 @@ This is a logical ordering, not a mandate for multiple complete passes or eager 
 A rule conceptually establishes applicability, checks required reliable facts, performs assessment and returns outcome; a rule may emit zero or multiple occurrences/codes. Unknown applicability is unconfirmed when required; NOT_APPLICABLE is positively known. PASSED, FAILED, UNCONFIRMED and NOT_APPLICABLE are conceptual outcomes, not mandated public rule records. Prefer fact-based guards; simple dependencies/fallbacks are acceptable if reliable. Preserve normative eligibility for lint regardless of suppression. If whole-base gating is the simpler MVP path, record it.
 
 Invocation state distinguishes scope, descriptors/inventory, reliable facts, inspection state, rule outcomes and raw diagnostics. Access through narrow capabilities, not a universal god object; no persistent cache. Established absence differs from inability to inspect. Retain only what is required for correctness and completeness. Shared source facts reused where practical; catalog relationships assessed separately.
+
+For CLI-D007, carry boundary, designation and inspection evidence separately. The CLI uses boundary evidence to avoid misattribution. It may inspect a relevant declaration, then stop at a verified independent subtree without checking child conformance or reporting child-internal findings. Keep forward dependencies separately scoped. Preserve reliable independent observations when a boundary or candidate remains unconfirmed. A matching designation can complete one reverse check even if the catalog remains incomplete overall.
 
 ## Assessment layers and authority
 

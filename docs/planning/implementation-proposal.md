@@ -1,0 +1,49 @@
+---
+type: Plan
+title: fak-conform MVP implementation proposal
+description: Review the approved FAK implementation baseline, implementation increments and release gates.
+x-fak-source-id: implementation-preparation-source.5564f49d-57aa-45ea-8afe-2dfc93286e05
+tags:
+- mvp
+- planning
+---
+
+# fak-conform MVP implementation proposal
+
+**Review state.** Preparation for founder review. Implementation, publication and installation claims require separate authorization and evidence.
+
+## Supported specification baseline
+
+| Role | Revision |
+|---|---|
+| Current project knowledge contract | FAK `0.1.0-draft.1` at the [pre-refinement snapshot](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/blob/8ed20e78318c80506e621947ecc900f789597483/specification/versions/0.1.0-draft.1/SPEC.md). |
+| Planned CLI support baseline | Approved, unreleased FAK `0.1.0-draft.1` at `0962e6bb4262ec9ab33f74cfdd971e1fc821ec92`, the [FAK PR #18 merge](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/pull/18). [Prose](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/blob/0962e6bb4262ec9ab33f74cfdd971e1fc821ec92/specification/versions/0.1.0-draft.1/SPEC.md) · [Schemas](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/blob/0962e6bb4262ec9ab33f74cfdd971e1fc821ec92/specification/versions/0.1.0-draft.1/schemas/README.md) · [Traceability](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/blob/0962e6bb4262ec9ab33f74cfdd971e1fc821ec92/specification/versions/0.1.0-draft.1/TRACEABILITY.md) · [Verification](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/blob/0962e6bb4262ec9ab33f74cfdd971e1fc821ec92/specification/versions/0.1.0-draft.1/VERIFICATION.md) · [Examples](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/blob/0962e6bb4262ec9ab33f74cfdd971e1fc821ec92/examples/conformance/0.1.0-draft.1/README.md). |
+| OKF representation | v0.3 at [`dfef2d1572aba0f9a1b7d305f6cf02836b62cce1`](https://github.com/open-knowledge-format/open-knowledge-format/blob/dfef2d1572aba0f9a1b7d305f6cf02836b62cce1/SPEC.md), inherited from the FAK snapshot. |
+
+The approved snapshot adds a reverse obligation without changing record shape or prescribing filesystem recognition. The pin defines the planned assessment target. A compatibility claim still requires implementation and verification. A runtime invocation uses local version-matched assets. The CLI adopts a new revision only through reviewed development changes.
+
+### Post-merge adoption
+
+[FAK PR #19](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/pull/19) merged at `ba251723e196458f31912ae0521420abe024f707`. It records the synchronized OpenSpec requirements for [independent membership](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/blob/ba251723e196458f31912ae0521420abe024f707/openspec/specs/fak-scoped-discovery/spec.md#requirement-independent-base-membership) and [reverse reconciliation](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/blob/ba251723e196458f31912ae0521420abe024f707/openspec/specs/fak-conformance-assessment/spec.md#requirement-reverse-managed-source-reconciliation), and the [archived change](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/blob/ba251723e196458f31912ae0521420abe024f707/openspec/changes/archive/2026-12-27-mature-base-membership/proposal.md). This is adoption evidence. The PR #18 merge remains the specification pin.
+
+[Issue #13](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/issues/13#issuecomment-8139639102) is closed for the specification gap. The reviewed PR head's specification bundle and conformance corpus match the approved merge. CLI-D007, the [assessment matrix](../requirements/assessment-matrix.md) and [report examples](../requirements/report/README.md) use the approved pin. The earlier draft snapshots and research retain their original provenance.
+
+Review future compatibility updates against the immutable prose, schemas, pinned OKF, examples and verification evidence. Record the proposed scope and limitations and coordinate formal CLI release with upstream designation.
+
+The MVP evaluates one explicitly selected authorized local base. No implicit child assessment, external retrieval, registry federation, standalone OKF bundle validation, writes or content execution. Under CLI-D036, skipped unsafe or unavailable routes disclose affected required work. Report partial assessment using the [proposed JSON contract](../requirements/report/README.md). See the [technology baseline and focused schema evidence](../../research/ajv-compatibility/README.md).
+
+The [bounded adoption inventory](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/blob/4955338072ebcf8962b84a4efaa06ddd07b3985f/specification/versions/0.1.0-draft.1/VERIFICATION.md#bounded-adoption-inventory) found a local-only evidence limit in the adopter base. A remote designation can name the same repository path. Without verified destination equivalence, do not infer either a confirmed match or an orphan. The CLI does not fetch that URL to resolve the uncertainty.
+
+## Reviewable increments
+
+| Increment | Deliverable and evidence | Decisions due |
+|---|---|---|
+| 1. Engineering foundation | Establish reviewed development workflow, package and test conventions, local contract asset handling and CI. | Authorize the increment, choose exact dependency versions and initial Node/OS support policy. |
+| 2. Invocation-to-result slice | Exact-root selection, permitted local read, manifest projection and one representative rule through report and exit. Exercise complete, invalid and incomplete runs. | Report draft shape, initial operational limits, artifact reference privacy and Windows invocation strategy. |
+| 3. Normative coverage | Discovery, memberships, identity and forward/reverse reconciliation with consistent incomplete outcomes. | Rule inventory and resource limits as corresponding rules land. Capture denied reads, indirection and races. |
+| 4. Policy and reporting | Embedded, explicit and strict policy, suppression, aggregates, stderr trace and stable JSON examples. | External config shape, suppression ID matching, report version and compatibility policy. |
+| 5. Native OKF and optional lint | Extend shared parser facts to the applicable OKF rules, add only reviewed lint checks. Use the optional Python comparator only on synthetic fixtures. | OKF edge interpretations, first lint inventory and gate details. |
+| 6. Diagnostic knowledge | Stabilize codes with registry metadata and generated FAK diagnostic knowledge. | Code catalog, identity generation and update policy. |
+| 7. Platform and release verification | Windows, Linux and macOS scope, case, filesystem and read-only tests, clean package install and bin invocation, clean-room dogfood and coordinated release review. | Exact supported matrix, rights and notices, package name, published version pair and release approval. |
+
+Keep [EC-040–043](../requirements/edge-cases.md#windows-follow-up-fixtures) and the [membership scenarios](../requirements/requirements.md#reverse-integrity-and-nested-bases-cli-d007-upstream-13) in the platform backlog. Verify established and uncertain boundaries, complete and incomplete reverse inspection, denied reads and indirection. The [Windows POC](../../research/poc-01-okf-windows/README.md) records blocked file-link tests and provisioning gaps. The [Linux POC](../../research/poc-01-okf/README.md) remains comparative research. Make the first authorized increment small and bring later decisions to review when evidence is available.

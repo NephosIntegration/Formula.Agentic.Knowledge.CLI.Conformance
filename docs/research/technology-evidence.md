@@ -12,7 +12,7 @@ tags:
 
 # Technology evidence and remaining research
 
-**Status.** POC-01 is complete, and merged [PR #2](https://github.com/NephosIntegration/Formula.Agentic.Knowledge.CLI.Conformance/pull/2) adopted its Linux evidence into the catalog. The independent Windows follow-up is complete within its experimental limits. [CLI-D037](../decisions/decision-register.md#cli-d037--native-okf-validation-integration) records the approved OKF integration direction. Other technology recommendations and production dependency versions await separate approval. The [original Codex report](../../research/FAK-Conformance-CLI-Technology-Validation.md), [POC instructions](../../research/poc/README.md), [test log](../../research/poc/test-output.txt) and [OKF access notes](../../research/poc/upstream/ACCESS-NOTES.md) document the earlier isolated feasibility experiments.
+**Status.** Merged [PR #2](https://github.com/NephosIntegration/Formula.Agentic.Knowledge.CLI.Conformance/pull/2) adopted the completed Linux POC-01 evidence. Merged [PR #3](https://github.com/NephosIntegration/Formula.Agentic.Knowledge.CLI.Conformance/pull/3) separately adopted the bounded Windows follow-up. [CLI-D037](../decisions/decision-register.md#cli-d037--native-okf-validation-integration) records the approved OKF integration direction. The founder accepted the [MVP technology families](../../research/ajv-compatibility/README.md); exact versions and production verification remain open. The [original Codex report](../../research/FAK-Conformance-CLI-Technology-Validation.md), [POC instructions](../../research/poc/README.md), [test log](../../research/poc/test-output.txt) and [OKF access notes](../../research/poc/upstream/ACCESS-NOTES.md) document the earlier isolated feasibility experiments.
 
 ## Evidence
 
@@ -20,7 +20,7 @@ tags:
 - Codex read the context pack and FAK main 8ed20e78318c80506e621947ecc900f789597483. Its POCs ran TypeScript 7.1.2, Node 24.22.3 on Linux x64; YAML parsing/frontmatter, Commander and node:test passed 20/20 tests and runtime dependency audit reported zero known vulnerabilities at that time. The test suite exercised mechanics and generated representative fixture trees; not production assessment behavior. Windows/macOS, race-safe containment, comprehensive parser limits and actual conformance rules are not established; the unreadable-input test was mode bits only.
 - The initial POC-01 attempt could not retrieve GitHub Git or raw files (403). It did not reconstruct a purported normative OKF subset or run a fresh upstream validator. The existing Codex chat retained its prior network setting; founder reports the updated environment can retrieve from a new chat. That is a connectivity observation, not completion of the OKF POC.
 - During seed preparation, the GitHub connector retrieved pinned [OKF specification](https://github.com/open-knowledge-format/open-knowledge-format/blob/dfef2d1572aba0f9a1b7d305f6cf02836b62cce1/SPEC.md) (blob 0dc3f7aa0fc710e588ba918eb115935d41eb2943) and [validator](https://github.com/open-knowledge-format/open-knowledge-format/blob/dfef2d1572aba0f9a1b7d305f6cf02836b62cce1/skills/okf-generate/scripts/validate.py) (blob 22be8fd1626a73475a87cacda7e3fa280deaa2fe). The script explicitly carries Apache-2.0 notice; a root LICENSE lookup returned 404. Review repository license/notices before adaptation or redistribution. This connector access is distinct from Codex environment access. See [seed review evidence](../planning/seed-review.md) for the narrow seed checks, not a production integration test.
-- The previous report exposed an obsolete blanket proposed status and a repository boundary conflict. This migration reconciles individual decision statuses without inventing approvals; CLI-D001 explicitly records the separate repository direction. Upstream D029 remains to amend via review.
+- At seed preparation, the prior report exposed stale status language and a repository boundary conflict. The [seed adoption record](../planning/seed-review.md) preserves that context. [CLI-D001](../decisions/decision-register.md#cli-d001--product-identity-and-repository-boundary) owns the current tool repository direction.
 
 ## Completed POC-01
 
@@ -29,6 +29,8 @@ The [original investigation](../../research/poc-01-okf/README.md) recovered acce
 The [roadmap](../planning/roadmap.md#production-verification-planning) tracks the specification-backed rule inventory, regression fixtures, bounded parsing, filesystem behavior and supported-platform provisioning still required for production.
 
 ## Technology options
+
+The founder has accepted a technology baseline for implementation preparation. The [current baseline and Ajv investigation](../../research/ajv-compatibility/README.md) supersede the provisional technology recommendations below for the selected families. The Linux and Windows captures remain point-in-time evidence. Confirm exact versions and production support in the relevant increments.
 
 | Candidate | Recommendation (not approval) | Limits / further test |
 |---|---|---|

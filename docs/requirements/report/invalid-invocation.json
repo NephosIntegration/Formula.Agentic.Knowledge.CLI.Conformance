@@ -1,0 +1,73 @@
+{
+  "toolVersion": "0.0.0-example",
+  "reportVersion": "0.1.0-draft.1",
+  "capabilities": {
+    "fak": {
+      "status": "UNCONFIRMED",
+      "reason": "Assessment did not start after the invocation failure."
+    },
+    "okf": {
+      "status": "UNCONFIRMED",
+      "reason": "Assessment did not start after the invocation failure."
+    },
+    "lint": {
+      "status": "UNCONFIRMED",
+      "reason": "Lint intent could not be established from the invalid invocation."
+    }
+  },
+  "limitations": [
+    {
+      "capability": "INVOCATION",
+      "reason": "Conflicting arguments prevented invocation setup."
+    }
+  ],
+  "occurrences": [
+    {
+      "code": "FAK-COMMON-OPERATIONAL-INVALID_INVOCATION",
+      "type": "COMMON",
+      "category": "OPERATIONAL",
+      "severity": "ERROR",
+      "message": "Conflicting arguments prevented invocation setup.",
+      "suppressed": false
+    }
+  ],
+  "summary": {
+    "complete": false,
+    "conformance": "UNDETERMINED",
+    "policyPassed": false,
+    "exitCode": 2,
+    "total": {
+      "detected": 1,
+      "suppressed": 0,
+      "reported": 1
+    },
+    "byType": {
+      "COMMON": {
+        "detected": 1,
+        "suppressed": 0,
+        "reported": 1
+      }
+    },
+    "byCategory": {
+      "OPERATIONAL": {
+        "detected": 1,
+        "suppressed": 0,
+        "reported": 1
+      }
+    },
+    "bySeverity": {
+      "ERROR": {
+        "detected": 1,
+        "suppressed": 0,
+        "reported": 1
+      }
+    },
+    "byCode": {
+      "FAK-COMMON-OPERATIONAL-INVALID_INVOCATION": {
+        "detected": 1,
+        "suppressed": 0,
+        "reported": 1
+      }
+    }
+  }
+}

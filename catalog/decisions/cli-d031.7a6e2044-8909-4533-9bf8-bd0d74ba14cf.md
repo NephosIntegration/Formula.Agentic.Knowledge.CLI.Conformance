@@ -1,8 +1,7 @@
 ---
 type: Catalog Entry
 title: CLI-D031 — Discovery-first staged assessment
-description: 'Founder-approved direction; membership algorithm open. Ordered discovery-first workflow:
-  invocation/scope, discovery/index, unified analysis, policy/aggregation, render/exit.'
+description: Trace the discovery-first assessment from invocation and scope through analysis, policy, reporting and exit.
 tags:
 - architecture
 - decisions
@@ -20,6 +19,6 @@ x-fak-catalog-entry:
     domain: decisions
 ---
 
-Consult this decision when addressing discovery-first staged assessment. Status: Founder-approved direction; membership algorithm open. The selected section is the maintained decision; this catalog description is a discovery aid, not a separate approval.
+Consult this decision for assessment ordering and implementation flexibility. CLI-D007 describes the evidence needed for membership and independent boundaries.
 
 Read [CLI-D031 — Discovery-first staged assessment](../../docs/decisions/decision-register.md#cli-d031--discovery-first-staged-assessment).

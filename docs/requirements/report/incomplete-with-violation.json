@@ -1,0 +1,132 @@
+{
+  "toolVersion": "0.0.0-example",
+  "reportVersion": "0.1.0-draft.1",
+  "specification": {
+    "contractVersion": "0.1.0-draft.1",
+    "sourceRevision": "0962e6bb4262ec9ab33f74cfdd971e1fc821ec92",
+    "okfRevision": "dfef2d1572aba0f9a1b7d305f6cf02836b62cce1"
+  },
+  "scope": {
+    "basePath": ".",
+    "kind": "LOCAL_BASE",
+    "description": "Selected synthetic local base. External dependencies excluded."
+  },
+  "lintRequested": false,
+  "policy": {
+    "mode": "STRICT",
+    "failOnWarnings": false
+  },
+  "capabilities": {
+    "fak": {
+      "status": "UNCONFIRMED",
+      "reason": "The unreadable boundary candidate leaves membership and possible designations unconfirmed."
+    },
+    "okf": {
+      "status": "UNCONFIRMED",
+      "reason": "The unreadable candidate prevents establishing applicable native OKF checks."
+    },
+    "lint": {
+      "status": "NOT_REQUESTED",
+      "reason": "Invocation did not select lint."
+    }
+  },
+  "limitations": [
+    {
+      "capability": "FAK",
+      "reason": "Cannot establish ownership or exclude a possible independent subtree.",
+      "location": {
+        "path": "examples/knowledge.md"
+      }
+    },
+    {
+      "capability": "OKF",
+      "reason": "Cannot classify the candidate or determine required OKF assessment.",
+      "location": {
+        "path": "examples/knowledge.md"
+      }
+    }
+  ],
+  "occurrences": [
+    {
+      "code": "FAK-VALIDATE-NORMATIVE-SOURCE_ID_MISMATCH",
+      "type": "VALIDATE",
+      "category": "NORMATIVE",
+      "severity": "ERROR",
+      "message": "Managed identity differs from the canonical relationship.",
+      "suppressed": false,
+      "location": {
+        "path": "docs/manual.md",
+        "line": 4
+      },
+      "context": {
+        "path": "catalog/manual.md",
+        "artifactType": "Catalog Entry"
+      }
+    },
+    {
+      "code": "FAK-COMMON-OPERATIONAL-BOUNDARY_EVIDENCE_UNAVAILABLE",
+      "type": "COMMON",
+      "category": "OPERATIONAL",
+      "severity": "ERROR",
+      "message": "Unable to read a relevant boundary candidate.",
+      "suppressed": false,
+      "location": {
+        "path": "examples/knowledge.md"
+      }
+    }
+  ],
+  "summary": {
+    "complete": false,
+    "conformance": "NONCONFORMANT",
+    "policyPassed": false,
+    "exitCode": 2,
+    "total": {
+      "detected": 2,
+      "suppressed": 0,
+      "reported": 2
+    },
+    "byType": {
+      "VALIDATE": {
+        "detected": 1,
+        "suppressed": 0,
+        "reported": 1
+      },
+      "COMMON": {
+        "detected": 1,
+        "suppressed": 0,
+        "reported": 1
+      }
+    },
+    "byCategory": {
+      "NORMATIVE": {
+        "detected": 1,
+        "suppressed": 0,
+        "reported": 1
+      },
+      "OPERATIONAL": {
+        "detected": 1,
+        "suppressed": 0,
+        "reported": 1
+      }
+    },
+    "bySeverity": {
+      "ERROR": {
+        "detected": 2,
+        "suppressed": 0,
+        "reported": 2
+      }
+    },
+    "byCode": {
+      "FAK-VALIDATE-NORMATIVE-SOURCE_ID_MISMATCH": {
+        "detected": 1,
+        "suppressed": 0,
+        "reported": 1
+      },
+      "FAK-COMMON-OPERATIONAL-BOUNDARY_EVIDENCE_UNAVAILABLE": {
+        "detected": 1,
+        "suppressed": 0,
+        "reported": 1
+      }
+    }
+  }
+}

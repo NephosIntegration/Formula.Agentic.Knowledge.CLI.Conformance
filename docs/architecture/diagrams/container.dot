@@ -2,11 +2,11 @@ digraph G {
 graph [rankdir=TB,bgcolor="white",pad=.35,ranksep=.7,nodesep=.4,labelloc=t,fontsize=22,fontname="DejaVu Sans"]; node [shape=box,style="rounded,filled",fillcolor="#e9f1fa",color="#55728c",fontname="DejaVu Sans",margin=".19,.13"]; edge [color="#526477",fontname="DejaVu Sans",fontsize=10];
 graph [label="C4 · Container | FAK Conformance"];
 caller [label="Human / CI / agent [Caller]"];
-subgraph cluster_tool {label="FAK Conformance system";color="#55728c";style=dashed;cli [label="fak-conform [CLI application]\nValidate; optionally lint; evaluate; report\nSingle deployable · runtime selection pending",fillcolor="#23639a",fontcolor=white];}
+subgraph cluster_tool {label="FAK Conformance system";color="#55728c";style=dashed;cli [label="fak-conform [CLI application]\nValidate; optionally lint; evaluate; report\nSingle Node.js 24 CLI · npm packaging",fillcolor="#23639a",fontcolor=white];}
 caller -> cli [label="Arguments + cwd"];
 cli -> caller [label="stdout: final terminal / JSON\nstderr: optional DETECTED / progress\nprocess exit: 0 / 1 / 2"];
 cli -> files [label="Read only; bounded scope"];
-cli -> assets [label="Load version-matched rules / schemas"];
+cli -> assets [label="Load local version-matched rules / schemas"];
 files [label="Selected authorized local base\n[Filesystem data]"]; assets [label="Versioned contract assets\n[Data dependency]"];
 {rank=same;files;assets;}
 }

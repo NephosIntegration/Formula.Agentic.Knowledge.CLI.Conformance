@@ -13,7 +13,7 @@ tags:
 
 # CLI interface and reporting direction
 
-These are requirements and examples for a planned tool. CLI-D028 supersedes every historical validate/lint subcommand. The exact diagnostic registry and JSON Schema are not yet implemented or published.
+These requirements and examples describe the planned single-operation CLI under CLI-D028. The [initial JSON Schema and examples](report/README.md) are a review proposal. The exact diagnostic registry and report runtime remain future work.
 
 ## Invocation
 
@@ -52,6 +52,8 @@ Invalid invocation, absent root manifest, malformed effective config, failure to
 | Known normative violation and required assessment incomplete | NONCONFORMANT | false | 2 |
 
 Ineligible or unrequested lint is disclosed where appropriate, not unconfirmed. Out-of-scope external targets are not accessed and do not inherently make local assessment incomplete. policyPassed is true only if complete and effective policy satisfied. Suppression cannot turn a violation into conformance, make incomplete checks complete or restore lint eligibility.
+
+Invalid invocation or configuration may leave no established scope or effective policy. For a JSON assessment failure, retain independently established facts and omit unavailable fields. Report an operational failure and exit 2. See the [application acceptance invariants and examples](report/README.md#application-acceptance-invariants) for cross-capability limitations, uncertain ownership and known violations in partial reports.
 
 ## Configuration (illustrative, not runtime-validated schema)
 

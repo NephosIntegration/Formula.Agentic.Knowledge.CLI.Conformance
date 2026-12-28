@@ -1,8 +1,7 @@
 ---
 type: Catalog Entry
 title: CLI-D002 — Reusable capabilities
-description: Direction incorporated by CLI-D023; original proposal not separately approved. Keep CLI interaction
-  distinct from reusable internal assessment capabilities inside one deployable application.
+description: Keep CLI interaction distinct from reusable internal assessment capabilities inside one deployable application.
 tags:
 - architecture
 - decisions
@@ -20,6 +19,6 @@ x-fak-catalog-entry:
     domain: decisions
 ---
 
-Consult this decision when addressing reusable capabilities. Status: Direction incorporated by CLI-D023; original proposal not separately approved. The selected section is the maintained decision; this catalog description is a discovery aid, not a separate approval.
+Consult this decision for internal reuse within the architecture established by CLI-D023.
 
 Read [CLI-D002 — Reusable capabilities](../../docs/decisions/decision-register.md#cli-d002--reusable-capabilities).
