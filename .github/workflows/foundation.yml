@@ -1,0 +1,53 @@
+name: Foundation verification
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: ${{ matrix.runner }} / Node ${{ matrix.node }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-24.04, node: '24.15.0' }
+          - { runner: windows-2025, node: '24.15.0' }
+          - { runner: macos-14, node: '24.15.0' }
+          - { runner: ubuntu-24.04, node: '24.x' }
+    steps:
+      # Pin the reviewed v5 action revisions and avoid leaving Git credentials
+      # available to package scripts or test processes.
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Select the lockfile npm version
+        shell: bash
+        run: npm install --prefix "$RUNNER_TEMP/fak-npm" --no-save --ignore-scripts npm@11.12.1
+      - name: Record runtime and runner
+        shell: bash
+        run: |
+          node -p "JSON.stringify({ node: process.version, os: process.platform, arch: process.arch, release: require('node:os').release(), uid: process.getuid?.() })"
+          actual=$(node "$RUNNER_TEMP/fak-npm/node_modules/npm/bin/npm-cli.js" --version)
+          printf 'npm %s\n' "$actual"
+          test "$actual" = 11.12.1
+      - name: Install locked dependencies
+        shell: bash
+        run: node "$RUNNER_TEMP/fak-npm/node_modules/npm/bin/npm-cli.js" ci
+      - name: Build and exercise CLI behavior
+        shell: bash
+        run: node "$RUNNER_TEMP/fak-npm/node_modules/npm/bin/npm-cli.js" test
+      - name: Exercise clean offline tarball installation and installed executable
+        shell: bash
+        run: node "$RUNNER_TEMP/fak-npm/node_modules/npm/bin/npm-cli.js" run test:package
+      - name: Check whitespace
+        run: git diff --check HEAD^ HEAD
