@@ -39,4 +39,4 @@ Apply these rules to the assembled report in implementation tests. The schema ch
 | [Incomplete with an established violation](incomplete-with-violation.json) | NONCONFORMANT, incomplete, policyPassed false, exit 2. A candidate leaves FAK membership and OKF applicability uncertain. The reliable source mismatch survives without an inferred orphan. |
 | [Complete with a suppressed violation](suppressed-violation.json) | NONCONFORMANT, complete, policy passed, exit 0. The occurrence remains visible in JSON and is counted as suppressed. |
 
-These synthetic examples use illustrative codes and a provisional specification revision. They test report semantics and do not establish a diagnostic inventory, artifact format, CLI release or runtime check ledger.
+These synthetic examples use illustrative codes. The examples that establish a specification use the [approved FAK implementation pin](../../planning/implementation-proposal.md#supported-specification-baseline). Startup failures still omit facts they could not establish. The examples exercise report semantics and do not claim runtime behavior or a CLI release.

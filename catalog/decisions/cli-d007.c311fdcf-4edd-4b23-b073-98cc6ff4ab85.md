@@ -1,7 +1,7 @@
 ---
 type: Catalog Entry
 title: CLI-D007 — Reverse managed-source integrity and nested ownership
-description: Find the founder intent and provisional upstream dependency for owned managed-source reconciliation and nested boundaries.
+description: Find the approved assessment direction for owned managed-source reconciliation and independent boundaries.
 tags:
 - architecture
 - decisions
@@ -19,6 +19,6 @@ x-fak-catalog-entry:
     domain: decisions
 ---
 
-Consult this decision for reverse managed-source integrity and nested ownership. The proposed normative behavior depends on upstream contract review and immutable repinning.
+Consult this decision for reverse managed-source integrity and nested ownership under pinned FAK §5.5. Implementation and production verification remain pending.
 
 Read [CLI-D007 — Reverse managed-source integrity and nested ownership](../../docs/decisions/decision-register.md#cli-d007--reverse-managed-source-integrity-and-nested-ownership).

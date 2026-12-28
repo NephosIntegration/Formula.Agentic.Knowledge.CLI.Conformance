@@ -20,11 +20,11 @@ Stable working EC identifiers are preserved. These are scenario inputs and inten
 | EC-002 | Catalog deeper than a source | Resolve source relative to manifest; layout alone valid | SPEC §5.2 |
 | EC-003 | Separate catalog and docs directories | Layout alone valid | SPEC §§3.3, 5.2 |
 | EC-004 | Ordinary uncataloged Markdown / unrelated asset | Absence of entry alone is not a violation | CLI-D007 |
-| EC-005 | Managed source marker without designating relationship | Under provisional §5.5, an established owned source is orphaned only after sufficient negative inspection. Missing evidence leaves absence unconfirmed. | CLI-D007, FAK #13 |
-| EC-006 | Nested independent example base | Establish independence using sufficient CLI boundary evidence. Exclude the subtree from selected-base membership without assessing child conformance or reporting its internal diagnostics. | CLI-D006/D007, provisional §5.5 |
+| EC-005 | Managed source marker without designating relationship | Under pinned §5.5, report an orphan only when ownership is established and sufficient inspection rules out an eligible designation. Missing evidence leaves absence unconfirmed. | CLI-D007, FAK #13 |
+| EC-006 | Nested independent example base | Establish independence using sufficient CLI boundary evidence. Exclude the subtree from selected-base membership without assessing child conformance or reporting its internal diagnostics. | CLI-D006/D007, FAK §5.5 |
 | EC-007 | Multiple levels of nested bases | Counts and reconciliation proposed, not required | CLI-D007 |
 | EC-008 | Multiple units designate a single managed source | No one-to-one restriction; evaluate each applicable identity relationship | SPEC §3.5, CLI-D030 |
-| EC-009 | Two bases designate shared source | An external designation does not transfer ownership or replace the owning base's qualifying relationship. No external fetch in MVP. | Provisional §5.5, CLI-D006 |
+| EC-009 | Two bases designate shared source | An external designation does not transfer ownership or replace the owning base's qualifying relationship. No external fetch in MVP. | FAK §5.5, CLI-D006 |
 | EC-010 | Parent catalog root . overlaps nested catalog | Exclude artifacts of a confirmed independent subtree. When actual containment of the parent's declared catalog cannot be determined, stop dependent discovery and disclose the limitation. | SPEC §5.1–5.3, CLI-D007/D036 |
 | EC-011 | External target unavailable | No external retrieval; report target resolution unassessed, local declarations assessed | CLI-D006 |
 | EC-012 | Unreadable eligible artifact | Incomplete inspection; no inferred absence | SPEC §5.1 |
@@ -75,7 +75,7 @@ Stable working EC identifiers are preserved. These are scenario inputs and inten
 
 ## Windows follow-up fixtures
 
-These candidates follow from the [Windows POC-01 evidence](../../research/poc-01-okf-windows/README.md). Their expectations come from [FAK draft §5.1](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/blob/8ed20e78318c80506e621947ecc900f789597483/specification/versions/0.1.0-draft.1/SPEC.md#51-catalog-discovery-and-filesystem-boundaries) and the existing CLI decisions.
+These candidates follow from the [Windows POC-01 evidence](../../research/poc-01-okf-windows/README.md). Their expectations come from [pinned FAK §5.1](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/blob/0962e6bb4262ec9ab33f74cfdd971e1fc821ec92/specification/versions/0.1.0-draft.1/SPEC.md#51-catalog-discovery-and-filesystem-boundaries) and the existing CLI decisions.
 
 | ID | Scenario | Expected behavior / status | Trace |
 |---|---|---|---|

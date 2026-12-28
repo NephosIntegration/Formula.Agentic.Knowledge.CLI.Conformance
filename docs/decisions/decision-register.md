@@ -15,7 +15,7 @@ tags:
 
 ## Reading guide
 
-The [implementation proposal](../planning/implementation-proposal.md#supported-specification-baseline-to-review) distinguishes the current project contract from the provisional upstream implementation target. Git and PR history preserve the evolution of draft decisions.
+The [implementation proposal](../planning/implementation-proposal.md#supported-specification-baseline) distinguishes the current project knowledge contract from the approved upstream implementation baseline. Git and PR history preserve the evolution of draft decisions.
 
 | ID | Topic | Status |
 |---|---|---|
@@ -25,7 +25,7 @@ The [implementation proposal](../planning/implementation-proposal.md#supported-s
 | [CLI-D004](#cli-d004--local-first-read-only) | Local-first read-only | Covered by CLI-D006 and CLI-D035–036 |
 | [CLI-D005](#cli-d005--knowledge-base-target-selection) | Knowledge base target selection | Founder-directed |
 | [CLI-D006](#cli-d006--assessment-boundary) | Assessment boundary | Founder-approved |
-| [CLI-D007](#cli-d007--reverse-managed-source-integrity-and-nested-ownership) | Reverse managed-source integrity and nested ownership | Founder intent and dependent proposal pending upstream review |
+| [CLI-D007](#cli-d007--reverse-managed-source-integrity-and-nested-ownership) | Reverse managed-source integrity and nested ownership | Founder-approved direction; implementation and verification pending |
 | [CLI-D008](#cli-d008--comprehensive-but-bounded-validation) | Comprehensive but bounded validation | Founder-approved |
 | [CLI-D009](#cli-d009--lint-finding-suppression-and-configuration-sources) | Lint finding suppression and configuration sources | Founder-approved direction; exact external schema pending |
 | [CLI-D010](#cli-d010--normative-diagnostic-suppression) | Normative diagnostic suppression | Founder-approved |
@@ -63,7 +63,7 @@ The [implementation proposal](../planning/implementation-proposal.md#supported-s
 
 **Decision / direction:** `fak-conform` is the standalone executable maintained by Formula.Agentic.Knowledge.CLI.Conformance. The CLI repository owns implementation, diagnostics, research and distribution. FAK owns the specification, schemas and specification release designation. Follow CLI-D028 for the command interface. Additional tools may use the Formula.Agentic.Knowledge.CLI family and naming pattern when justified. A shared dispatcher or SDK is outside the MVP.
 
-**Context, alternatives, rationale and consequences:** A growing unified CLI or shared tools repository would simplify some coordination at the cost of coupling adoption and releases. Independent operation keeps the first tool small and makes compatibility and release coordination explicit. Package name and publication remain open. The corresponding [FAK tooling governance record](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/pull/18) is under upstream review.
+**Context, alternatives, rationale and consequences:** A growing unified CLI or shared tools repository would simplify some coordination at the cost of coupling adoption and releases. Independent operation keeps the first tool small and makes compatibility and release coordination explicit. Package name and publication remain open. The approved [FAK tooling governance record](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/blob/0962e6bb4262ec9ab33f74cfdd971e1fc821ec92/docs/decisions/d029-reference-tooling-and-repository-boundaries.md) defines the upstream ownership boundary.
 
 **Trace:** FAK issue #10; FAK D029; CLI-D028; charter.
 
@@ -119,13 +119,13 @@ The [implementation proposal](../planning/implementation-proposal.md#supported-s
 
 ## CLI-D007 — Reverse managed-source integrity and nested ownership
 
-**Status.** Founder-directed assessment design. Normative reverse reconciliation depends on adoption of proposed FAK §5.5.
+**Status.** Founder-approved assessment direction against the pinned [FAK §5.5](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/blob/0962e6bb4262ec9ab33f74cfdd971e1fc821ec92/specification/versions/0.1.0-draft.1/SPEC.md#55-base-membership-and-reverse-integrity). Implementation and production verification are pending.
 
 **Decision / direction.** Assess one selected base. Use only the authorized evidence needed to recognize a confirmed independent subtree and exclude its artifacts from selected-base discovery, reverse reconciliation and diagnostics. Recognition does not require child conformance. Keep explicit forward dependencies under their own scope and authorization. Uncertain boundary evidence establishes neither parent ownership nor verified exclusion.
 
-**Context, alternatives, rationale and consequences.** Physical nesting alone risks misattribution. Requiring full child assessment adds unrelated work. Under a contract with a reverse obligation, compare each established owned source by destination and identity against eligible canonical managed designations. A positive match can settle that source's check. An orphan finding needs sufficient evidence of both ownership and absence. Ordinary uncataloged Markdown has no reverse obligation. Staging is an authoring choice. Flat, separated and deep catalog layouts remain available subject to the applicable contract. CLI-D031 governs scheduling and CLI-D036 governs safe access. The pre-refinement snapshot does not define a normative orphan rule.
+**Context, alternatives, rationale and consequences.** Physical nesting alone risks misattribution. Requiring full child assessment adds unrelated work. Compare each established owned managed source by destination and identity against eligible canonical managed designations. A positive match can settle that source's check. An orphan finding needs sufficient evidence of both ownership and absence. Ordinary uncataloged Markdown has no reverse obligation. Staging is an authoring choice. Flat, separated and deep catalog layouts remain available subject to the applicable contract. CLI-D031 governs scheduling and CLI-D036 governs safe access.
 
-**Trace.** [Provisional baseline and adoption gates](../planning/implementation-proposal.md#supported-specification-baseline-to-review), [boundary cases](../requirements/requirements.md#reverse-integrity-and-nested-bases-cli-d007-upstream-13), FAK issue #13, CLI-D031 and CLI-D036.
+**Trace.** [Approved baseline and adoption evidence](../planning/implementation-proposal.md#supported-specification-baseline), [boundary cases](../requirements/requirements.md#reverse-integrity-and-nested-bases-cli-d007-upstream-13), [FAK issue #13](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/issues/13), CLI-D031 and CLI-D036.
 
 ## CLI-D008 — Comprehensive but bounded validation
 
@@ -427,15 +427,15 @@ The [implementation proposal](../planning/implementation-proposal.md#supported-s
 
 **Verification and open questions:** Require a specification-backed rule inventory tied to the FAK and OKF pins, regression fixtures, bounded parsing and cross-platform verification. Derive applicability and expected outcomes from the specifications. Use upstream results as comparative evidence. Preserve unconfirmed outcomes when required checks cannot complete. Rule interpretations, exact runtime and dependency pins, package details and implementation authorization remain open. [Technology baseline](../../research/ajv-compatibility/README.md) · [Requirements and scenarios](../requirements/requirements.md#pinned-okf-validation-cli-d037) · [Readiness gates](../planning/roadmap.md#ordered-next-milestones)
 
-**Trace:** CLI-D023, CLI-D031–033, CLI-D035–036. [FAK draft §§2–3, 6](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/blob/8ed20e78318c80506e621947ecc900f789597483/specification/versions/0.1.0-draft.1/SPEC.md#2-versions-and-okf-applicability) · [Pinned OKF v0.3](https://github.com/open-knowledge-format/open-knowledge-format/blob/dfef2d1572aba0f9a1b7d305f6cf02836b62cce1/SPEC.md)
+**Trace:** CLI-D023, CLI-D031–033, CLI-D035–036. [Pinned FAK §§2–3, 6](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/blob/0962e6bb4262ec9ab33f74cfdd971e1fc821ec92/specification/versions/0.1.0-draft.1/SPEC.md#2-versions-and-okf-applicability) · [Pinned OKF v0.3](https://github.com/open-knowledge-format/open-knowledge-format/blob/dfef2d1572aba0f9a1b7d305f6cf02836b62cce1/SPEC.md)
 
 ## Upstream traceability
 
-- [FAK specification draft](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/blob/8ed20e78318c80506e621947ecc900f789597483/specification/versions/0.1.0-draft.1/SPEC.md) — authoritative contract independent of implementation.
+- [Pinned FAK specification](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/blob/0962e6bb4262ec9ab33f74cfdd971e1fc821ec92/specification/versions/0.1.0-draft.1/SPEC.md) — authoritative contract independent of implementation.
 
 - [FAK D023 — layered validation and versioned contracts](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/blob/8ed20e78318c80506e621947ecc900f789597483/docs/decisions/d023-layered-validation-and-versioned-contracts.md)
 
-- [Provisional FAK D029 — tooling ownership and compatibility](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/blob/4955338072ebcf8962b84a4efaa06ddd07b3985f/docs/decisions/d029-reference-tooling-and-repository-boundaries.md)
+- [FAK D029 — tooling ownership and compatibility](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/blob/0962e6bb4262ec9ab33f74cfdd971e1fc821ec92/docs/decisions/d029-reference-tooling-and-repository-boundaries.md)
 
 - [FAK D030 — conformance roles and extension boundaries](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/blob/8ed20e78318c80506e621947ecc900f789597483/docs/decisions/d030-conformance-roles-and-extension-boundaries.md)
 

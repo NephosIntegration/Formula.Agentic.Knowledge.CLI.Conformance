@@ -19,7 +19,7 @@ tags:
 
 ![C4 system context](diagrams/context.png)
 
-[Editable DOT](diagrams/context.dot). Human maintainers, CI and independent agents invoke the same CLI. It reads the explicitly authorized local base and local version-matched contract assets. It emits a final terminal or JSON report, optional pre-policy stderr trace and process exit. The [FAK specification baseline](../planning/implementation-proposal.md#supported-specification-baseline-to-review) is adopted through reviewed development changes. Runtime assessment performs no network retrieval or target mutation.
+[Editable DOT](diagrams/context.dot). Human maintainers, CI and independent agents invoke the same CLI. It reads the explicitly authorized local base and local version-matched contract assets. It emits a final terminal or JSON report, optional pre-policy stderr trace and process exit. The [FAK specification baseline](../planning/implementation-proposal.md#supported-specification-baseline) is selected through reviewed development changes. Runtime assessment performs no network retrieval or target mutation.
 
 ## Containers
 
@@ -37,7 +37,7 @@ tags:
 |---|---|
 | CLI adapter | Parse args, help/version, exact target selection and streams; map evaluated outcome to exit. |
 | Assessment orchestration | Establish authorized scope, select supported contract, organize discovery/analysis, manage invocation lifetime, coordinate bounded failure containment. |
-| Discovery and resolution | Identify candidates in the selected base's permitted scope. Gather only needed evidence to distinguish its membership from established independent subtrees. Reconcile owned sources against eligible designations under proposed §5.5. Apply CLI-D036 restrictions before resolving or opening paths. |
+| Discovery and resolution | Identify candidates in the selected base's permitted scope. Gather only needed evidence to distinguish its membership from established independent subtrees. Reconcile owned managed sources against eligible designations under pinned §5.5. Apply CLI-D036 restrictions before resolving or opening paths. |
 | Artifact access and parsing | Read only authorized supported content parts as needed; decode UTF-8 Markdown and YAML 1.2 Core safely; retain source positions where available; project JSON-compatible logical data and apply matching schema. Reject unsafe construction, duplicate keys, invalid keys, cycles/nonfinite values, unsupported tags; enforce bounds. |
 | Unified rule analysis | Evaluate applicable normative FAK and native pinned OKF rules over shared parsed YAML facts. Evaluate eligible advisory lint separately and keep policy downstream. |
 | Diagnostic collection / definition registry | Capture minimal raw occurrences; authoritative stable code metadata and future generated catalog source. |
@@ -66,7 +66,7 @@ A rule conceptually establishes applicability, checks required reliable facts, p
 
 Invocation state distinguishes scope, descriptors/inventory, reliable facts, inspection state, rule outcomes and raw diagnostics. Access through narrow capabilities, not a universal god object; no persistent cache. Established absence differs from inability to inspect. Retain only what is required for correctness and completeness. Shared source facts reused where practical; catalog relationships assessed separately.
 
-Under the [provisional upstream refinement](../planning/implementation-proposal.md#supported-specification-baseline-to-review), carry boundary, designation and inspection evidence separately. The CLI uses boundary evidence to avoid misattribution. It may inspect a relevant declaration, then stop at a verified independent subtree without checking child conformance or reporting child-internal findings. Keep forward dependencies separately scoped. Preserve reliable independent observations when a boundary or candidate remains unconfirmed. A matching designation can complete one reverse check even if the catalog remains incomplete overall.
+For CLI-D007, carry boundary, designation and inspection evidence separately. The CLI uses boundary evidence to avoid misattribution. It may inspect a relevant declaration, then stop at a verified independent subtree without checking child conformance or reporting child-internal findings. Keep forward dependencies separately scoped. Preserve reliable independent observations when a boundary or candidate remains unconfirmed. A matching designation can complete one reverse check even if the catalog remains incomplete overall.
 
 ## Assessment layers and authority
 

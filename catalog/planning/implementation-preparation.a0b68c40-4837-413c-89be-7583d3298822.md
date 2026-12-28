@@ -1,7 +1,7 @@
 ---
 type: Catalog Entry
 title: fak-conform MVP implementation proposal
-description: Review the provisional FAK baseline, implementation increments and release gates.
+description: Review the approved FAK implementation baseline, implementation increments and release gates.
 tags:
 - mvp
 - planning
@@ -16,6 +16,6 @@ x-fak-catalog-entry:
     domain: planning
 ---
 
-Review the provisional FAK baseline, implementation increments and release gates.
+Review the approved FAK implementation baseline, implementation increments and release gates.
 
 Read [fak-conform MVP implementation proposal](../../docs/planning/implementation-proposal.md).

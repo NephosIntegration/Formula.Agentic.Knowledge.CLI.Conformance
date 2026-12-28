@@ -12,17 +12,17 @@ tags:
 
 # MVP roadmap and review gates
 
-This roadmap tracks review gates for the established conformance repository. Production implementation and publishing require separate authorization. The [implementation proposal](implementation-proposal.md) defines the provisional specification pin and seven reviewable increments. See [seed review](seed-review.md) and [technology evidence](../research/technology-evidence.md).
+This roadmap tracks review gates for the established conformance repository. Production implementation and publishing require separate authorization. The [implementation proposal](implementation-proposal.md) records the approved, unreleased specification pin and seven reviewable increments. See [seed review](seed-review.md) and [technology evidence](../research/technology-evidence.md).
 
 | Concern | Readiness / next action |
 |---|---|
-| A01 Product identity/repository | CLI-D001 establishes the independent repository and executable. Upstream D029 is under review in FAK PR #18. |
+| A01 Product identity/repository | CLI-D001 establishes the independent repository and executable. FAK PR #18 approved the matching upstream D029 ownership boundary. |
 | A02 Principles | Founder-directed ENG-DOC-01, PEP/PND/PIE, SOLID and read-only guardrails recorded. |
 | A03 Capability boundaries | Local conformance assessment with optional advisory lint. Sibling tools are deferred. |
 | A04 Logical architecture | CLI-D023–037 direction is recorded in the architecture and C4 views. |
 | A05 Technology selection | Founder accepted the MVP technology families. Targeted Ajv evidence and POC-01 research are recorded. Exact production pins, the Node floor and supported platform verification remain open. |
 | A06 Contract/versioning | Independent report versioning is approved. The report schema and examples are proposed. Formal releases and compatibility claims remain pending. |
-| A07 Discovery/resolution | Exact root and local scope approved. Proposed upstream §5.5 resolves the issue #13 design pending review and repinning. |
+| A07 Discovery/resolution | Exact root and local scope approved. FAK §5.5 resolves the specification gap in issue #13. CLI-D007 defines the assessment direction. Membership traversal, reconciliation and bounded filesystem behavior remain to implement and verify. |
 | A08 Validation | Define a specification-backed FAK/OKF rule inventory, regression fixtures and parsing bounds. Verify on supported platforms. |
 | A09 Lint | Additive advisory; choose practical artifact-level vs whole-base gate; first lint inventory pending. |
 | A10 Diagnostics/exit | Core approved semantics; category/severity/code inventory, exact JSON/schema and config shapes pending. |
@@ -35,7 +35,7 @@ This roadmap tracks review gates for the established conformance repository. Pro
 
 The seed and POC research are recorded in [seed review](seed-review.md) and [technology evidence](../research/technology-evidence.md). Cross-platform production checks remain outstanding.
 
-1. **Adopt the upstream contract.** Review [FAK PR #18](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/pull/18) for membership, reverse integrity and tooling governance. After upstream adoption, follow the [reviewed repin procedure](implementation-proposal.md#post-merge-adoption).
+1. **Confirm the implementation baseline.** The [adoption record](implementation-proposal.md#post-merge-adoption) distinguishes the approved PR #18 merge pin from PR #19's OpenSpec archive and records the issue #13 outcome. Use that pin when reviewing the first increment's local asset plan.
 2. **Review implementation readiness.** Resolve the first increment's specification pin, initial platform and dependency choices, assessment scope, test conventions and approval. Establish the CLI development workflow when authorized.
 3. **Deliver the proposed increments once authorized.** Start with engineering foundations and one invocation-to-result slice. Use the [implementation proposal](implementation-proposal.md#reviewable-increments) for later rule coverage, policy, diagnostics and cross-platform checks.
 4. **Review release readiness.** Confirm supported runtime and OS versions, clean installations, report contract, compatible specification snapshot, licensing and notices before coordinated release.

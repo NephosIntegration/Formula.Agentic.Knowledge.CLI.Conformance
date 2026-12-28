@@ -1,6 +1,6 @@
 ---
 type: Catalog Entry
-title: Provisional specification-to-assessment matrix
+title: Specification-to-assessment matrix
 description: Trace applicable rules to evidence, incomplete outcomes and acceptance scenarios.
 tags:
 - mvp
@@ -18,4 +18,4 @@ x-fak-catalog-entry:
 
 Trace applicable rules to evidence, incomplete outcomes and acceptance scenarios.
 
-Read [Provisional specification-to-assessment matrix](../../docs/requirements/assessment-matrix.md).
+Read [Specification-to-assessment matrix](../../docs/requirements/assessment-matrix.md).

@@ -77,7 +77,7 @@ Scenario: Unsupported version is not a fabricated violation
 
 ### Reverse integrity and nested bases (CLI-D007; upstream #13)
 
-Provisional acceptance under the [proposed upstream baseline](../planning/implementation-proposal.md#supported-specification-baseline-to-review). Require an owned managed source to reconcile by actual destination and identity with one or more eligible canonical managed designations in its own catalog. An orphan requires sufficient evidence of both ownership and absence. The CLI assesses one selected base. Its own boundary recognition avoids false attribution and is subject to CLI-D036. A positive match does not require complete negative evidence for that source. The pre-refinement snapshot has no normative orphan requirement.
+Under the [approved implementation baseline](../planning/implementation-proposal.md#supported-specification-baseline), require an owned managed source to reconcile by actual destination and identity with one or more eligible canonical managed designations in its own catalog. An orphan requires sufficient evidence of both ownership and absence. The CLI assesses one selected base. Its own boundary recognition avoids false attribution and is subject to CLI-D036. A positive match can settle one source's reverse check even if the catalog inspection is incomplete.
 
 Use the selected manifest and verified collection evidence to establish membership. Physical location alone and a conventional filename are insufficient. Investigate a plausible independent subtree only as necessary for the selected assessment, using a relevant declaration or equivalent reliable evidence. A confirmed independent subtree is excluded from the selected base's catalog and managed-source assessment. Do not enumerate it for reverse reconciliation, assess its overall conformance or include its internal diagnostics. Keep authorized, explicitly designated forward dependencies separate. No production discovery algorithm, recursive child scan or staging convention is assumed.
 
@@ -93,7 +93,7 @@ Use the selected manifest and verified collection evidence to establish membersh
 Scenario: Established orphan and unrelated Markdown
   Given a valid managed source belongs to the selected base
   And sufficient inspection rules out a qualifying canonical managed designation
-  When reverse integrity is assessed under the refined contract
+  When reverse integrity is assessed under the pinned contract
   Then report the source violation
   And the lack of a designation for unmarked Markdown is not a violation
 

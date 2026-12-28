@@ -1,6 +1,6 @@
 ---
 type: Requirements
-title: Provisional specification-to-assessment matrix
+title: Specification-to-assessment matrix
 description: Trace applicable rules to evidence, incomplete outcomes and acceptance scenarios.
 x-fak-source-id: assessment-matrix-source.05988c6f-24d8-499f-875c-7ea3804582f9
 tags:
@@ -8,16 +8,16 @@ tags:
 - requirements
 ---
 
-# Provisional specification-to-assessment matrix
+# Specification-to-assessment matrix
 
-Review with the [immutable baseline and scope](../planning/implementation-proposal.md#supported-specification-baseline-to-review). This matrix groups related checks by evidence and outcome. The report summarizes assessment capabilities and diagnostic occurrences. It does not require a runtime check ledger.
+Review with the [approved immutable baseline and scope](../planning/implementation-proposal.md#supported-specification-baseline). This matrix groups related checks by evidence and outcome. The report summarizes assessment capabilities and diagnostic occurrences. It does not require a runtime check ledger.
 
 | FAK / OKF reference | Scope and evidence | Intended assessment and unavailable evidence | Scenario or coverage |
 |---|---|---|---|
 | FAK §§1, 2, 6 | Selected invocation, manifest, declared version and local contract assets | Report scope and applicability. Distinguish invalid declaration, unsupported version and missing evidence. Preserve independent results. | [Lifecycle and reliability](requirements.md#assessment-lifecycle-and-reliability-cli-d008-d023025-d031036), EC-013/018/019 |
 | FAK §§3.1–3.2, OKF §§3–4 | Applicable UTF-8 Markdown, exact delimiter, bounded YAML and projected record | Use a shared safe Core parse, exact fields, independent role checks and matching schemas. Known syntax or shape errors are violations. Limits or unavailable input leave dependent work unconfirmed. | [Pinned OKF scenarios](requirements.md#pinned-okf-validation-cli-d037), upstream structural examples |
 | FAK §§3.3–3.5, 4.1, 5.1–5.3 | Authorized catalog, reliable marker, identities, eligible local relationships and locators | Check structure, role, duplicates, advertisements and managed ID matches. Honor exact names and anchors. Avoid inferring absence or uniqueness after partial inspection. | EC-001–003, EC-008/012/015–017/040 |
-| [Proposed FAK §5.5](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/blob/4955338072ebcf8962b84a4efaa06ddd07b3985f/specification/versions/0.1.0-draft.1/SPEC.md#55-base-membership-and-reverse-integrity) | Established membership, managed-source identity and eligible canonical designations in the owning catalog | Match destination and identity. Confirm an orphan only after ownership and absence are established. Keep independent memberships separate. Uncertain evidence leaves dependent checks unconfirmed. | [Upstream MEM-01–08](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/blob/4955338072ebcf8962b84a4efaa06ddd07b3985f/examples/conformance/0.1.0-draft.1/README.md#membership-and-reverse-integrity-cases) |
+| [FAK §5.5](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/blob/0962e6bb4262ec9ab33f74cfdd971e1fc821ec92/specification/versions/0.1.0-draft.1/SPEC.md#55-base-membership-and-reverse-integrity) | Established membership, managed-source identity and eligible canonical designations in the owning catalog | Match destination and identity. Confirm an orphan only after ownership and absence are established. Keep independent memberships separate. Uncertain evidence leaves dependent checks unconfirmed. | [Upstream MEM-01–08](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/blob/0962e6bb4262ec9ab33f74cfdd971e1fc821ec92/examples/conformance/0.1.0-draft.1/README.md#membership-and-reverse-integrity-cases), [reverse reconciliation](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/blob/ba251723e196458f31912ae0521420abe024f707/openspec/specs/fak-conformance-assessment/spec.md#requirement-reverse-managed-source-reconciliation) |
 | CLI-D007, CLI-D031, CLI-D036 | Bounded boundary evidence and authorized catalog routes for one selected base | Do not attribute established independent artifacts or child-internal diagnostics. Distinguish a confirmed unmarked document, unreadable or malformed marker, invalid marked manifest, unresolved identity or boundary, and unresolved actual catalog containment. Keep explicit forward dependencies separately scoped. | [CLI-D007 scenarios](requirements.md#reverse-integrity-and-nested-bases-cli-d007-upstream-13), EC-006/010 |
 | FAK §§3.5, 4.2, 5.3 | Local declarations for references, redirects and external targets | Check address encoding and local identity continuity without destination fetch. External resolution, registry evaluation and transitive retrieval are outside MVP assessment. | EC-011/015/017 and upstream local continuity cases |
 | FAK §§5.2–5.4, 6 | Authorized local access, available role/location evidence, detected host limits | No unauthorized fetch, content execution, persistence or repair. Keep attribution when reporting source evidence. Reject symlinks and junction traversal per CLI-D036. Do not present skipped required work as passed. | [Bounded assessment](requirements.md#read-only-and-bounded-assessment-cli-d036), EC-041–042 |
