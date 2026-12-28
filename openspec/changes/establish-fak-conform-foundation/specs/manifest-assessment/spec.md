@@ -1,0 +1,76 @@
+## ADDED Requirements
+
+### Requirement: Bounded manifest evidence
+
+The CLI SHALL inspect only the authorized exact-name root candidate for this assessment. It SHALL decline a read through known or unresolved symlink, junction, unsafe or otherwise unconfirmed routes. It SHALL keep confirmed absence distinct from denied, changed, oversized or inconclusive evidence. It SHALL limit input to the required metadata and perform no target writes or external retrieval.
+
+#### Scenario: Exact spelling on a case-insensitive volume
+
+- **GIVEN** reliable enumeration shows only `Knowledge.md`
+- **WHEN** the operator selects that root
+- **THEN** the CLI does not treat the differently spelled file as `knowledge.md`
+
+#### Scenario: Link or junction at the root route or candidate
+
+- **GIVEN** the selected route or final candidate uses an internal, external or dangling link, or a directory junction
+- **WHEN** the CLI tries to establish reliable input
+- **THEN** it declines the read without following the indirection
+- **AND** it reports the dependent work as unconfirmed
+
+#### Scenario: Denied read or inconclusive route
+
+- **GIVEN** a required candidate cannot be read safely under current permissions or the route cannot be reliably classified
+- **WHEN** assessment attempts to establish evidence
+- **THEN** it leaves the dependent work unconfirmed and exits 2
+- **AND** it does not infer absence
+
+#### Scenario: Metadata limit reached
+
+- **GIVEN** the CLI cannot establish complete frontmatter within the configured resource limits
+- **WHEN** assessment reaches a limit
+- **THEN** it reports the limitation without inferring a syntax or shape violation from truncated input
+
+#### Scenario: Body and other artifacts are outside the slice
+
+- **GIVEN** readable complete frontmatter followed by a large body and unrelated files
+- **WHEN** the CLI assesses manifest metadata
+- **THEN** it does not require materializing the entire body or reading other base artifacts
+- **AND** it creates no files or caches in the base
+
+### Requirement: Manifest contract recognition
+
+The CLI SHALL check reliable evidence for the applicable manifest envelope and logical data rules before projecting the record. It SHALL distinguish an invalid version declaration from a supported declaration and a well-formed unsupported version. For a supported version it SHALL apply the matching packaged structural contract offline. It SHALL preserve independent violations when version-dependent or asset-dependent checks cannot run.
+
+#### Scenario: Supported record
+
+- **GIVEN** a readable root manifest declares `0.1.0-draft.1`, uses the applicable envelope and has a valid projected record
+- **WHEN** the matching verified assets are available
+- **THEN** the CLI reports no manifest structural violation
+- **AND** it reports assessed specification provenance and outstanding capability scope
+
+#### Scenario: Invalid recognized manifest
+
+- **GIVEN** evidence reliably establishes manifest data with malformed YAML, a logical data violation, duplicate projection fields or an invalid projected property
+- **WHEN** the CLI assesses the applicable rule
+- **THEN** an established violation is reported
+- **AND** checks whose prerequisites failed are left unconfirmed when applicable
+
+#### Scenario: Invalid declared version
+
+- **GIVEN** reliable manifest evidence establishes that the version is absent or malformed
+- **WHEN** the declaration is checked
+- **THEN** the CLI reports the established violation and performs no version-specific schema selection
+
+#### Scenario: Well-formed unsupported version
+
+- **GIVEN** the recognized manifest declares a well-formed version outside the supported set
+- **WHEN** the declaration is checked
+- **THEN** version-dependent work is unconfirmed and the unsupported declaration is disclosed
+- **AND** unsupported status alone does not establish a normative violation
+
+#### Scenario: Required packaged asset missing or invalid
+
+- **GIVEN** the manifest declares a supported version but the package cannot load or verify a required schema or reference
+- **WHEN** the CLI attempts structural assessment
+- **THEN** it reports a nonsuppressible operational failure and unconfirmed structural work
+- **AND** it retains any independent violation and never retrieves a replacement

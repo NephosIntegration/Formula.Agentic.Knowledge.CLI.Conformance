@@ -36,7 +36,7 @@ This roadmap tracks review gates for the established conformance repository. Pro
 The seed and POC research are recorded in [seed review](seed-review.md) and [technology evidence](../research/technology-evidence.md). Cross-platform production checks remain outstanding.
 
 1. **Confirm the implementation baseline.** The [adoption record](implementation-proposal.md#post-merge-adoption) distinguishes the approved PR #18 merge pin from PR #19's OpenSpec archive and records the issue #13 outcome. Use that pin when reviewing the first increment's local asset plan.
-2. **Review implementation readiness.** Resolve the first increment's specification pin, initial platform and dependency choices, assessment scope, test conventions and approval. Establish the CLI development workflow when authorized.
+2. **Review implementation readiness.** Review the [OpenSpec foundation change](../../openspec/changes/establish-fak-conform-foundation/proposal.md) for platform and dependency choices, assessment scope, test conventions and implementation authorization.
 3. **Deliver the proposed increments once authorized.** Start with engineering foundations and one invocation-to-result slice. Use the [implementation proposal](implementation-proposal.md#reviewable-increments) for later rule coverage, policy, diagnostics and cross-platform checks.
 4. **Review release readiness.** Confirm supported runtime and OS versions, clean installations, report contract, compatible specification snapshot, licensing and notices before coordinated release.
 

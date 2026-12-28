@@ -6,5 +6,6 @@ Roadmap, readiness and seed adoption review.
 - [Seed adoption review and provenance](seed-review.md)
 
 - [fak-conform MVP implementation proposal](implementation-proposal.md)
+- [fak-conform foundation change](../../openspec/changes/establish-fak-conform-foundation/proposal.md)
 
 [Documentation](../index.md).

@@ -1,0 +1,50 @@
+## ADDED Requirements
+
+### Requirement: Incomplete scope and normative outcome
+
+The CLI SHALL represent the manifest slice as a partial assessment of the selected base. It SHALL disclose remaining required FAK and applicable OKF work. It SHALL preserve established normative violations, with completeness, conformance and effective policy reported as separate facts. An incomplete assessment SHALL exit 2 and report `complete: false` and `policyPassed: false`.
+
+#### Scenario: Manifest passes while broader work remains
+
+- **GIVEN** the manifest structure passes and no normative violation has been established
+- **WHEN** the slice reports the selected base
+- **THEN** FAK and applicable OKF remain unconfirmed with reasons and conformance is UNDETERMINED
+- **AND** the process exits 2
+
+#### Scenario: Established violation survives incomplete work
+
+- **GIVEN** a manifest violation has been established and other required work remains incomplete
+- **WHEN** the CLI reports the result
+- **THEN** conformance is NONCONFORMANT and the result exits 2
+- **AND** the violation survives in JSON even if an eligible local policy suppressed its terminal detail
+
+#### Scenario: Startup or processing failure
+
+- **GIVEN** a failure prevents further reliable assessment
+- **WHEN** the CLI produces a final report
+- **THEN** it reports the operational failure and affected limitations
+- **AND** it retains reliable facts and established violations where practical and omits unavailable fields
+
+### Requirement: Consistent final reports
+
+The CLI SHALL derive one final summary and exit status for terminal and JSON. For reliable JSON intent, stdout SHALL contain one schema-valid report with all occurrences and observed counts by type, category, severity and code. Terminal SHALL filter suppressed details. Operational failures SHALL be nonsuppressible. The report SHALL distinguish executable, report and assessed-contract versions and omit unavailable facts where allowed by the report contract.
+
+#### Scenario: Empty diagnostic list on a partial assessment
+
+- **GIVEN** no diagnostic occurrences but required work remains unconfirmed
+- **WHEN** the operator requests JSON
+- **THEN** the diagnostic counts are zero and the report still describes coverage limitations and exits 2
+
+#### Scenario: Suppressed and unsuppressed findings are counted consistently
+
+- **GIVEN** the same assessment can produce suppressed and unsuppressed occurrences
+- **WHEN** final reports are rendered
+- **THEN** JSON includes all occurrences with their suppression status and all count dimensions reconcile
+- **AND** the terminal shows only unsuppressed individual details with the same summary outcome and exit
+
+#### Scenario: JSON intent on invalid invocation
+
+- **GIVEN** a standalone `--json` option is reliably identifiable and another argument is invalid
+- **WHEN** assessment cannot begin
+- **THEN** stdout contains only the final JSON report
+- **AND** unavailable scope and policy are omitted
