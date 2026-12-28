@@ -1,8 +1,7 @@
 ---
 type: Catalog Entry
 title: CLI-D004 — Local-first read-only
-description: Direction confirmed by CLI-D006 and CLI-D035–036; original proposal not separately approved.
-  Assess explicitly selected local scope, respecting process permissions.
+description: Assess explicitly selected local scope and respect process permissions.
 tags:
 - architecture
 - decisions
@@ -20,6 +19,6 @@ x-fak-catalog-entry:
     domain: decisions
 ---
 
-Consult this decision when addressing local-first read-only. Status: Direction confirmed by CLI-D006 and CLI-D035–036; original proposal not separately approved. The selected section is the maintained decision; this catalog description is a discovery aid, not a separate approval.
+Consult this decision for the local-first direction established in CLI-D006 and CLI-D035–036.
 
 Read [CLI-D004 — Local-first read-only](../../docs/decisions/decision-register.md#cli-d004--local-first-read-only).

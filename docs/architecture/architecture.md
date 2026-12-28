@@ -13,19 +13,19 @@ tags:
 
 # Logical architecture
 
-Status: founder-approved direction (CLI-D023–037). The diagrams describe logical responsibilities. [CLI-D037](../decisions/decision-register.md#cli-d037--native-okf-validation-integration) selects native TypeScript for OKF integration. The broader production stack remains open.
+**Status.** Founder-approved logical direction (CLI-D023–037). The [MVP technology baseline](../../research/ajv-compatibility/README.md) includes TypeScript, Node.js 24 and npm packaging. Exact dependency pins, the minimum supported Node version and production implementation remain open.
 
 ## System context
 
 ![C4 system context](diagrams/context.png)
 
-[Editable DOT](diagrams/context.dot). Human maintainers, CI and independent agents invoke the same CLI. It reads the explicitly authorized local base and version-matched contract assets; emits final terminal/JSON report, optional pre-policy stderr trace and process exit. No network retrieval or target mutation. The [FAK specification](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/blob/8ed20e78318c80506e621947ecc900f789597483/specification/versions/0.1.0-draft.1/SPEC.md) is a separate technology-independent authority; no runtime coupling to the spec repository.
+[Editable DOT](diagrams/context.dot). Human maintainers, CI and independent agents invoke the same CLI. It reads the explicitly authorized local base and local version-matched contract assets. It emits a final terminal or JSON report, optional pre-policy stderr trace and process exit. The [FAK specification baseline](../planning/implementation-proposal.md#supported-specification-baseline-to-review) is adopted through reviewed development changes. Runtime assessment performs no network retrieval or target mutation.
 
 ## Containers
 
 ![C4 container](diagrams/container.png)
 
-[Editable DOT](diagrams/container.dot). One deployable CLI application. Local base and versioned contract assets are data dependencies, not services; the output and exit interface is explicit. No required database, persistent cache, shared service, dispatcher, plugin system or public SDK. The Node/npm direction is research; packaging details remain open.
+[Editable DOT](diagrams/container.dot). One deployable CLI application with local data dependencies and explicit reports and exit status. Packaging and platform verification are tracked in the [implementation proposal](../planning/implementation-proposal.md#reviewable-increments).
 
 ## Components
 
@@ -51,7 +51,7 @@ flowchart TD
     A["Invoke / select exact root"] --> B["Establish scope and contract"]
     B --> C["Discover and index reliable facts"]
     C --> D["Unified normative assessment"]
-    D --> ELint requested and eligible?
+    D --> E{"Lint requested and eligible?"}
     E -->|Yes| F["Advisory rules"]
     E -->|No| G["Evaluate policy and outcome"]
     F --> G

@@ -11,18 +11,18 @@ tags:
 
 # CLI architecture decision register
 
-**Baseline for maintainer review.** Individual status statements reflect recorded founder directions, not the review status of this migration. CLI-D037 explicitly approves the OKF integration direction. Other technology selections and production implementation require separate approval. FAK upstream decisions use D identifiers; this project uses CLI-D identifiers. Historical proposals are superseded only where explicitly indicated.
+**Incubation baseline.** Each record states its current direction and decision status. The founder accepted the [MVP technology families](../../research/ajv-compatibility/README.md). Exact dependency pins, the supported runtime floor and production implementation authorization remain open. FAK decisions use D identifiers. Tool decisions use CLI-D identifiers.
 
 ## Reading guide
 
-The earlier working decision page opened with an obsolete blanket proposed statement. Individual approvals govern their stated scope. CLI-D002 and CLI-D004 retain their proposal history. CLI-D007 tracks upstream issue #13 and CLI-D001 records the approved product direction. The [upstream draft PR](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/pull/18) proposes the membership contract and D029 reconciliation. CLI-D013 and CLI-D015 distinguish decided structure and policy from provisional taxonomy.
+The [implementation proposal](../planning/implementation-proposal.md#supported-specification-baseline-to-review) distinguishes the current project contract from the provisional upstream implementation target. Git and PR history preserve the evolution of draft decisions.
 
 | ID | Topic | Status |
 |---|---|---|
-| [CLI-D001](#cli-d001--product-identity-and-repository-boundary) | Product identity and repository boundary | Founder-approved; upstream reconciliation pending |
-| [CLI-D002](#cli-d002--reusable-capabilities) | Reusable capabilities | Direction incorporated by CLI-D023; original proposal not separately approved |
+| [CLI-D001](#cli-d001--product-identity-and-repository-boundary) | Product identity and repository boundary | Founder-approved |
+| [CLI-D002](#cli-d002--reusable-capabilities) | Reusable capabilities | Covered by CLI-D023 |
 | [CLI-D003](#cli-d003--conformance-versus-additive-lint) | Conformance versus additive lint | Founder-approved; implementation gating choice pending |
-| [CLI-D004](#cli-d004--local-first-read-only) | Local-first read-only | Direction confirmed by CLI-D006 and CLI-D035–036; original proposal not separately approved |
+| [CLI-D004](#cli-d004--local-first-read-only) | Local-first read-only | Covered by CLI-D006 and CLI-D035–036 |
 | [CLI-D005](#cli-d005--knowledge-base-target-selection) | Knowledge base target selection | Founder-directed |
 | [CLI-D006](#cli-d006--assessment-boundary) | Assessment boundary | Founder-approved |
 | [CLI-D007](#cli-d007--reverse-managed-source-integrity-and-nested-ownership) | Reverse managed-source integrity and nested ownership | Founder intent and dependent proposal pending upstream review |
@@ -49,7 +49,7 @@ The earlier working decision page opened with an obsolete blanket proposed state
 | [CLI-D028](#cli-d028--single-operation-command-interface) | Single-operation command interface | Founder-approved |
 | [CLI-D029](#cli-d029--catalog-centric-assessment-governance) | Catalog-centric assessment governance | Founder-approved |
 | [CLI-D030](#cli-d030--generic-diagnostic-context-and-relationship-attribution) | Generic diagnostic context and relationship attribution | Founder-approved |
-| [CLI-D031](#cli-d031--discovery-first-staged-assessment) | Discovery-first staged assessment | Founder-approved direction; membership algorithm open |
+| [CLI-D031](#cli-d031--discovery-first-staged-assessment) | Discovery-first staged assessment | Founder-approved direction; implementation details open |
 | [CLI-D032](#cli-d032--invocation-scoped-assessment-state) | Invocation-scoped assessment state | Founder-approved |
 | [CLI-D033](#cli-d033--fact-driven-rules-and-explicit-outcomes) | Fact-driven rules and explicit outcomes | Founder-approved |
 | [CLI-D034](#cli-d034--minimal-assessment-accounting) | Minimal assessment accounting | Founder-approved |
@@ -59,21 +59,21 @@ The earlier working decision page opened with an obsolete blanket proposed state
 
 ## CLI-D001 — Product identity and repository boundary
 
-**Status:** Founder-approved; upstream reconciliation pending.
+**Status:** Founder-approved.
 
-**Decision / direction:** Conformance is an independently operable, standalone first tool. Repository: Formula.Agentic.Knowledge.CLI.Conformance; executable: `fak-conform`. Logical family Formula.Agentic.Knowledge.CLI.*; sibling executables may use fak-<capability>. Reserve fak conceptually for a possible unified entry point only if justified. No mandatory parent, dispatcher, SDK or sibling runtime. CLI-D028 supersedes the original validate/lint subcommand selection. Founder reconfirmed separate repository after the POC; it has been established. Package registry name and availability are not settled.
+**Decision / direction:** `fak-conform` is the standalone executable maintained by Formula.Agentic.Knowledge.CLI.Conformance. The CLI repository owns implementation, diagnostics, research and distribution. FAK owns the specification, schemas and specification release designation. Follow CLI-D028 for the command interface. Additional tools may use the Formula.Agentic.Knowledge.CLI family and naming pattern when justified. A shared dispatcher or SDK is outside the MVP.
 
-**Context, alternatives, rationale and consequences:** Alternatives: a growing single CLI, dedicated same-repository validator, broad tools repository, or independent tools with optional future unified entry point. Founder chose the last topology on 2026-12-24. Independent release and adoption reduce coupling; cross-repository compatibility, release coordination and governance become explicit costs. Upstream FAK D029 still describes tools/validator/ and must be formally revised or superseded by its maintainers; no change to upstream authority is implied.
+**Context, alternatives, rationale and consequences:** A growing unified CLI or shared tools repository would simplify some coordination at the cost of coupling adoption and releases. Independent operation keeps the first tool small and makes compatibility and release coordination explicit. Package name and publication remain open. The corresponding [FAK tooling governance record](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/pull/18) is under upstream review.
 
 **Trace:** FAK issue #10; FAK D029; CLI-D028; charter.
 
 ## CLI-D002 — Reusable capabilities
 
-**Status:** Direction incorporated by CLI-D023; original proposal not separately approved.
+**Status:** Internal reuse is covered by CLI-D023.
 
 **Decision / direction:** Keep CLI interaction distinct from reusable internal assessment capabilities inside one deployable application. Use internal libraries or functions where maintainability warrants; no separate public packages, services, plugin framework or MCP investment for MVP.
 
-**Context, alternatives, rationale and consequences:** Alternatives: tightly coupled CLI, cohesive internal core, public packages or service. Internal reuse enables testing and potential future integration without prebuilding a distribution surface. Language and concrete interfaces remain fit decisions.
+**Context, alternatives, rationale and consequences:** A cohesive internal core supports focused tests and possible reuse without committing to a public distribution surface. Concrete interfaces remain implementation choices.
 
 **Trace:** PEP; CLI-D023, CLI-D031–033.
 
@@ -89,7 +89,7 @@ The earlier working decision page opened with an obsolete blanket proposed state
 
 ## CLI-D004 — Local-first read-only
 
-**Status:** Direction confirmed by CLI-D006 and CLI-D035–036; original proposal not separately approved.
+**Status:** Local scope and read-only behavior are covered by CLI-D006 and CLI-D035–036.
 
 **Decision / direction:** Assess explicitly selected local scope, respecting process permissions. No hosted service, remote federation, implicit external retrieval, content execution, or modification. Cross-platform Windows/macOS/Linux expected, but not yet established.
 
@@ -101,7 +101,7 @@ The earlier working decision page opened with an obsolete blanket proposed state
 
 **Status:** Founder-directed.
 
-**Decision / direction:** Select exactly the current directory, or the explicit --base-path directory. Require the expected manifest at that root. No ancestor/descendant search for a base or implicit multi-base invocation. Missing target manifest is exit 2 per CLI-D012. Relative option interpretation and detailed path diagnostics to finalize during implementation.
+**Decision / direction:** Select exactly the current directory or the explicit --base-path directory for the invocation. Require the expected manifest at that root. Select no alternate target by ancestor or descendant search. Missing target manifest is exit 2 per CLI-D012. CLI-D007 governs boundary evidence within the selected assessment. Relative option interpretation and detailed path diagnostics remain implementation choices.
 
 **Context, alternatives, rationale and consequences:** Alternatives: explicit every time, Git-like ancestor search, recursive base search. Exact-root selection preserves deliberate scope, reproducible CI and simple UX; callers in a subdirectory need an explicit root.
 
@@ -119,17 +119,13 @@ The earlier working decision page opened with an obsolete blanket proposed state
 
 ## CLI-D007 — Reverse managed-source integrity and nested ownership
 
-**Status.** Founder intent recorded. The dependent proposal below applies only to the provisional upstream snapshot pending review and repinning.
+**Status.** Founder-directed assessment design. Normative reverse reconciliation depends on adoption of proposed FAK §5.5.
 
-**Dependent proposal.** Proposed FAK §5.5 establishes the reverse obligation and the evidence needed to claim an orphan. The CLI separately assesses one selected base. It uses bounded, demand-driven evidence to recognize independent subtrees for attribution, including a relevant identifiable manifest or independently established declaration. It excludes a confirmed independent subtree from selected-base discovery, reconciliation and diagnostics without validating that base or requiring child conformance. An unresolved boundary establishes neither parent ownership nor verified exclusion. Keep authorized explicit forward dependencies separate. Compare each established owned source by destination and identity against eligible canonical managed designations. CLI-D031 governs scheduling and CLI-D036 governs access and indirection. Staging is an authoring choice and creates no exemption or CLI exclusion mechanism. [Boundary cases](../requirements/requirements.md#reverse-integrity-and-nested-bases-cli-d007-upstream-13) · [Provisional baseline and adoption gates](../planning/implementation-proposal.md#supported-specification-baseline-to-review).
+**Decision / direction.** Assess one selected base. Use only the authorized evidence needed to recognize a confirmed independent subtree and exclude its artifacts from selected-base discovery, reverse reconciliation and diagnostics. Recognition does not require child conformance. Keep explicit forward dependencies under their own scope and authorization. Uncertain boundary evidence establishes neither parent ownership nor verified exclusion.
 
-**Original direction and rationale.** The paragraphs below record the discovery state before the upstream proposal.
+**Context, alternatives, rationale and consequences.** Physical nesting alone risks misattribution. Requiring full child assessment adds unrelated work. Under a contract with a reverse obligation, compare each established owned source by destination and identity against eligible canonical managed designations. A positive match can settle that source's check. An orphan finding needs sufficient evidence of both ownership and absence. Ordinary uncataloged Markdown has no reverse obligation. Staging is an authoring choice. Flat, separated and deep catalog layouts remain available subject to the applicable contract. CLI-D031 governs scheduling and CLI-D036 governs safe access. The pre-refinement snapshot does not define a normative orphan rule.
 
-**Decision / direction:** Founder intends an in-scope OKF document with x-fak-source-id but no designating managed catalog relationship to be detected, preferably as a normative violation. Draft SPEC defines forward managed ID matching and marked catalog enumeration, not an explicit reverse obligation. Do not invent a normative orphan rule; potential advisory detection only when evidence and ownership are sufficient. Ordinary uncataloged Markdown/assets are permitted. Multiple units may designate one source. Flat, separated and deep catalog layouts remain valid subject to contract.
-
-**Context, alternatives, rationale and consequences:** Nested manifests, overlapping catalog roots, shared sources, malformed manifests, example/staging exclusions, physical nearest-manifest ownership, recursive counts and negative membership evidence remain unresolved. Founder favors respecting nested boundaries and demand-driven reconciliation, not full nested validation. Candidate: inspect only authorized declarations needed for an actual unmatched candidate; positive membership may permit early termination, but absence requires complete relevant inspection. Neither algorithm nor count obligation is approved. Do not silently impose directory-derived membership. Issue #13 must resolve normative semantics.
-
-**Trace:** FAK SPEC §§3.3, 3.5, 4, 5.1–5.2; FAK issue #13; CLI-D031/D036.
+**Trace.** [Provisional baseline and adoption gates](../planning/implementation-proposal.md#supported-specification-baseline-to-review), [boundary cases](../requirements/requirements.md#reverse-integrity-and-nested-bases-cli-d007-upstream-13), FAK issue #13, CLI-D031 and CLI-D036.
 
 ## CLI-D008 — Comprehensive but bounded validation
 
@@ -155,9 +151,9 @@ The earlier working decision page opened with an obsolete blanket proposed state
 
 **Status:** Founder-approved.
 
-**Decision / direction:** Permit explicit validation suppression to facilitate incremental adoption, with prominent caveats and recommendation against permanent suppression. Use suppress terminology uniformly (validate.suppress and lint.suppress); waive terminology is superseded. Suppression never changes actual normative result, applicability, completeness or scope; never suppress an operational failure. JSON retains detected occurrences and their policy status. Local policy may pass a complete nonconformant assessment.
+**Decision / direction:** Permit authorized validation suppression to facilitate incremental adoption, and discourage permanent suppression. Use `validate.suppress` for validation and `lint.suppress` for lint. Keep suppression separate from normative result, applicability, completeness and scope. Operational failures remain nonsuppressible. JSON retains detected occurrences and their policy status. Local policy may pass a complete nonconformant assessment.
 
-**Context, alternatives, rationale and consequences:** Strict assessment and embedded policy are different modes: CLI-D027 defines default embedded policy and explicit strict mode, superseding early ambiguous strict-default descriptions. Suppression may impair interoperability, not necessarily make interoperability impossible. Known violations still block lint eligibility.
+**Context, alternatives, rationale and consequences:** CLI-D027 defines default embedded policy and explicit strict assessment. Suppression supports incremental adoption and can impair interoperability. Known violations still block lint eligibility under CLI-D003.
 
 **Trace:** CLI-D003/D009/D012/D015/D018/D027/D029.
 
@@ -185,7 +181,7 @@ The earlier working decision page opened with an obsolete blanket proposed state
 
 **Status:** Founder-approved structure; category inventory provisional.
 
-**Decision / direction:** Stable descriptive codes follow FAK-<TYPE>-<CATEGORY>-<DESCRIPTIVE_IDENTIFIER>, with type VALIDATE, LINT or COMMON and uppercase underscore-separated identifier. Originating capability determines type regardless of --lint. Numeric identifiers superseded. Prefer central diagnostic definition registry, unique full codes and classification lookup (not repeated parsing). One rule can emit several codes or none.
+**Decision / direction:** Stable descriptive codes follow FAK-<TYPE>-<CATEGORY>-<DESCRIPTIVE_IDENTIFIER>, with type VALIDATE, LINT or COMMON and uppercase underscore-separated identifier. Originating capability determines type regardless of --lint. Prefer a central diagnostic definition registry with unique full codes and authoritative classification. One rule can emit several codes or none.
 
 **Context, alternatives, rationale and consequences:** Candidate categories NORMATIVE, ADVISORY and OPERATIONAL; exact category and diagnostic inventory still open. Registry enables aggregation and generated knowledge, not plugins. Example codes other than the intended unknown-suppression advisory are illustrative.
 
@@ -317,7 +313,7 @@ The earlier working decision page opened with an obsolete blanket proposed state
 
 **Decision / direction:** Allow artifact-local suppression through authorized catalog policy, but do not allow configurable rule skipping. Applicable checks still run subject to existing applicability/prerequisites; suppress downstream per occurrence. Do not alter completeness, conformance or eligibility.
 
-**Context, alternatives, rationale and consequences:** Source self-suppression was explored and rejected by CLI-D029. Exact artifact config matching/report provenance remain design details; CLI-D027 policy overrides and CLI-D030 relationship contexts apply. Earlier coverage-count proposal superseded by CLI-D034.
+**Context, alternatives, rationale and consequences:** Letting a source suppress its own findings would weaken the referencing base's control. CLI-D029 owns the policy boundary, CLI-D027 the override and CLI-D030 the occurrence context. Exact policy matching and report provenance remain implementation choices.
 
 **Trace:** CLI-D027/D029–030/D034.
 
@@ -325,7 +321,7 @@ The earlier working decision page opened with an obsolete blanket proposed state
 
 **Status:** Founder-approved.
 
-**Decision / direction:** Default EMBEDDED uses base-wide and catalog-entry local suppressions within authority; --config <path> selects EXPLICIT operator policy replacing all embedded tool policy without merge; --strict selects STRICT ignoring embedded policy/suppressions. --strict and --config mutually exclusive (invocation exit 2). --fail-on-warnings independent. JSON policy.mode enum EMBEDDED/EXPLICIT/STRICT and failOnWarnings boolean. Strict does not exempt normative metadata validity, expand scope or establish trust.
+**Decision / direction:** Default EMBEDDED uses base-wide and catalog-entry local suppressions within authority. --config <path> selects EXPLICIT operator policy replacing embedded policy without merge. --strict selects STRICT ignoring embedded policy. --strict and --config are mutually exclusive (invocation exit 2). --fail-on-warnings is independent. JSON reports mode and the warning gate when effective policy is established. Strict mode keeps ordinary normative assessment and access requirements.
 
 **Context, alternatives, rationale and consequences:** Consumers can independently assess third-party local bases and compare suppressed details with strict runs. Ignore embedded tool policy in strict mode; do not ignore required FAK structure. Exact explicit config schema and relationship matching remain open.
 
@@ -335,9 +331,9 @@ The earlier working decision page opened with an obsolete blanket proposed state
 
 **Status:** Founder-approved.
 
-**Decision / direction:** `fak-conform [options]` always validates; `--lint` adds advisory analysis. Supported option direction: --base-path <path>, --lint, --strict, --config <path>, --fail-on-warnings, --json, --verbose, --help, --version. JSON invocation metadata lintRequested boolean, not command enum. No validate/lint subcommands, no speculative additional commands. Help/version informational.
+**Decision / direction:** `fak-conform [options]` validates on assessment invocations. `--lint` adds advisory analysis. Options are --base-path <path>, --lint, --strict, --config <path>, --fail-on-warnings, --json, --verbose, --help and --version. JSON uses a `lintRequested` boolean when intent is known. Help and version are informational.
 
-**Context, alternatives, rationale and consequences:** Supersedes only historical CLI-D001 command syntax and all older command examples. Unified operation supports simple adoption and unchanged report/exit semantics.
+**Context, alternatives, rationale and consequences:** Separate validation and lint commands would obscure their shared assessment and eligibility. The unified operation keeps invocation and reporting consistent.
 
 **Trace:** CLI-D001/D003/D005/D012/D027.
 
@@ -367,7 +363,7 @@ The earlier working decision page opened with an obsolete blanket proposed state
 
 **Decision / direction:** Ordered discovery-first workflow: invocation/scope, discovery/index, unified analysis, policy/aggregation, render/exit. Demand-driven loading and explicit prerequisites; partial discovery does not block unrelated reliable checks. Prevent recursion cycles; no automatic external/nested scope expansion. Early feedback neither required nor prohibited. Prefer simple maintainable orchestration, not generalized scheduler.
 
-**Context, alternatives, rationale and consequences:** Declared relationship discovery plus filesystem candidate reconciliation is a candidate; demand-driven additional-base membership check is founder suggestion, not mandatory. Negative orphan conclusions need resolved membership and reliable complete relevant inspection. Integration fixtures encouraged; exact implementation representation flexible.
+**Context, alternatives, rationale and consequences:** Use only the boundary evidence relevant to CLI-D007. Discovery can proceed in stages without a full pass over each subtree. Preserve independent findings when prerequisites cannot be established. Integration fixtures should exercise incomplete inspection and verified exclusions. Exact traversal scheduling remains an implementation choice.
 
 **Trace:** CLI-D007/D008/D024/D032–036; FAK #13.
 
@@ -397,7 +393,7 @@ The earlier working decision page opened with an obsolete blanket proposed state
 
 **Decision / direction:** Retain facts/outcomes necessary for correctness, prerequisites, eligibility and completeness; no mandatory per-check execution records or considered/passed/not-applicable counters or coverage percentages. Existing CLI-D020 diagnostic aggregates remain as derived occurrence counts. Preserve conformance, completeness, policy and exit semantics.
 
-**Context, alternatives, rationale and consequences:** Supersedes earlier CLI-D026 quantitative check-coverage suggestions, not conceptual outcomes. Add accounting only for demonstrated needs; no extra bookkeeping to achieve theoretical coverage perfection.
+**Context, alternatives, rationale and consequences:** A per-check ledger would add storage and reporting work without helping the MVP distinguish established findings, incompleteness and effective policy. Add accounting only for demonstrated needs.
 
 **Trace:** CLI-D020/D024/D025/D026/D033.
 
@@ -429,7 +425,7 @@ The earlier working decision page opened with an obsolete blanket proposed state
 
 **Rationale and consequences:** POC-01 compared direct invocation, native checks and narrow adaptation. The upstream script traversed unselected Markdown, used different YAML semantics and returned exit 1 for both a completed report with violations and a run that ended without a report. Staging selected files changed bundle observations. Native checks can use FAK's shared parse and bounded artifact access. [POC-01 evidence](../../research/poc-01-okf/README.md)
 
-**Verification and open questions:** Require a specification-backed rule inventory tied to the FAK and OKF pins, regression fixtures, bounded parsing and cross-platform verification. Derive applicability and expected outcomes from the specifications. Use upstream results as comparative evidence. Preserve unconfirmed outcomes when required checks cannot complete. Rule interpretations, production runtime, libraries, dependency versions, packaging and implementation authorization remain open. [Requirements and scenarios](../requirements/requirements.md#pinned-okf-validation-cli-d037) · [Readiness gates](../planning/roadmap.md#ordered-next-milestones)
+**Verification and open questions:** Require a specification-backed rule inventory tied to the FAK and OKF pins, regression fixtures, bounded parsing and cross-platform verification. Derive applicability and expected outcomes from the specifications. Use upstream results as comparative evidence. Preserve unconfirmed outcomes when required checks cannot complete. Rule interpretations, exact runtime and dependency pins, package details and implementation authorization remain open. [Technology baseline](../../research/ajv-compatibility/README.md) · [Requirements and scenarios](../requirements/requirements.md#pinned-okf-validation-cli-d037) · [Readiness gates](../planning/roadmap.md#ordered-next-milestones)
 
 **Trace:** CLI-D023, CLI-D031–033, CLI-D035–036. [FAK draft §§2–3, 6](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/blob/8ed20e78318c80506e621947ecc900f789597483/specification/versions/0.1.0-draft.1/SPEC.md#2-versions-and-okf-applicability) · [Pinned OKF v0.3](https://github.com/open-knowledge-format/open-knowledge-format/blob/dfef2d1572aba0f9a1b7d305f6cf02836b62cce1/SPEC.md)
 
@@ -439,10 +435,10 @@ The earlier working decision page opened with an obsolete blanket proposed state
 
 - [FAK D023 — layered validation and versioned contracts](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/blob/8ed20e78318c80506e621947ecc900f789597483/docs/decisions/d023-layered-validation-and-versioned-contracts.md)
 
-- [FAK D029 — reference tooling boundaries](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/blob/8ed20e78318c80506e621947ecc900f789597483/docs/decisions/d029-reference-tooling-and-repository-boundaries.md)
+- [Provisional FAK D029 — tooling ownership and compatibility](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/blob/4955338072ebcf8962b84a4efaa06ddd07b3985f/docs/decisions/d029-reference-tooling-and-repository-boundaries.md)
 
 - [FAK D030 — conformance roles and extension boundaries](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/blob/8ed20e78318c80506e621947ecc900f789597483/docs/decisions/d030-conformance-roles-and-extension-boundaries.md)
 
 - [FAK issue #10](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/issues/10) — exploration; [#13](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/issues/13) — reverse integrity; [#14](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/issues/14) — extension configuration; [#15](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/issues/15) — project documentation; [#16](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/issues/16) — independent assessment; [#17](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/issues/17) — governance.
 
-This register preserves the CLI-D001–037 identifiers. New decisions should use a fresh ID when warranted; record supersession and update affected requirements and examples in the same reviewed change.
+Preserve decision identifiers when refining the incubation baseline. Use Git and PR history to retain earlier draft wording. Review decisions, requirements and expected-behavior examples together when a change affects their substance.

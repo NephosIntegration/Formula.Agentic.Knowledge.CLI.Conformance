@@ -7,7 +7,7 @@ human -> cli [label="Invoke / terminal report + exit",dir=both];
 ci -> cli [label="Invoke / JSON or terminal + exit",dir=both];
 agent -> cli [label="Invoke / JSON + exit",dir=both];
 cli -> base [label="Read authorized local artifacts"];
-cli -> spec [label="Use version-matched contract assets"];
+cli -> spec [label="Review and pin during development",style=dashed];
 base [label="Selected local FAK base\n[Data]"]; spec [label="Independent FAK / OKF contracts\n[Specification authority]"];
 {rank=same; base; spec;}
 }

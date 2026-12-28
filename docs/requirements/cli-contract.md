@@ -13,7 +13,7 @@ tags:
 
 # CLI interface and reporting direction
 
-These are requirements and examples for a planned tool. CLI-D028 supersedes every historical validate/lint subcommand. The [initial JSON Schema and examples](report/README.md) are a review proposal. The exact diagnostic registry and report runtime remain future work.
+These requirements and examples describe the planned single-operation CLI under CLI-D028. The [initial JSON Schema and examples](report/README.md) are a review proposal. The exact diagnostic registry and report runtime remain future work.
 
 ## Invocation
 

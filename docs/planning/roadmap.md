@@ -16,30 +16,29 @@ This roadmap tracks review gates for the established conformance repository. Pro
 
 | Concern | Readiness / next action |
 |---|---|
-| A01 Product identity/repository | CLI-D001 founder-approved independent repository and name; reconcile upstream D029 via reviewed change. |
+| A01 Product identity/repository | CLI-D001 establishes the independent repository and executable. Upstream D029 is under review in FAK PR #18. |
 | A02 Principles | Founder-directed ENG-DOC-01, PEP/PND/PIE, SOLID and read-only guardrails recorded. |
-| A03 Capability boundaries | Conformance-only initial product; deferred sibling tools. |
+| A03 Capability boundaries | Local conformance assessment with optional advisory lint. Sibling tools are deferred. |
 | A04 Logical architecture | CLI-D023–037 direction is recorded in the architecture and C4 views. |
 | A05 Technology selection | Founder accepted the MVP technology families. Targeted Ajv evidence and POC-01 research are recorded. Exact production pins, the Node floor and supported platform verification remain open. |
-| A06 Contract/versioning | Independent JSON report contract approved; schema, initial versions, compatibility and supported matrix pending. |
+| A06 Contract/versioning | Independent report versioning is approved. The report schema and examples are proposed. Formal releases and compatibility claims remain pending. |
 | A07 Discovery/resolution | Exact root and local scope approved. Proposed upstream §5.5 resolves the issue #13 design pending review and repinning. |
 | A08 Validation | Define a specification-backed FAK/OKF rule inventory, regression fixtures and parsing bounds. Verify on supported platforms. |
 | A09 Lint | Additive advisory; choose practical artifact-level vs whole-base gate; first lint inventory pending. |
 | A10 Diagnostics/exit | Core approved semantics; category/severity/code inventory, exact JSON/schema and config shapes pending. |
 | A11 Security | Read-only, scope and rejection of symlinks. Production case handling, junctions, denied reads, races and limits require verification. |
-| A12 Distribution | npm candidate; package registry name, Node minimum, installation and platform matrix pending. |
+| A12 Distribution | npm bin packaging is selected. Registry name, Node minimum, installation verification and supported platform matrix remain open. |
 | A13 Testing/dogfooding | Cataloged seed, prior POCs and EC-001–043. Production tests and generated diagnostic knowledge design are pending. |
 | A14 MVP boundary | Reconcile traceability and material risks; independent review and founder authorization before implementing. |
 
 ## Ordered next milestones
 
-1. **Review and adopt the architectural knowledge seed.** Confirm public content, licensing choice and statuses; inspect catalog and identity checks. Use a branch/PR or reviewed initial commit as appropriate to the new repository. Maintain adopted knowledge here rather than parallel authority. Do not mark the Space retired until adoption is confirmed.
-2. **Review the upstream contract and D029 amendment.** The [upstream draft PR](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/pull/18) proposes file-backed membership and independent tooling governance. After review, repin the approved immutable source and reconcile any differences. Track upstream issues #14 (tool extensions), #15 (knowledge-based docs), #16 (independent assessment/producer evidence), and #17 (governance) separately.
-3. **Record POC-01 research completion.** Merged [PR #2](https://github.com/NephosIntegration/Formula.Agentic.Knowledge.CLI.Conformance/pull/2) cataloged the [original Linux research](../../research/poc-01-okf/README.md). The bounded [Windows follow-up](../../research/poc-01-okf-windows/README.md) completed with recorded setup limits. [CLI-D037](../decisions/decision-register.md#cli-d037--native-okf-validation-integration) remains the approved OKF direction. Track other technology selections individually.
-4. **Independent readiness review.** Reconcile the pinned FAK and OKF specifications, rule inventory, dependency choices, requirements and scenarios, diagnostic semantics, resource bounds and scope. Plan regression fixtures and cross-platform verification. Record accepted deviations and actual blockers. Avoid treating #13-dependent behavior as normative until approved.
-5. **Review OpenSpec implementation proposal.** Establish the project's OpenSpec workflow when authorized; reference upstream conformance-assessment, scoped-discovery, artifact-contract and identity/relationship specifications, without duplicating normative authority. Trace project behaviors to decisions, meaningful scenarios and acceptance criteria. Do not initialize empty framework folders or implement prior to approval.
-6. **Review the proposed implementation increments.** Begin with engineering foundations and one invocation-to-result slice once authorized. Sequence the remaining work using the [implementation proposal](implementation-proposal.md#reviewable-increments), including read-only, partial report and cross-platform tests.
-7. **Release readiness:** supported platform/runtime/install checks, versioned report schema, independent-assessment caveats, clean-room adopter walkthrough, credible CI, licensing/notices and reviewed versioning. Preserve generated diagnostic knowledge identities and scope. No publication merely because a test passes.
+The seed and POC research are recorded in [seed review](seed-review.md) and [technology evidence](../research/technology-evidence.md). Cross-platform production checks remain outstanding.
+
+1. **Adopt the upstream contract.** Review [FAK PR #18](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/pull/18) for membership, reverse integrity and tooling governance. After upstream adoption, follow the [reviewed repin procedure](implementation-proposal.md#post-merge-adoption).
+2. **Review implementation readiness.** Resolve the first increment's specification pin, initial platform and dependency choices, assessment scope, test conventions and approval. Establish the CLI development workflow when authorized.
+3. **Deliver the proposed increments once authorized.** Start with engineering foundations and one invocation-to-result slice. Use the [implementation proposal](implementation-proposal.md#reviewable-increments) for later rule coverage, policy, diagnostics and cross-platform checks.
+4. **Review release readiness.** Confirm supported runtime and OS versions, clean installations, report contract, compatible specification snapshot, licensing and notices before coordinated release.
 
 ## Production verification planning
 
