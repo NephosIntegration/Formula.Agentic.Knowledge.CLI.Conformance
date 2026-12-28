@@ -1,0 +1,80 @@
+/**
+ * Focused tests for evidence conversion and complete report states that this
+ * slice deliberately cannot emit from a real base. The assertions pin the
+ * behavior without re-implementing YAML or report logic in the fixtures.
+ */
+import assert from "node:assert/strict";
+import test from "node:test";
+import { diagnostics } from "../dist/diagnostics.js";
+import { selectPolicy } from "../dist/policy.js";
+import { evaluate } from "../dist/report.js";
+import { parseBoundedYaml, unknownValue } from "../dist/yaml-input.js";
+
+test("YAML preserves exact numeric meaning or returns an explicit evidence marker", () => {
+  const accepts = [
+    ["-0", 0], ["0e1000000", 0], ["1.25e-1", 0.125], ["-2.50", -2.5],
+    ["9007199254740992", 9007199254740992], ["0o400000000000000000", 9007199254740992],
+    ["0x20000000000000", 9007199254740992], ["5.9604644775390625e-8", 2 ** -24],
+  ];
+  for (const [lexeme, value] of accepts) {
+    const parsed = parseBoundedYaml(`sample: ${lexeme}`);
+    assert.ok(parsed.mapping);
+    assert.ok(parsed.mapping.sample === value, lexeme);
+    assert.equal(parsed.precisionUnconfirmed, false, lexeme);
+  }
+  for (const lexeme of ["9007199254740993", "-9007199254740993", "0x20000000000001",
+    "0.1", "0.12500000000000001", "1e-400", "1e400", "4.9406564584124654e-324"]) {
+    const parsed = parseBoundedYaml(`sample: ${lexeme}`);
+    assert.ok(parsed.precisionUnconfirmed, lexeme);
+    assert.equal(parsed.mapping.sample, unknownValue, lexeme);
+  }
+  assert.equal(parseBoundedYaml('x: "9007199254740993"').mapping.x, "9007199254740993");
+});
+
+test("aliases preserve declared data without YAML merge or object constructors", () => {
+  const parsed = parseBoundedYaml("a: &anchor { k: 2 }\nb: *anchor\nc: { <<: *anchor, __proto__: 3 }");
+  assert.equal(parsed.mapping.b.k, 2);
+  assert.equal(parsed.mapping.c["<<"].k, 2);
+  assert.equal(parsed.mapping.c.__proto__, 3);
+  assert.equal(Object.getPrototypeOf(parsed.mapping.c), null);
+  assert.ok(parseBoundedYaml("a: &anchor { k: *anchor }").logicalInvalid);
+  assert.ok(parseBoundedYaml("a: { true: value }").logicalInvalid);
+  assert.ok(parseBoundedYaml("a: { k: 1, k: 2 }").syntaxInvalid);
+  assert.ok(parseBoundedYaml("a: !!map []").syntaxInvalid);
+  assert.ok(parseBoundedYaml("a: !!int abc").syntaxInvalid);
+  assert.ok(parseBoundedYaml('a: "\\uD800"').logicalInvalid);
+  const repeated = "a: &a [0,0,0,0,0,0,0,0,0,0]\nb: &b [*a,*a,*a,*a,*a,*a,*a,*a,*a,*a]\n" +
+    "c: &c [*b,*b,*b,*b,*b,*b,*b,*b,*b,*b]\nd: [*c,*c,*c,*c,*c,*c,*c,*c,*c,*c]";
+  assert.ok(parseBoundedYaml(repeated).incomplete);
+});
+
+test("report uses one occurrence list for policy and preserves complete-state exit rules", () => {
+  const evidence = {
+    scope: { kind: "LOCAL_BASE", description: "Synthetic scope" },
+    findings: [{ key: "structure", message: "Synthetic violation" }],
+    lintRequested: false, limitations: [],
+  };
+  const complete = () => evaluate(evidence, "test", true).summary;
+  evidence.policy = selectPolicy("STRICT", false, undefined, evidence.findings);
+  assert.equal(complete().exitCode, 1);
+  evidence.policy = selectPolicy("EXPLICIT", false, {
+    validate: { suppress: [diagnostics.structure.code] },
+  }, evidence.findings);
+  assert.equal(complete().conformance, "NONCONFORMANT");
+  assert.equal(complete().exitCode, 0);
+
+  evidence.findings = [];
+  for (const gate of [false, true]) {
+    evidence.findings.length = 0;
+    evidence.policy = selectPolicy("EMBEDDED", gate, {
+      common: { suppress: ["FAK-COMMON-ADVISORY-UNREGISTERED"] },
+    }, evidence.findings);
+    assert.equal(complete().exitCode, gate ? 1 : 0);
+  }
+  evidence.findings.length = 0;
+  evidence.policy = selectPolicy("EMBEDDED", true, {
+    common: { suppress: ["FAK-COMMON-ADVISORY-UNREGISTERED", diagnostics.unknownSuppression.code] },
+  }, evidence.findings);
+  assert.equal(complete().total.suppressed, 1);
+  assert.equal(complete().exitCode, 0);
+});

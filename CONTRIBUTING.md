@@ -1,8 +1,8 @@
 # Contributing
 
-Start from [the project home](docs/project/home.md) and [agent guidance](AGENTS.md). This is a documentation and research baseline before production implementation.
+Start from [the project home](docs/project/home.md) and [agent guidance](AGENTS.md). The repository contains the first bounded manifest-assessment implementation and isolated feasibility research.
 
-1. Identify the goal, applicable upstream [FAK contract](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/blob/8ed20e78318c80506e621947ecc900f789597483/specification/versions/0.1.0-draft.1/SPEC.md) and relevant CLI decisions/scenarios.
+1. Identify the goal, applicable upstream [FAK contract](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/blob/0962e6bb4262ec9ab33f74cfdd971e1fc821ec92/specification/versions/0.1.0-draft.1/SPEC.md) and relevant CLI decisions/scenarios.
 2. Propose a narrowly scoped change in a branch. Explicitly document rationale, alternatives, consequences, requirements/acceptance updates, evidence and limitations. Use the OpenSpec workflow below for behavioral changes.
 3. Preserve catalog discovery, stable unit/source identities and exact source relationships. Introduce new independent units only when they answer a useful distinct question. Maintain doc/diagram navigation and preserve unknown permitted metadata.
 4. Preserve approved decisions; submit material changes and fallbacks for founder review. Mark proposals/evidence clearly; no unreviewed automatic adoption of feedback. Respect the public repository audience.
@@ -23,4 +23,11 @@ openspec validate establish-fak-conform-foundation --strict
 
 The project was initialized with `openspec init --tools none`. The checkout already contains the project configuration. Keep generic agent integrations outside the repository and use the CLI directly when no integration is configured. Use `openspec new change <name>` for a new proposal, then track the proposal, design, behavioral deltas and tasks under `openspec/changes/`. Maintained OpenSpec requirements will live in `openspec/specs/` once approved behavior is implemented and synchronized.
 
-Review the [first implementation change](openspec/changes/establish-fak-conform-foundation/proposal.md) against the [CLI requirements](docs/requirements/requirements.md) and [immutable implementation baseline](docs/planning/implementation-proposal.md#supported-specification-baseline). The upstream FAK contract governs knowledge-base conformance. OpenSpec describes CLI behavior and does not replace that contract. Production implementation, change archival, package publishing and release each require appropriate authorization.
+Review the [first implementation change](openspec/changes/establish-fak-conform-foundation/proposal.md) against the [CLI requirements](docs/requirements/requirements.md) and [immutable implementation baseline](docs/planning/implementation-proposal.md#supported-specification-baseline). The upstream FAK contract governs knowledge-base conformance. OpenSpec describes CLI behavior and does not replace that contract. Additional implementation scope, change archival, package publishing and release each require appropriate authorization.
+
+
+## Build and verify the foundation
+
+Use Node 24.15.0 or a later 24.x and npm 11.12.1. Run `npm ci`, `npm test` and `npm run test:package` at the repository root. The build compiles the strict NodeNext TypeScript in `src/` to ESM in `dist/` and verifies the packaged schemas and their accompanying license. The test command exercises the built executable and internal units. The package check installs the tarball into a temporary prefix using the npm cache populated by `npm ci`; it invokes the resulting bin with a process-level network sentinel.
+
+`src/limits.ts` is the shared defaults definition. `src/diagnostics.ts` owns the meanings and metadata of emitted codes. Changes to pinned schema bytes require a reviewed upstream update and the steps in [bundled asset provenance](assets/fak/README.md). See [implementation evidence and remaining platform work](openspec/changes/establish-fak-conform-foundation/design.md#implementation-evidence) before making any compatibility claim.

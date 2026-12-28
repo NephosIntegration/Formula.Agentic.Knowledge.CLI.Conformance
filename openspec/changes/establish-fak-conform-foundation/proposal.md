@@ -10,7 +10,7 @@ tags:
 
 # Establish the fak-conform foundation
 
-**Status** • Proposed for founder review. Application requires separate authorization.
+**Status** • Founder-authorized foundation implementation in [CLI PR #5](https://github.com/NephosIntegration/Formula.Agentic.Knowledge.CLI.Conformance/pull/5). The change remains active for implementation review.
 
 ## Why
 
@@ -37,4 +37,4 @@ None. This is the first change in the CLI OpenSpec project.
 
 ## Impact
 
-The preparation PR establishes the OpenSpec workflow and links this review package into the project catalog. Later authorized implementation creates one CLI package in this repository and follows the [design](design.md) and [tasks](tasks.md). The [CLI requirements](../../../docs/requirements/requirements.md), [decision register](../../../docs/decisions/decision-register.md), [architecture](../../../docs/architecture/architecture.md) and [assessment matrix](../../../docs/requirements/assessment-matrix.md) remain the project context. The [approved baseline](../../../docs/planning/implementation-proposal.md#supported-specification-baseline) supplies the normative FAK contract and its pinned OKF dependency. The project's own knowledge-contract pin stays independently identified.
+The PR establishes the OpenSpec workflow and links the change into the project catalog. The private foundation package follows the [design](design.md) and [tasks](tasks.md). The [CLI requirements](../../../docs/requirements/requirements.md), [decision register](../../../docs/decisions/decision-register.md), [architecture](../../../docs/architecture/architecture.md) and [assessment matrix](../../../docs/requirements/assessment-matrix.md) remain the project context. The [approved baseline](../../../docs/planning/implementation-proposal.md#supported-specification-baseline) supplies the normative FAK contract and its pinned OKF dependency. The project's own knowledge-contract pin stays independently identified.
