@@ -29,5 +29,7 @@ The founder authorized application in PR #5. Completed boxes indicate verified w
 
 ### Verification disposition
 
-- The installed assessment validates a valid and an invalid manifest through the packaged executable. A process-level network sentinel covers assessment invocations. Missing or altered installed assets leave dependent checks unconfirmed and preserve independently observed violations.
+- All four [CI jobs](https://github.com/NephosIntegration/Formula.Agentic.Knowledge.CLI.Conformance/actions/runs/52580922130) passed on Ubuntu 24.04 at Node 24.15.0 and current 24.x, Windows 2025 at 24.15.0, and macOS 15 at 24.15.0. Both built and installed executables assessed a valid manifest with the pinned schema and reported a violation for an invalid manifest. Installed assessment used a process-level network sentinel. Missing or altered installed assets left dependent checks unconfirmed and preserved an independent violation.
+- The matrix exercised exact spelling, file aliases, a Windows selected-root junction, unresolved and circular file aliases, out-of-scope manifest destinations and observed file changes. Linux and macOS exercised denied reads. The Windows runner retained read access after the synthetic ACL change, so its denied-read test was explicitly skipped. Task 4.2 remains open for this permission fixture on a host where ordinary read denial can be established.
+- Strict OpenSpec validation, Git whitespace checks, project manifest and catalog checks, and the documentation link and report-schema fixtures passed.
 - Catalog traversal, membership and source reconciliation remain in the discovery increment. Task 4.3 tracks maintainer review and subsequent synchronization or archival.
