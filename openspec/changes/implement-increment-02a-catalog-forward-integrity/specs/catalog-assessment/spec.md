@@ -87,9 +87,9 @@ The CLI SHALL assess eligible marked entries under pinned frontmatter, envelope 
 - **THEN** the first local eligibility check is established in both runs even if its dependency is unavailable
 - **AND** the second fails when absence is established and remains unconfirmed when the gap could supply an eligible entry
 
-#### Scenario: CAT-011 A missing installed source schema leaves independent facts available
+#### Scenario: CAT-011 A missing installed schema leaves independent facts available
 
-- **GIVEN** an installed CLI can verify its catalog schema but cannot verify its managed-source schema
+- **GIVEN** an installed CLI can verify its catalog schema but cannot verify its manifest or managed-source schema
 - **AND** a catalog designation and the inspected source provide reliably different source identities
 - **WHEN** the CLI assesses the selected base
 - **THEN** it discloses the schema availability gap and retains the independently established identity violation

@@ -5,7 +5,7 @@ The manifest foundation can establish root and version evidence. Increment 02A m
 ## What Changes
 
 - Inherit CAT-001–010, MSI-001–004 and RPT-001–002 from PR #7. Reuse the bounded manifest evidence delta.
-- Add CAT-011 to specify the effect of an unavailable installed source schema on independent identity evidence.
+- Add CAT-011 to specify the effect of an unavailable installed manifest or source schema on independent identity evidence.
 - Refine filesystem evidence, candidate boundaries, and applicable document checks for implementation under CLI-D005–D008, CLI-D024 and CLI-D031–D037. Preserve the approved FAK and OKF pins.
 - Leave reverse discovery, ownership reconciliation, orphan reporting and other-base designation inquiries for separately gated Slice B.
 

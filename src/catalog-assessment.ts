@@ -213,12 +213,12 @@ export function assessCatalog(root: string, manifest: Mapping, evidence: Evidenc
     return;
   }
 
-  let validators: Validators;
+  let validators: Validators = { entry: undefined, source: undefined };
   try {
     validators = loadCollectionValidators();
   } catch {
-    gap(evidence, "assets", "Installed catalog or source schemas could not be verified or loaded.", manifestLocation);
-    return;
+    // A missing shared asset prevents schema-based conclusions, but the
+    // bounded discovery and independently reliable relationship facts remain.
   }
 
   if (!validators.entry || !validators.source) {

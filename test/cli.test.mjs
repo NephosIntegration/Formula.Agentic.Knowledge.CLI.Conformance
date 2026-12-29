@@ -207,23 +207,17 @@ test("unexpected file type and observed file changes leave evidence unconfirmed"
 /** Exercise real OS denial or record why the fixture could not provision it. */
 function denyRead(t, candidate, verify) {
   if (windows) {
-    // Restrict only the synthetic file for the current account. The containing
-    // directory remains enumerable so the exact entry is still visible.
-    // Git Bash can put GNU whoami.exe ahead of Windows whoami.exe on PATH.
+    // Deny the read-data right on this synthetic file for the well-known
+    // Everyone SID. It avoids localized names and differences between the
+    // account reported by whoami and the token used to open the fixture.
     const systemRoot = process.env.SystemRoot;
     if (!systemRoot) {
       fixtureUnavailable(t, "Windows runner did not expose its system directory for ACL tools.");
       return;
     }
-    const accountTool = join(systemRoot, "System32", "whoami.exe");
     const aclTool = join(systemRoot, "System32", "icacls.exe");
-    const owner = spawnSync(accountTool, ["/user", "/fo", "csv", "/nh"], { encoding: "utf8" });
-    const sid = owner.stdout?.match(/S-1-(?:[0-9]+-)*[0-9]+/u)?.[0];
-    if (!sid) {
-      fixtureUnavailable(t, "Windows runner could not identify its account SID for the denied-read fixture.");
-      return;
-    }
-    const acl = spawnSync(aclTool, [candidate, "/deny", `*${sid}:R`], { encoding: "utf8" });
+    const everyone = "*S-1-1-0";
+    const acl = spawnSync(aclTool, [candidate, "/deny", `${everyone}:(RD)`], { encoding: "utf8" });
     if (acl.status !== 0) {
       fixtureUnavailable(t, `Windows runner could not provision a denied-read ACL (icacls status ${acl.status}).`);
       return;
@@ -244,7 +238,7 @@ function denyRead(t, candidate, verify) {
       }
       verify();
     } finally {
-      assert.equal(spawnSync(aclTool, [candidate, "/remove:d", `*${sid}`]).status, 0);
+      assert.equal(spawnSync(aclTool, [candidate, "/remove:d", everyone]).status, 0);
     }
     return;
   }
@@ -580,6 +574,21 @@ test("CAT-003 and RPT-001: real catalog permission denial preserves another norm
     assert.ok(report.occurrences.find(({ code }) => code === diagnostics.continuity.code)?.suppressed);
     assert.equal(report.summary.conformance, "NONCONFORMANT");
     assert.doesNotMatch(invoke(cwd).stdout, new RegExp(diagnostics.continuity.code));
+  });
+});
+
+test("CAT-007: a denied boundary declaration prevents parent attribution", (t) => {
+  const cwd = fixture(t);
+  put(cwd, "knowledge.md", manifest({ catalog: "." }));
+  const boundary = put(cwd, "child/knowledge.md", manifest({ id: "base.child" }));
+  put(cwd, "child/bad.md", managedEntry({ type: "Wrong" }));
+  put(cwd, "known.md", targetEntry("unit.known", "base.label.example/unit.label.other"));
+
+  denyRead(t, boundary, () => {
+    const report = json(cwd);
+    assert.deepEqual(paths(report, "catalogUnavailable"), ["child"]);
+    assert.ok(!hasCode(report, "entryRecord"));
+    assert.deepEqual(paths(report, "continuity"), ["known.md"]);
   });
 });
 

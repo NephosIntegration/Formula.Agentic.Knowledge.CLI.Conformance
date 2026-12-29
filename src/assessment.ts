@@ -210,7 +210,7 @@ function inspectManifest(root: string, evidence: Evidence): Mapping | undefined 
   if (parsed.mapping) {
     assessManifest(parsed.mapping, evidence);
     const declaration = parsed.mapping[marker];
-    if (isMapping(declaration) && evidence.specification?.sourceRevision === contract.sourceRevision) {
+    if (isMapping(declaration) && evidence.specification?.contractVersion === contract.contractVersion) {
       assessCatalog(root, declaration, evidence);
     } else {
       evidence.limitations.push({ capability: "FAK", reason: "Catalog assessment requires a supported manifest declaration." });
@@ -302,7 +302,7 @@ export function assess(invocation: Invocation, evidence: Evidence): void {
     { capability: "FAK", reason: "Reverse managed-source ownership and orphan reconciliation remain unconfirmed." },
     { capability: "OKF", reason: "Applicable OKF assessment beyond the inspected representation remains unconfirmed." },
   );
-  if (!evidence.specification?.sourceRevision) {
+  if (evidence.specification?.contractVersion !== contract.contractVersion) {
     evidence.limitations.push({ capability: "FAK", reason: "Catalog and forward assessment need supported manifest evidence." });
   }
   const blocking = evidence.findings.find(({ key }) => ["missing", "read", "precision", "assets", "unsupported"].includes(key));

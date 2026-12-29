@@ -115,6 +115,13 @@ try {
   assert.ok(partial.occurrences.some(({ code }) => code === diagnostics.assets.code));
   assert.ok(partial.occurrences.some(({ code }) => code === diagnostics.sourceMismatch.code));
   writeFileSync(managedAsset, managedBytes);
+  const manifestAsset = join(modules, "fak-conform", "assets", "fak", "manifest.schema.json");
+  const manifestBytes = readFileSync(manifestAsset);
+  rmSync(manifestAsset);
+  const noManifestSchema = installedReport(shim, base);
+  assert.ok(noManifestSchema.occurrences.some(({ code }) => code === diagnostics.assets.code));
+  assert.ok(noManifestSchema.occurrences.some(({ code }) => code === diagnostics.sourceMismatch.code));
+  writeFileSync(manifestAsset, manifestBytes);
   writeFileSync(source, managedSource());
 
   // A malformed manifest proves actual schema assessment on every platform.
