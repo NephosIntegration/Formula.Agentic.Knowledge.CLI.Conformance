@@ -16,7 +16,7 @@ import test from "node:test";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import { diagnostics } from "../dist/diagnostics.js";
 import { limits } from "../dist/limits.js";
-import { readManifest, InputError } from "../dist/local-input.js";
+import { readManifest, selectDirectory, InputError } from "../dist/local-input.js";
 import { manifest } from "../test-support/fixture.mjs";
 
 const windows = process.platform === "win32";
@@ -197,7 +197,7 @@ test("unexpected file type and observed file changes leave evidence unconfirmed"
   writeFileSync(candidate, manifest());
 
   // Append inside the callback to exercise a deterministic metadata change.
-  assert.throws(() => readManifest(cwd, () => {
+  assert.throws(() => readManifest(selectDirectory(cwd), () => {
     appendFileSync(candidate, "\nchanged content");
     return "stale evidence";
   }), (error) => error instanceof InputError && error.kind === "changed");
@@ -212,9 +212,14 @@ test("OS-denied manifest reads stay unconfirmed", (t) => {
     // directory remains enumerable so the exact entry is still visible.
     const owner = spawnSync("whoami.exe", ["/user", "/fo", "csv", "/nh"], { encoding: "utf8" });
     const sid = owner.stdout?.match(/S-1-(?:[0-9]+-)*[0-9]+/u)?.[0];
-    const acl = sid && spawnSync("icacls.exe", [candidate, "/deny", `*${sid}:(R)`], { encoding: "utf8" });
-    if (!acl || acl.status !== 0) {
-      fixtureUnavailable(t, "Windows runner could not provision a denied-read ACL.");
+    if (!sid) {
+      fixtureUnavailable(t, "Windows runner could not identify its account SID for the denied-read fixture.");
+      return;
+    }
+    // RD denies file data reads without denying access to the ACL itself.
+    const acl = spawnSync("icacls.exe", [candidate, "/deny", `*${sid}:(RD)`], { encoding: "utf8" });
+    if (acl.status !== 0) {
+      fixtureUnavailable(t, `Windows runner could not provision a denied-read ACL (icacls status ${acl.status}).`);
       return;
     }
     try {
