@@ -12,7 +12,7 @@ import { InputError, readConfigBytes, readManifest, selectDirectory } from "./lo
 import { selectPolicy } from "./policy.js";
 import type { Evidence } from "./report.js";
 import {
-  decodeConfig, isMapping, parseBoundedYaml, readFrontmatter, unknownValue,
+  decodeConfig, isMapping, parseBoundedYaml, readFrontmatter, unavailableNumber, unknownValue,
   type Mapping, type Value,
 } from "./yaml-input.js";
 
@@ -43,7 +43,7 @@ function add(evidence: Evidence, key: DiagnosticKey, message: string): void {
 
 /** Short public scope display excludes absolute, control and escaping paths. */
 function displayPath(path: string): string | undefined {
-  if (isAbsolute(path) || /^[A-Za-z]:/u.test(path) || /[\p{C}]/u.test(path) ||
+  if (isAbsolute(path) || /^(?:[A-Za-z]:|[\\/])/u.test(path) || /[\p{C}]/u.test(path) ||
       path.split(/[\\/]/u).includes("..")) return undefined;
   return path || ".";
 }
@@ -53,8 +53,11 @@ function displayPath(path: string): string | undefined {
  * find independent structural violations, but a report never claims that
  * validation of a pointer containing an opaque value is complete.
  */
-function unavailablePointers(value: Value, prefix = "", found = new Set<string>()): Set<string> {
-  if (value === unknownValue) found.add(prefix);
+function unavailablePointers(
+  value: Value, prefix = "", found = new Map<string, "unknown" | "number">(),
+): Map<string, "unknown" | "number"> {
+  if (value === unknownValue) found.set(prefix, "unknown");
+  else if (value === unavailableNumber) found.set(prefix, "number");
   else if (Array.isArray(value)) {
     value.forEach((item, index) => unavailablePointers(item, `${prefix}/${index}`, found));
   } else if (isMapping(value)) {
@@ -70,13 +73,48 @@ function unavailablePointers(value: Value, prefix = "", found = new Set<string>(
  * reliable pointers. Required/additional property errors inspect key
  * presence in a known map. No conclusion from comparisons at opaque values.
  */
-function independentError(error: ErrorObject, unavailable: Set<string>): boolean {
+function independentError(error: ErrorObject, unavailable: ReadonlyMap<string, "unknown" | "number">): boolean {
   if (!unavailable.size) return true;
   if (!["required", "additionalProperties", "type", "minLength", "pattern", "const"].includes(error.keyword)) {
     return false;
   }
   const pointer = error.instancePath;
-  return ![...unavailable].some((path) => pointer === path || pointer.startsWith(`${path}/`));
+  for (const [path, kind] of unavailable) {
+    if (pointer !== path && !pointer.startsWith(`${path}/`)) continue;
+    // A number with unknown magnitude still violates a nonnumeric type.
+    return pointer === path && kind === "number" && error.keyword === "type" &&
+      ["string", "object", "array", "boolean", "null"].includes(error.params.type);
+  }
+  return true;
+}
+
+// Output only named fields from the pinned schema, never arbitrary keys,
+// raw JSON pointers, path values, or Ajv's exception text.
+const publicFields = new Set([
+  "attributes", "catalog", "contract_version", "description", "id",
+  "home", "home.id", "vocabulary", "vocabulary.id", "feedback",
+  "feedback.location", "feedback.guidance", "feedback.instructions",
+  "feedback.instructions.id", "attribution", "attribution.organization",
+  "attribution.maintainer", "title",
+]);
+
+/** Explain a supported schema failure using only fixed fields and text. */
+function describeSchemaError(error: ErrorObject): string {
+  const parent = error.instancePath.slice(1);
+  const name = (error.keyword === "required"
+    ? (parent ? `${parent}/` : "") + error.params.missingProperty
+    : parent).replaceAll("/", ".");
+  const field = publicFields.has(name) ? `Manifest field "${name}"` : "The manifest record";
+  if (error.keyword === "required") return `${field} is required.`;
+  if (error.keyword === "additionalProperties") return `${field} contains an unsupported property. Check the names allowed by the manifest schema.`;
+  if (error.keyword === "type" && error.params.type === "string") return `${field} must be a string.`;
+  if (error.keyword === "type" && error.params.type === "object") return `${field} must be a mapping.`;
+  if (error.keyword === "minLength") return `${field} must contain text.`;
+  if (error.keyword === "pattern" && name === "catalog") return `${field} must be a portable relative path.`;
+  if (error.keyword === "pattern" && (name === "id" || name.endsWith(".id"))) {
+    return `${field} must contain a valid descriptor and identity separated by a period.`;
+  }
+  return `${field} does not match the pinned manifest schema.`;
 }
 
 /**
@@ -121,16 +159,14 @@ function assessManifest(metadata: Mapping, evidence: Evidence): void {
     validate = loadManifestValidator();
     evidence.specification = contract;
   } catch {
-    add(evidence, "assets", "The installed FAK manifest contract could not be verified and loaded.");
+    add(evidence, "assets", "The installed manifest schema could not be verified or loaded. Reinstall fak-conform and retry.");
     return;
   }
   const unavailable = unavailablePointers(record);
   if (!validate(record)) {
     for (const error of validate.errors ?? []) {
       if (!independentError(error, unavailable)) continue;
-      // The schema path and keyword are part of the verified bundle. Leave
-      // input fragments, locations outside the base, and raw exception text out.
-      add(evidence, "structure", `A projected FAK field violates ${error.schemaPath}.`);
+      add(evidence, "structure", describeSchemaError(error));
     }
   }
 }
@@ -142,15 +178,15 @@ function assessManifest(metadata: Mapping, evidence: Evidence): void {
 function inspectManifest(root: string, evidence: Evidence): Mapping | undefined {
   const frontmatter = readManifest(root, readFrontmatter);
   if (!frontmatter) {
-    add(evidence, "missing", "The selected directory has no exact knowledge.md entry.");
+    add(evidence, "missing", "The selected root has no exact knowledge.md entry. Check the filename or choose the intended root with --base-path.");
     return undefined;
   }
   if (frontmatter.kind === "unmarked") {
-    add(evidence, "missing", "The exact-name file did not establish a marked FAK manifest.");
+    add(evidence, "missing", "knowledge.md must contain an x-fak-knowledge-base marker in its YAML frontmatter.");
     return undefined;
   }
   if (frontmatter.kind !== "yaml") {
-    add(evidence, "read", "The manifest candidate does not provide complete frontmatter evidence.");
+    add(evidence, "read", "The manifest frontmatter is incomplete. Check the opening and closing --- lines in knowledge.md.");
     return undefined;
   }
   const parsed = parseBoundedYaml(frontmatter.text);
@@ -160,15 +196,15 @@ function inspectManifest(root: string, evidence: Evidence): Mapping | undefined 
     if (parsed.syntaxInvalid || parsed.logicalInvalid || parsed.incomplete || !parsed.mapping) {
       add(evidence, "read", "The presence of the FAK manifest marker could not be established.");
     } else {
-      add(evidence, "missing", "The exact-name file did not establish a marked FAK manifest.");
+      add(evidence, "missing", "knowledge.md must contain an x-fak-knowledge-base marker in its YAML frontmatter.");
     }
     return undefined;
   }
   if (parsed.syntaxInvalid || parsed.logicalInvalid) {
-    add(evidence, "yaml", "The marked manifest violates YAML 1.2 Core or FAK logical data rules.");
+    add(evidence, "yaml", "Check knowledge.md for valid YAML 1.2 Core frontmatter with unique string keys and finite, acyclic logical values.");
   }
   if (parsed.precisionUnconfirmed) {
-    add(evidence, "precision", "A YAML number cannot be represented exactly. Dependent checks are unconfirmed.");
+    add(evidence, "precision", "A YAML number exceeds the available range or precision. Checks that need its exact value remain unconfirmed.");
   }
   if (parsed.mapping) assessManifest(parsed.mapping, evidence);
   return parsed.logicalInvalid ? undefined : parsed.mapping;
@@ -191,6 +227,7 @@ function embeddedPolicy(metadata: Mapping): Value | undefined {
  */
 function applyPolicy(invocation: Invocation, evidence: Evidence, metadata: Mapping | undefined): void {
   const gate = invocation.failOnWarnings ?? false;
+  let failureReason: string | undefined;
   if (invocation.strict) {
     evidence.policy = selectPolicy("STRICT", gate, undefined, evidence.findings);
   } else if (invocation.config !== undefined) {
@@ -199,16 +236,23 @@ function applyPolicy(invocation: Invocation, evidence: Evidence, metadata: Mappi
       if (parsed.mapping && !parsed.syntaxInvalid && !parsed.logicalInvalid &&
           !parsed.incomplete && !parsed.precisionUnconfirmed) {
         evidence.policy = selectPolicy("EXPLICIT", gate, parsed.mapping, evidence.findings);
+      } else {
+        failureReason = "The operator configuration must be a readable YAML 1.2 mapping within processing limits.";
       }
     } catch (error) {
-      if (!(error instanceof InputError || error instanceof TypeError)) throw error;
+      if (error instanceof InputError) failureReason = `Operator configuration. ${error.message}`;
+      else if (error instanceof TypeError && (error as NodeJS.ErrnoException).code === "ERR_ENCODING_INVALID_ENCODED_DATA") {
+        failureReason = "Save the operator configuration as UTF-8 and retry.";
+      } else throw error;
     }
   } else if (metadata) {
     evidence.policy = selectPolicy("EMBEDDED", gate, embeddedPolicy(metadata), evidence.findings);
   }
 
   if (!evidence.policy) {
-    const reason = "The effective configuration could not be established within the local scope and limits.";
+    const reason = failureReason ?? (invocation.config !== undefined || metadata
+      ? "Check the configuration's common.suppress and validate.suppress lists. Use supported sections and eligible diagnostic identifiers."
+      : "Embedded configuration remains unconfirmed until the manifest can be inspected.");
     // An invalid operator file or readable embedded policy is an observed
     // config failure. A missing manifest merely leaves embedded policy unknown.
     if (invocation.config !== undefined || metadata) {

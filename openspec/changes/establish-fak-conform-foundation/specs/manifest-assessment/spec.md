@@ -67,6 +67,19 @@ The CLI SHALL check reliable evidence for the applicable manifest envelope and l
 - **THEN** an established violation is reported
 - **AND** checks whose prerequisites failed are left unconfirmed when applicable
 
+#### Scenario: Numeric representation and independent shape checks
+
+- **GIVEN** a recognized manifest contains ordinary finite decimals in open metadata that round-trip at the supported precision
+- **WHEN** the CLI assesses the record
+- **THEN** those decimals do not by themselves produce a precision limitation
+
+#### Scenario: Numeric type is known despite limited precision
+
+- **GIVEN** a finite YAML number's exact value cannot be retained and the field requires a string
+- **WHEN** the CLI assesses the manifest
+- **THEN** it reports the independently established type violation and identifies the precision limitation
+- **AND** it leaves checks requiring the exact magnitude unconfirmed
+
 #### Scenario: Invalid declared version
 
 - **GIVEN** reliable manifest evidence establishes that the version is absent or malformed

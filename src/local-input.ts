@@ -10,13 +10,16 @@ import {
 import { dirname, join } from "node:path";
 import { limits } from "./limits.js";
 
-type InputFailure = "absent" | "outside" | "type" | "changed" | "unavailable" | "limit";
+type InputFailure = "absent" | "outside" | "type" | "changed" | "denied" | "loop" | "encoding" | "unavailable" | "limit";
 
 const messages: Record<InputFailure, string> = {
   absent: "The required entry or its destination could not be found.",
   outside: "The manifest destination is outside the selected directory’s root-level manifest scope.",
   type: "The required input has an unexpected filesystem type.",
-  changed: "The local input changed while it was being inspected.",
+  changed: "The local input changed during inspection. Retry once the files are stable.",
+  denied: "The operating system denied access. Check read permissions for the input and its directory.",
+  loop: "The filesystem could not resolve the link chain. Check for circular links.",
+  encoding: "The input contains invalid UTF-8. Save it as UTF-8 and retry.",
   unavailable: "The required local evidence could not be accessed or resolved.",
   limit: "Inspection reached a local resource limit.",
 };
@@ -34,6 +37,9 @@ function access<T>(operation: () => T): T {
   } catch (error) {
     if (error instanceof InputError) throw error;
     const code = (error as NodeJS.ErrnoException)?.code;
+    if (code === "EACCES" || code === "EPERM") throw new InputError("denied");
+    if (code === "ELOOP") throw new InputError("loop");
+    if (code === "ERR_ENCODING_INVALID_ENCODED_DATA") throw new InputError("encoding");
     if (code === "ENOENT") throw new InputError("absent");
     if (code === "ENOTDIR" || code === "EISDIR") throw new InputError("type");
     if (code) throw new InputError("unavailable");

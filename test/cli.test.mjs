@@ -308,9 +308,38 @@ test("numeric limitations preserve independent violations and reliable policy", 
   assert.equal(report.summary.conformance, "NONCONFORMANT");
   assert.equal(report.policy.mode, "EMBEDDED");
   writeFileSync(join(cwd, "knowledge.md"), manifest({
-    extra: "  attributes: { exactlyRepresentable: 9007199254740992, fraction: 0.125 }",
+    extra: "  attributes: { exactlyRepresentable: 9007199254740992, fraction: 0.1 }",
   }));
   assert.equal(json(cwd).occurrences.length, 0);
+
+  // Magnitude is unavailable but a numeric ID still violates the string type.
+  writeFileSync(join(cwd, "knowledge.md"), manifest({ id: "9007199254740993" }));
+  const numberAsId = json(cwd);
+  assert.ok(hasCode(numberAsId, "precision"));
+  assert.ok(hasCode(numberAsId, "structure"));
+  assert.equal(numberAsId.summary.conformance, "NONCONFORMANT");
+
+  writeFileSync(join(cwd, "knowledge.md"), manifest({ version: "1e400" }));
+  const numberAsVersion = json(cwd);
+  assert.ok(hasCode(numberAsVersion, "version"));
+  assert.equal(numberAsVersion.specification, undefined);
+});
+
+test("diagnostics identify schema fields and configuration failures without echoing private input", (t) => {
+  const cwd = fixture(t);
+  const privateText = "private-test-content";
+  const candidate = join(cwd, "knowledge.md");
+  writeFileSync(candidate, manifest({ id: privateText, extra: `  ${privateText}: sensitive` }));
+  const config = join(cwd, privateText, "operator.yml");
+  const result = json(cwd, "--base-path", cwd, "--config", config);
+  const messages = result.occurrences.map(({ message }) => message).join("\n");
+  assert.match(messages, /Manifest field "id".*descriptor and identity/u);
+  assert.match(messages, /unsupported property/u);
+  assert.match(messages, /Operator configuration.*destination could not be found/u);
+  assert.doesNotMatch(messages, /schemaPath|\$defs/u);
+  assert.ok(!JSON.stringify(result).includes(privateText));
+  assert.ok(!JSON.stringify(result).includes(JSON.stringify(cwd).slice(1, -1)));
+  assert.ok(!invoke(cwd, "--config", config).stdout.includes(privateText));
 });
 
 test("policy modes replace or bypass embedded suppression without deleting a violation", (t) => {

@@ -10,7 +10,9 @@ import { limits } from "./limits.js";
 import { InputError } from "./local-input.js";
 
 export const unknownValue = Symbol("unavailable logical value");
-export type Value = null | boolean | number | string | typeof unknownValue | Value[] | Mapping;
+export const unavailableNumber = Symbol("numeric value unavailable at runtime precision");
+export type Value = null | boolean | number | string | typeof unknownValue |
+  typeof unavailableNumber | Value[] | Mapping;
 export interface Mapping { [key: string]: Value }
 export const isMapping = (value: unknown): value is Mapping =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -68,7 +70,7 @@ export function decodeConfig(bytes: Buffer): string {
 }
 
 /**
- * Canonical finite decimal as signed significant digits and a decimal
+ * Normalize a decimal spelling to signed significant digits and a decimal
  * exponent. Trailing zeros move into the exponent. A saturated exponent is
  * sufficient for comparison because an IEEE-754 value has a much smaller
  * possible decimal exponent. Avoid constructing giant powers from input.
@@ -191,10 +193,10 @@ export function parseBoundedYaml(text: string): ParsedYaml {
     return unknownValue;
   }
 
-  /** A finite value may exist in YAML even when binary64 cannot represent it. */
-  function incomplete(): typeof unknownValue {
+  /** Preserve known numeric type for shape checks without supplying a rounded value. */
+  function incomplete(): typeof unavailableNumber {
     result.precisionUnconfirmed = true;
-    return unknownValue;
+    return unavailableNumber;
   }
 
   /** Project one AST node, expanding only acyclic aliases to earlier anchors. */
@@ -242,7 +244,17 @@ export function parseBoundedYaml(text: string): ParsedYaml {
     if (typeof value === "number") {
       if (/^[-+]?\.(?:inf|nan)$/iu.test(node.source ?? "")) return invalid();
       if (!Number.isFinite(value)) return incomplete();
-      return node.source && decimalMeaning(node.source) === exactDecimal(value) ? value : incomplete();
+      if (!node.source) return incomplete();
+      const source = decimalMeaning(node.source);
+      // This slice uses ordinary decimals only as JSON-compatible data. A
+      // round-trip preserves their decimal spelling modulo normalization.
+      // At integer precision or subnormal magnitudes require exact binary
+      // representation, so a rounded large integer or tiny value cannot pass
+      // merely because it matches Number's shortest printed spelling.
+      const magnitude = Math.abs(value);
+      if (magnitude >= 2 ** -1022 && magnitude <= Number.MAX_SAFE_INTEGER &&
+          source === decimalMeaning(String(value))) return value;
+      return source === exactDecimal(value) ? value : incomplete();
     }
     if (typeof value === "string") return value.isWellFormed() ? value : invalid();
     return typeof value === "boolean" || value === null ? value : invalid();
