@@ -5,7 +5,7 @@ Issue #6 extends the manifest-only foundation merged in PR #5. The CLI needs evi
 ## What Changes
 
 - Resolve the declaring manifest's catalog directory, inventory eligible entries, and assess local catalog structure and relationships within established selected-base boundaries.
-- Compare forward managed-source identities on eligible local routes. Discover managed Markdown candidates and reconcile sources whose ownership is established with qualifying designations by actual destination and identity.
+- Compare forward managed-source identities on eligible local routes. Admit reverse candidates only from affirmative FAK managed-source frontmatter and reconcile sources whose ownership is established with qualifying designations by actual destination and identity.
 - Carry evidence gaps through the existing reporting pipeline and preserve independent violations. Keep required work outside this increment visible.
 - Review the two slices together. Verify catalog discovery, membership and forward integrity first. Add reverse reconciliation after the ownership and eligibility gates in the design are resolved. Each slice has its own end-to-end acceptance criteria and can be authorized separately.
 

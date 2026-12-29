@@ -33,9 +33,19 @@ The CLI SHALL assess supported local canonical managed locators from the manifes
 - **THEN** the dependency must be independently authorized for forward inspection, otherwise the dependent check remains unconfirmed
 - **AND** the explicit route alone does not enroll that source or subtree in parent reverse assessment, and does not trigger child validation
 
+### Requirement: Affirmative managed-source discovery
+
+The CLI SHALL admit reverse candidates only when bounded, authorized frontmatter evidence establishes the exact top-level `x-fak-source-id` marker. It SHALL exclude reliably unmarked Markdown and avoid recursively inventorying arbitrary Markdown as potential knowledge units. An inconclusive probe SHALL disclose affected required discovery without creating a candidate.
+
+#### Scenario: MSI-011 Managed-source marker cannot be established
+
+- **GIVEN** an authorized, relevant probe cannot establish whether a document has the managed-source marker because the metadata is unreadable, changed or truncated by a limit
+- **WHEN** reverse discovery runs
+- **THEN** the CLI discloses the affected discovery gap without classifying the document as a managed-source candidate or reporting an orphan for it
+
 ### Requirement: Evidence-based reverse reconciliation
 
-The CLI SHALL recognize candidates from reliable managed markers and establish ownership separately. An owned source SHALL pass with any eligible canonical managed entry in its base matching actual destination and identity, even with unrelated inventory gaps. The CLI SHALL report an orphan only with established ownership and absence of every eligible match, and SHALL disclose dependent uncertainty.
+The CLI SHALL establish ownership independently of managed-source candidate status. An owned source SHALL pass with any eligible canonical managed entry in its base matching actual destination and identity, even with unrelated inventory gaps. The CLI SHALL report an orphan only with established ownership and absence of every eligible match, and SHALL disclose dependent uncertainty.
 
 #### Scenario: MSI-005 One or several eligible designations
 
@@ -48,13 +58,14 @@ The CLI SHALL recognize candidates from reliable managed markers and establish o
 
 - **GIVEN** a reliably marked valid managed source has affirmative selected-base ownership evidence
 - **AND** sufficient inspection rules out every eligible matching designation
-- **AND** ordinary unmarked Markdown elsewhere has no designation
+- **AND** nearby documents lack designations and contain plain Markdown, ordinary OKF frontmatter, or a marker lookalike in the body, with no top-level `x-fak-source-id`
 - **WHEN** reverse reconciliation runs
 - **THEN** it reports an orphan for the owned managed source only
+- **AND** the other documents are excluded from reverse reconciliation regardless of their names or placement
 
 #### Scenario: MSI-007 Incomplete inspection with a separate violation
 
-- **GIVEN** a source has established ownership and no observed match, but a denied, changed, unreadable or budget-limited candidate or directory could conceal one
+- **GIVEN** a source has established ownership and no observed match, but a denied, changed, unreadable or budget-limited eligible catalog entry or catalog directory could conceal one
 - **AND** another relationship has a proven mismatch
 - **WHEN** the CLI assesses the base
 - **THEN** reverse reconciliation for the unmatched source remains unconfirmed without an orphan finding
