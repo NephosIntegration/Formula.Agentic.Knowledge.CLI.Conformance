@@ -19,7 +19,7 @@ The accepted architecture and immutable specification baseline give the CLI enou
 ## What Changes
 
 - Propose increments 1 and 2 of the [seven-increment implementation plan](../../../docs/planning/implementation-proposal.md#reviewable-increments) as one reviewable change. Establish locked npm packaging, a TypeScript build, built-executable tests, local specification assets and three-platform CI.
-- Exercise the approved single-operation invocation, exact-root selection and bounded read of `knowledge.md`. Recognize the version and assess its projected record with the pinned FAK schema.
+- Exercise the approved single-operation invocation, exact-root selection and portable bounded read of `knowledge.md`. An operator-selected directory alias can establish the root. The exact manifest may resolve to a regular file directly in that directory. Recognize the version and assess the projected record with the pinned FAK schema.
 - Report reliable findings, effective policy when established and remaining required work in terminal output and versioned JSON. A passing manifest leaves whole-base FAK and applicable OKF work unconfirmed.
 - Propose a limited base-policy path for the occurrences in this slice. Defer catalog policies, traversal, membership, reconciliation, orphan and nested-base analysis, full native OKF assessment, lint, verbose progress, generated diagnostic knowledge and release. Remote retrieval, registry federation, automated remediation, dynamic contract adoption, services, plugins, MCP, websites and agentic curation are outside the change.
 

@@ -74,7 +74,7 @@ Interpret the applicable FAK draft: native OKF representation, YAML safety and p
 
 ## Safety and operational constraints
 
-Strict read-only; no repairs, formatting or in-base cache. Verify containment before reading, reject all symlinks and do not traverse directory junctions, bound parsing/loading/counts, avoid cycles, respect process permissions, detect concurrent modification where practical rather than claiming an atomic snapshot. Ignore arbitrary binary assets; inspect reliably recognized Markdown only as relevant candidates. Translate recognized loader/parser exceptions to safe useful diagnostics. Unexpected errors or incomplete required checks cannot masquerade as success. Stop if further assessment would be unreliable; show partial reliable findings where practical.
+Use portable, read-only filesystem access. Check resolved destinations for scope and eligibility before reading or descending, and stop cycles in catalog traversal. Canonical paths describe locations while CLI-D007 determines whether an artifact belongs to the base. Bound discovery, parsing and loads, respect OS permissions, and detect ordinary concurrent changes when practical. Inspect only the Markdown evidence a check needs. Report unavailable evidence and preserve reliable independent findings. The operator and execution environment provide access isolation and any required filesystem consistency.
 
 Exact bounds and cross-platform behavior must be tested. No speculative recovery, public SDK, microservices, package factoring or mandate to retain per-check execution logs.
 

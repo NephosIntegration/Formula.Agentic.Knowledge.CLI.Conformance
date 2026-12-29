@@ -8,7 +8,7 @@ import { isAbsolute, resolve } from "node:path";
 import type { ErrorObject } from "ajv";
 import { contract, loadManifestValidator } from "./contract.js";
 import { type DiagnosticKey } from "./diagnostics.js";
-import { hasExactManifest, inDirectory, inRegularFile, InputError, readConfigBytes } from "./local-input.js";
+import { InputError, readConfigBytes, readManifest, selectDirectory } from "./local-input.js";
 import { selectPolicy } from "./policy.js";
 import type { Evidence } from "./report.js";
 import {
@@ -139,12 +139,12 @@ function assessManifest(metadata: Mapping, evidence: Evidence): void {
  * Read and assess only the declared root candidate. Return metadata for
  * embedded policy only after obtaining a usable mapping for a marked file.
  */
-function inspectManifest(fd: number, absolute: string, evidence: Evidence): Mapping | undefined {
-  if (!hasExactManifest(fd, absolute)) {
+function inspectManifest(root: string, evidence: Evidence): Mapping | undefined {
+  const frontmatter = readManifest(root, readFrontmatter);
+  if (!frontmatter) {
     add(evidence, "missing", "The selected directory has no exact knowledge.md entry.");
     return undefined;
   }
-  const frontmatter = inRegularFile(fd, absolute, "knowledge.md", readFrontmatter);
   if (frontmatter.kind === "unmarked") {
     add(evidence, "missing", "The exact-name file did not establish a marked FAK manifest.");
     return undefined;
@@ -227,15 +227,14 @@ export function assess(invocation: Invocation, evidence: Evidence): void {
   const absolute = resolve(invocation.basePath ?? ".");
   let metadata: Mapping | undefined;
   try {
-    inDirectory(absolute, (fd) => {
-      const toDisplay = displayPath(invocation.basePath ?? ".");
-      evidence.scope = {
-        kind: "LOCAL_BASE",
-        description: "The selected local directory. Assessment is limited to manifest evidence.",
-        ...(toDisplay && { basePath: toDisplay }),
-      };
-      metadata = inspectManifest(fd, absolute, evidence);
-    });
+    const root = selectDirectory(absolute);
+    const toDisplay = displayPath(invocation.basePath ?? ".");
+    evidence.scope = {
+      kind: "LOCAL_BASE",
+      description: "The selected local directory. Assessment is limited to manifest evidence.",
+      ...(toDisplay && { basePath: toDisplay }),
+    };
+    metadata = inspectManifest(root, evidence);
   } catch (error) {
     if (!(error instanceof InputError)) throw error;
     if (evidence.scope) add(evidence, "read", error.message);

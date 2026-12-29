@@ -2,7 +2,7 @@
 
 ### Requirement: Exact base selection
 
-An assessment invocation SHALL select exactly one local root. The CLI SHALL use cwd unless `--base-path <path>` is supplied, resolve a relative override against cwd and look for the exact `knowledge.md` name in the selected directory only.
+An assessment invocation SHALL select exactly one local root. The CLI SHALL use cwd unless `--base-path <path>` is supplied, resolve a relative override against cwd and look for the exact `knowledge.md` name in the selected directory only. An explicitly selected directory alias SHALL establish its resolved directory as the root.
 
 #### Scenario: Default selection
 
@@ -16,6 +16,12 @@ An assessment invocation SHALL select exactly one local root. The CLI SHALL use 
 - **WHEN** the operator runs `fak-conform --base-path ./selected`
 - **THEN** the selected root is `./selected` relative to cwd
 - **AND** the manifest in cwd is left unassessed
+
+#### Scenario: Selected directory alias
+
+- **GIVEN** an operator-selected path resolves through a directory link or junction to a directory with an exact manifest
+- **WHEN** the operator supplies that path with `--base-path`
+- **THEN** the resolved directory supplies the manifest and limits the assessment scope
 
 #### Scenario: Missing root manifest
 
@@ -63,6 +69,12 @@ The executable SHALL validate by default. This slice SHALL support `--base-path`
 ### Requirement: Effective base configuration
 
 The slice SHALL evaluate applicable manifest-level configuration unless the operator selects strict or an explicit file. Strict SHALL ignore embedded policy and an explicit file SHALL replace it. Invalid effective configuration SHALL yield a nonsuppressible operational failure and exit 2, retaining reliable independent facts. A well-formed unknown suppression code SHALL produce the approved COMMON warning. Naming a known nonsuppressible code SHALL invalidate effective configuration.
+
+#### Scenario: Explicit operator configuration alias
+
+- **GIVEN** the operator-selected configuration path resolves to a readable regular file
+- **WHEN** the CLI evaluates that configuration
+- **THEN** it applies the explicit policy while retaining the separately selected assessment root
 
 #### Scenario: Invalid explicit file
 

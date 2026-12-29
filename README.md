@@ -14,7 +14,7 @@ npm run build
 node dist/cli.js --base-path ./knowledge-base --json
 ```
 
-The foundation inspects the exact `knowledge.md` at the selected root and checks its manifest structure with the locally packaged, pinned FAK draft. Use `--help` for the supported options. The first slice requires Linux with a usable procfs handle boundary to assess target files. On other hosts the executable reports the required assessment as unconfirmed.
+The foundation inspects the exact `knowledge.md` at the selected root and checks its manifest structure with the locally packaged, pinned FAK draft. Use `--help` for the supported options. The first slice assesses manifests on Linux, Windows and macOS. Directory aliases can select a root, and a manifest file alias can resolve to a regular file directly in that root. Unavailable or out-of-scope inputs are reported as unconfirmed.
 
 Whole-base FAK and applicable OKF checks remain incomplete, so every assessment exits 2. The report distinguishes established violations from work that could not be confirmed and records effective local policy when available. Catalog traversal, membership and source reconciliation, broader OKF checks, and advisory lint are planned. The package is private and intended for development and review.
 

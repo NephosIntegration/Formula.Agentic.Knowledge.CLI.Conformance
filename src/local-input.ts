@@ -1,39 +1,33 @@
 /**
- * Read-only boundary for the selected directory, exact manifest and explicit
- * operator file. Linux procfs exposes a directory handle as a trusted anchor
- * for individual child opens. No-follow applies to the child on every open,
- * including each ancestor. Windows and macOS currently decline assessment
- * reads until an equivalent reviewed and verified route is available.
+ * Read-only filesystem access for the foundation slice. Resolve the
+ * operator's selected root once, enumerate its exact manifest spelling, and
+ * read only a regular file in that directory. Explicit operator config is
+ * a separate single-file input. Filesystem permissions remain with the host.
  */
 import {
-  closeSync, constants, fstatSync, lstatSync, openSync, opendirSync,
-  readlinkSync, readSync, statfsSync, type BigIntStats,
+  closeSync, fstatSync, openSync, opendirSync, readSync, realpathSync, statSync, type BigIntStats,
 } from "node:fs";
-import { basename, dirname, join, sep } from "node:path";
+import { dirname, join } from "node:path";
 import { limits } from "./limits.js";
 
-export type InputFailure = "absent" | "unsafe" | "changed" | "unavailable" | "platform" | "limit";
+type InputFailure = "absent" | "outside" | "type" | "changed" | "unavailable" | "limit";
 
-const failureMessages: Record<InputFailure, string> = {
-  absent: "The required local entry is absent.",
-  unsafe: "The route contains a link or an unexpected entry type.",
-  changed: "The local route or file changed while it was being inspected.",
-  unavailable: "The required local evidence could not be accessed.",
-  platform: "This host cannot establish the required no-follow local read boundary.",
+const messages: Record<InputFailure, string> = {
+  absent: "The required entry or its destination could not be found.",
+  outside: "The manifest destination is outside the selected directory’s root-level manifest scope.",
+  type: "The required input has an unexpected filesystem type.",
+  changed: "The local input changed while it was being inspected.",
+  unavailable: "The required local evidence could not be accessed or resolved.",
   limit: "Inspection reached a local resource limit.",
 };
 
 export class InputError extends Error {
   constructor(readonly kind: InputFailure) {
-    super(failureMessages[kind]);
+    super(messages[kind]);
   }
 }
 
-const directoryFlags = constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_DIRECTORY;
-const fileFlags = constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK;
-const procPath = (fd: number) => `/proc/self/fd/${fd}`;
-
-/** Translate expected OS failures without returning paths or libuv messages. */
+/** Translate expected input failures without including private OS paths. */
 function access<T>(operation: () => T): T {
   try {
     return operation();
@@ -41,121 +35,101 @@ function access<T>(operation: () => T): T {
     if (error instanceof InputError) throw error;
     const code = (error as NodeJS.ErrnoException)?.code;
     if (code === "ENOENT") throw new InputError("absent");
-    if (code === "ENOTDIR" || code === "ELOOP" || code === "EISDIR") throw new InputError("unsafe");
+    if (code === "ENOTDIR" || code === "EISDIR") throw new InputError("type");
     if (code) throw new InputError("unavailable");
     throw error;
   }
 }
 
-/** Device and inode identify the object independently of its path spelling. */
-function sameObject(a: BigIntStats, b: BigIntStats): boolean {
-  return a.ino !== 0n && a.dev === b.dev && a.ino === b.ino;
-}
-
+/** Compare inexpensive metadata to detect ordinary replacement or edits. */
 function sameSnapshot(a: BigIntStats, b: BigIntStats): boolean {
-  return sameObject(a, b) && a.size === b.size && a.mtimeNs === b.mtimeNs && a.ctimeNs === b.ctimeNs;
+  return a.dev === b.dev && a.ino === b.ino && a.size === b.size &&
+    a.mtimeNs === b.mtimeNs && a.ctimeNs === b.ctimeNs;
 }
 
 /**
- * Open an absolute normalized route a component at a time. Each child is
- * looked up through its open parent rather than through the mutable user
- * route. Release old handles while descending to keep descriptor use bounded.
+ * Select the directory named by the operator. Its resolved location is
+ * the boundary, including when the operator selects a symlink or junction.
  */
-export function inDirectory<T>(absolute: string, inspect: (fd: number) => T): T {
-  if (process.platform !== "linux" || !constants.O_NOFOLLOW || !constants.O_DIRECTORY) {
-    throw new InputError("platform");
-  }
+export function selectDirectory(absolute: string): string {
+  return access(() => {
+    const root = realpathSync.native(absolute);
+    if (!statSync(root).isDirectory()) throw new InputError("type");
+    return root;
+  });
+}
+
+/**
+ * Enumerate only the root's entries. A direct path lookup could silently
+ * match different casing on some volumes. Withhold an absence claim if the
+ * enumeration hits its limit or a change is observed during the search.
+ */
+function hasExactManifest(root: string): boolean {
+  const before = statSync(root, { bigint: true });
+  const directory = opendirSync(root);
   try {
-    // Linux PROC_SUPER_MAGIC. Require actual procfs before using its magic links.
-    if (statfsSync("/proc/self/fd").type !== 0x9fa0) throw new InputError("platform");
-  } catch {
-    throw new InputError("platform");
+    let count = 0;
+    for (let entry = directory.readSync(); entry; entry = directory.readSync()) {
+      if (++count > limits.directoryEntries) throw new InputError("limit");
+      if (entry.name === "knowledge.md") return true;
+    }
+    if (!sameSnapshot(before, statSync(root, { bigint: true }))) throw new InputError("changed");
+    return false;
+  } finally {
+    directory.closeSync();
   }
-  return access(() => {
-    let fd = openSync(sep, directoryFlags);
-    try {
-      for (const component of absolute.split(sep).filter(Boolean)) {
-        const next = openSync(join(procPath(fd), component), directoryFlags);
-        closeSync(fd);
-        fd = next;
-      }
-      if (!fstatSync(fd, { bigint: true }).isDirectory()) throw new InputError("unsafe");
-      if (readlinkSync(procPath(fd)) !== absolute) throw new InputError("changed");
-      return inspect(fd);
-    } finally {
-      closeSync(fd);
-    }
-  });
 }
 
 /**
- * Establish exact presence by directory enumeration. On an incomplete or
- * changing enumeration, withholding a conclusion is safer than inferring
- * absence. The handle anchors enumeration to the directory already opened.
+ * Read an already resolved regular file. The two metadata comparisons
+ * detect straightforward changes before or during the read. The operator
+ * and execution environment own isolation and consistency requirements.
  */
-export function hasExactManifest(fd: number, parentPath: string): boolean {
-  return access(() => {
+function inRegularFile<T>(destination: string, read: (fd: number) => T): T {
+  const expected = statSync(destination, { bigint: true });
+  if (!expected.isFile()) throw new InputError("type");
+  const fd = openSync(destination, "r");
+  try {
     const before = fstatSync(fd, { bigint: true });
-    const directory = opendirSync(procPath(fd));
-    try {
-      let count = 0;
-      let entry = directory.readSync();
-      while (entry !== null) {
-        if (++count > limits.directoryEntries) throw new InputError("limit");
-        if (entry.name === "knowledge.md") return true;
-        entry = directory.readSync();
-      }
-      if (!sameSnapshot(before, fstatSync(fd, { bigint: true })) || readlinkSync(procPath(fd)) !== parentPath) {
-        throw new InputError("changed");
-      }
-      return false;
-    } finally {
-      directory.closeSync();
+    if (!before.isFile()) throw new InputError("type");
+    if (!sameSnapshot(expected, before)) throw new InputError("changed");
+    const result = read(fd);
+    if (!sameSnapshot(before, fstatSync(fd, { bigint: true })) ||
+        !sameSnapshot(before, statSync(destination, { bigint: true }))) {
+      throw new InputError("changed");
     }
-  });
+    return result;
+  } finally {
+    closeSync(fd);
+  }
 }
 
 /**
- * Read through the anchored regular-file handle. Recheck route, object and
- * file metadata after reading, discarding the result on an observed change.
- * O_NONBLOCK prevents a replaced FIFO from hanging the process before fstat.
- * This detects changes; it does not lock files or promise an atomic snapshot.
+ * Resolve the exact-name manifest before opening it. A same-directory alias
+ * still supplies the selected root's manifest. Descendant or external
+ * destinations do not establish a root manifest in this slice. That keeps
+ * the manifest directory and locator anchor together without probing for
+ * nested bases. An existing but unresolved entry raises an input error.
  */
-export function inRegularFile<T>(
-  parent: number, parentPath: string, name: string, read: (fd: number) => T,
-): T {
+export function readManifest<T>(root: string, read: (fd: number) => T): T | undefined {
   return access(() => {
-    const route = join(procPath(parent), name);
-    const entry = lstatSync(route, { bigint: true });
-    if (!entry.isFile()) throw new InputError("unsafe");
-    const fd = openSync(route, fileFlags);
-    try {
-      const before = fstatSync(fd, { bigint: true });
-      if (!before.isFile()) throw new InputError("unsafe");
-      if (!sameSnapshot(entry, before) || readlinkSync(procPath(parent)) !== parentPath) {
-        throw new InputError("changed");
-      }
-      const result = read(fd);
-      if (readlinkSync(procPath(parent)) !== parentPath ||
-          !sameSnapshot(before, fstatSync(fd, { bigint: true })) ||
-          !sameSnapshot(before, lstatSync(route, { bigint: true }))) {
-        throw new InputError("changed");
-      }
-      return result;
-    } finally {
-      closeSync(fd);
-    }
+    if (!hasExactManifest(root)) return undefined;
+    const candidate = join(root, "knowledge.md");
+    const destination = realpathSync.native(candidate);
+    if (dirname(destination) !== root) throw new InputError("outside");
+    const result = inRegularFile(destination, read);
+    if (realpathSync.native(candidate) !== destination) throw new InputError("changed");
+    return result;
   });
 }
 
-/** An explicitly authorized operator file has its own anchored parent. */
+/** Read only the bounded file named by the operator, independently of the base. */
 export function readConfigBytes(absolute: string): Buffer {
-  const parent = dirname(absolute);
-  return inDirectory(parent, (fd) => inRegularFile(fd, parent, basename(absolute), (file) => {
+  return access(() => inRegularFile(realpathSync.native(absolute), (fd) => {
     const bytes = Buffer.alloc(limits.configBytes + 1);
     let offset = 0;
     while (offset < bytes.length) {
-      const count = readSync(file, bytes, offset, bytes.length - offset, null);
+      const count = readSync(fd, bytes, offset, bytes.length - offset, null);
       if (!count) return bytes.subarray(0, offset);
       offset += count;
     }

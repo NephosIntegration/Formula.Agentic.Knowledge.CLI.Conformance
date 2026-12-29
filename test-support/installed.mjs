@@ -17,7 +17,6 @@ import { manifest } from "./fixture.mjs";
 const npm = process.env.npm_execpath;
 assert.ok(npm, "launch this check through npm run test:package");
 const windows = process.platform === "win32";
-const linux = process.platform === "linux";
 const scratch = realpathSync(mkdtempSync(join(tmpdir(), "fak-pack-")));
 const checkout = fileURLToPath(new URL("../", import.meta.url));
 const schema = JSON.parse(readFileSync(join(checkout, "docs/requirements/report/report.schema.json"), "utf8"));
@@ -82,29 +81,32 @@ try {
   const original = manifest();
   writeFileSync(file, original);
   const initial = installedReport(shim, base);
-  if (linux) {
-    assert.equal(initial.occurrences.length, 0);
-    assert.equal(initial.specification.contractVersion, "0.1.0-draft.1");
-    assert.equal(initial.summary.conformance, "UNDETERMINED");
+  assert.equal(initial.occurrences.length, 0);
+  assert.equal(initial.specification.contractVersion, "0.1.0-draft.1");
+  assert.match(initial.specification.sourceRevision, /^[0-9a-f]{40}$/u);
+  assert.equal(initial.summary.conformance, "UNDETERMINED");
 
-    // A corrupted install must fail locally even when the manifest is valid
-    // enough to select the pinned contract. Preserve an independent violation.
-    writeFileSync(file, original.replace("type: Knowledge Base", "type: Other"));
-    const asset = join(modules, "fak-conform", "assets", "fak", "common.schema.json");
-    writeFileSync(asset, "{}");
-    for (const damaged of ["altered", "missing"]) {
-      if (damaged === "missing") rmSync(asset);
-      const report = installedReport(shim, base);
-      assert.ok(report.occurrences.some(({ code }) => code === diagnostics.assets.code), damaged);
-      assert.ok(report.occurrences.some(({ code }) => code === diagnostics.envelope.code), damaged);
-      assert.equal(report.summary.conformance, "NONCONFORMANT");
-      assert.equal(report.specification.sourceRevision, undefined);
-    }
-  } else {
-    assert.match(initial.occurrences[0].message, /no-follow/u);
-    assert.equal(initial.specification, undefined);
+  // A malformed manifest proves actual schema assessment on every platform.
+  const invalid = manifest({ id: "invalid id" });
+  writeFileSync(file, invalid);
+  const assessed = installedReport(shim, base);
+  assert.ok(assessed.occurrences.some(({ code }) => code === diagnostics.structure.code));
+  assert.equal(assessed.summary.conformance, "NONCONFORMANT");
+
+  // Missing or corrupt installed assets affect only dependent checks.
+  const wrongEnvelope = original.replace("type: Knowledge Base", "type: Other");
+  writeFileSync(file, wrongEnvelope);
+  const asset = join(modules, "fak-conform", "assets", "fak", "common.schema.json");
+  writeFileSync(asset, "{}");
+  for (const damaged of ["altered", "missing"]) {
+    if (damaged === "missing") rmSync(asset);
+    const report = installedReport(shim, base);
+    assert.ok(report.occurrences.some(({ code }) => code === diagnostics.assets.code), damaged);
+    assert.ok(report.occurrences.some(({ code }) => code === diagnostics.envelope.code), damaged);
+    assert.equal(report.summary.conformance, "NONCONFORMANT");
+    assert.equal(report.specification.sourceRevision, undefined);
   }
-  assert.equal(readFileSync(file, "utf8"), linux ? original.replace("type: Knowledge Base", "type: Other") : original);
+  assert.equal(readFileSync(file, "utf8"), wrongEnvelope);
   console.log(`Installed-package checks passed on ${process.platform} ${process.arch} with Node ${process.version}.`);
 } finally {
   rmSync(scratch, { recursive: true, force: true });

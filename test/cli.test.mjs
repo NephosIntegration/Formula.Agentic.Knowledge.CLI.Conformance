@@ -6,8 +6,8 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
-  chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync,
-  realpathSync, renameSync, rmSync, symlinkSync, writeFileSync,
+  appendFileSync, chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync,
+  realpathSync, rmSync, symlinkSync, writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -16,10 +16,10 @@ import test from "node:test";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import { diagnostics } from "../dist/diagnostics.js";
 import { limits } from "../dist/limits.js";
-import { inDirectory, inRegularFile, InputError } from "../dist/local-input.js";
+import { readManifest, InputError } from "../dist/local-input.js";
 import { manifest } from "../test-support/fixture.mjs";
 
-const linux = process.platform === "linux";
+const windows = process.platform === "win32";
 const cli = fileURLToPath(new URL("../dist/cli.js", import.meta.url));
 const schema = JSON.parse(readFileSync(new URL("../docs/requirements/report/report.schema.json", import.meta.url), "utf8"));
 // The existing draft contains a conditional without local type annotations.
@@ -89,16 +89,7 @@ test("informational requests require no base and startup errors keep JSON stdout
   assert.doesNotMatch(invoke(cwd, "--bogus", "--base-path", "--json").stdout, /^\{/u);
 });
 
-test("platform safe-read boundary is explicit", { skip: linux }, (t) => {
-  const cwd = fixture(t);
-  writeFileSync(join(cwd, "knowledge.md"), manifest());
-  const report = json(cwd);
-  assert.ok(hasCode(report, "root"));
-  assert.equal(report.scope, undefined);
-  assert.match(report.occurrences[0].message, /no-follow/u);
-});
-
-test("root selection, exact spelling and candidate-only read", { skip: !linux }, (t) => {
+test("root selection, exact spelling and candidate-only read", (t) => {
   const cwd = fixture(t);
   const child = join(cwd, "child");
   const missing = join(cwd, "missing");
@@ -128,61 +119,132 @@ test("root selection, exact spelling and candidate-only read", { skip: !linux },
   assert.ok(hasCode(json(cwd, "--base-path", "unknown"), "root"));
 });
 
-test("read boundary declines file/directory links, dangling links and observed changes", { skip: !linux }, (t) => {
+test("an operator-selected directory alias scopes assessment to its resolved directory", (t) => {
+  const cwd = fixture(t);
+  const target = fixture(t);
+  writeFileSync(join(target, "knowledge.md"), manifest());
+  writeFileSync(join(cwd, "knowledge.md"), manifest({ id: "wrong root" }));
+  // Windows supports directory junctions independently of file symlinks.
+  symlinkSync(target, join(cwd, "selected"), windows ? "junction" : "dir");
+  const result = json(cwd, "--base-path", "selected");
+  assert.equal(result.scope.basePath, "selected");
+  assert.equal(result.specification.contractVersion, "0.1.0-draft.1");
+  assert.equal(result.occurrences.length, 0);
+});
+
+/** Detect fixture privilege separately from assessment. Surface skips in CI. */
+function fixtureUnavailable(context, reason) {
+  if (process.env.GITHUB_ACTIONS === "true") console.log(`::warning::${reason}`);
+  context.skip(reason);
+}
+
+test("file aliases preserve root scope and unresolved routes stay unconfirmed", (t) => {
   const cwd = fixture(t);
   const outside = fixture(t);
-  const source = join(outside, "file.md");
+  const nested = join(cwd, "child");
+  mkdirSync(nested);
   const candidate = join(cwd, "knowledge.md");
-  writeFileSync(source, manifest());
-  for (const target of [source, join(outside, "absent"), join(cwd, "internal.md")]) {
-    if (target.endsWith("internal.md")) writeFileSync(target, manifest());
-    symlinkSync(target, candidate);
+  const internal = join(cwd, "manifest.md");
+  const external = join(outside, "manifest.md");
+  const child = join(nested, "knowledge.md");
+  writeFileSync(internal, manifest());
+  // Use known schema errors as evidence that an unrelated file was not assessed.
+  for (const target of [external, child]) writeFileSync(target, manifest({ id: "outside root" }));
+  try {
+    symlinkSync(internal, candidate, "file");
+  } catch (error) {
+    if (windows && ["EPERM", "EACCES", "ENOSYS"].includes(error.code)) {
+      fixtureUnavailable(t, "Windows runner could not create a file symlink.");
+      return;
+    }
+    throw error;
+  }
+
+  const allowed = json(cwd);
+  assert.equal(allowed.specification.contractVersion, "0.1.0-draft.1");
+  assert.equal(allowed.occurrences.length, 0);
+  rmSync(candidate);
+  for (const target of [external, child, join(cwd, "absent.md")]) {
+    symlinkSync(target, candidate, "file");
     const report = json(cwd);
     assert.ok(hasCode(report, "read"));
     assert.ok(!hasCode(report, "missing"));
+    assert.ok(!hasCode(report, "structure"));
     assert.equal(report.specification, undefined);
     rmSync(candidate);
   }
-  symlinkSync(outside, join(cwd, "directory"));
-  assert.ok(hasCode(json(cwd, "--base-path", "directory"), "root"));
-  mkdirSync(join(outside, "inside"));
-  assert.ok(hasCode(json(cwd, "--base-path", "directory/inside"), "root"));
 
-  // Mutate a synthetic entry inside a controlled callback to exercise the
-  // deterministic post-read check without racing against wall-clock timing.
+  const cycle = join(cwd, "cycle.md");
+  symlinkSync(candidate, cycle, "file");
+  symlinkSync(cycle, candidate, "file");
+  assert.ok(hasCode(json(cwd), "read"));
+  rmSync(candidate);
+
+  const config = join(outside, "operator.yml");
   writeFileSync(candidate, manifest());
-  assert.throws(() => inDirectory(cwd, (parent) => inRegularFile(parent, cwd, "knowledge.md", () => {
-    renameSync(candidate, join(cwd, "previous.md"));
-    writeFileSync(candidate, manifest({ id: "base.changed" }));
-    return "stale evidence";
-  })), (error) => error instanceof InputError && error.kind === "changed");
+  writeFileSync(config, "{}");
+  // Unlike an artifact locator, this path is explicitly selected by the operator.
+  symlinkSync(config, join(cwd, "policy.yml"), "file");
+  assert.equal(json(cwd, "--config", "policy.yml").policy.mode, "EXPLICIT");
 });
 
-test("denied input stays unconfirmed and a linked config is refused", { skip: !linux }, (t) => {
+test("unexpected file type and observed file changes leave evidence unconfirmed", (t) => {
+  const cwd = fixture(t);
+  const candidate = join(cwd, "knowledge.md");
+  mkdirSync(candidate);
+  assert.ok(hasCode(json(cwd), "read"));
+  rmSync(candidate, { recursive: true });
+  writeFileSync(candidate, manifest());
+
+  // Append inside the callback to exercise a deterministic metadata change.
+  assert.throws(() => readManifest(cwd, () => {
+    appendFileSync(candidate, "\nchanged content");
+    return "stale evidence";
+  }), (error) => error instanceof InputError && error.kind === "changed");
+});
+
+test("OS-denied manifest reads stay unconfirmed", (t) => {
   const cwd = fixture(t);
   const candidate = join(cwd, "knowledge.md");
   writeFileSync(candidate, manifest());
-  const config = join(cwd, "policy.yml");
-  writeFileSync(config, "{}");
-  symlinkSync(config, join(cwd, "link.yml"));
-  const refused = json(cwd, "--config", "link.yml");
-  assert.ok(hasCode(refused, "config"));
-  assert.equal(refused.policy, undefined);
-  assert.equal(refused.specification.contractVersion, "0.1.0-draft.1");
-
-  chmodSync(candidate, 0o000);
-  t.after(() => { if (existsSync(candidate)) chmodSync(candidate, 0o600); });
+  if (windows) {
+    // Restrict only the synthetic file for the current account. The containing
+    // directory remains enumerable so the exact entry is still visible.
+    const owner = spawnSync("whoami.exe", ["/user", "/fo", "csv", "/nh"], { encoding: "utf8" });
+    const sid = owner.stdout?.match(/S-1-(?:[0-9]+-)*[0-9]+/u)?.[0];
+    const acl = sid && spawnSync("icacls.exe", [candidate, "/deny", `*${sid}:(R)`], { encoding: "utf8" });
+    if (!acl || acl.status !== 0) {
+      fixtureUnavailable(t, "Windows runner could not provision a denied-read ACL.");
+      return;
+    }
+    try {
+      assert.throws(() => readFileSync(candidate), { code: /^(?:EACCES|EPERM)$/u });
+      const denied = json(cwd);
+      assert.ok(hasCode(denied, "read"));
+      assert.ok(!hasCode(denied, "missing"));
+      assert.equal(denied.specification, undefined);
+    } finally {
+      assert.equal(spawnSync("icacls.exe", [candidate, "/remove:d", `*${sid}`]).status, 0);
+    }
+    return;
+  }
   if (process.getuid() === 0) {
-    t.diagnostic("Permission-denied fixture unavailable under a privileged user.");
-  } else {
+    fixtureUnavailable(t, "Privileged runner cannot verify mode-bit read denial.");
+    return;
+  }
+  chmodSync(candidate, 0o000);
+  try {
+    assert.throws(() => readFileSync(candidate), { code: "EACCES" });
     const denied = json(cwd);
     assert.ok(hasCode(denied, "read"));
     assert.ok(!hasCode(denied, "missing"));
     assert.equal(denied.specification, undefined);
+  } finally {
+    chmodSync(candidate, 0o600);
   }
 });
 
-test("manifest version, malformed YAML and bounded inputs have distinct outcomes", { skip: !linux }, (t) => {
+test("manifest version, malformed YAML and bounded inputs have distinct outcomes", (t) => {
   const cwd = fixture(t);
   const candidate = join(cwd, "knowledge.md");
   const check = (text) => { writeFileSync(candidate, text); return json(cwd, "--strict"); };
@@ -210,7 +272,7 @@ test("manifest version, malformed YAML and bounded inputs have distinct outcomes
   assert.ok(hasCode(json(cwd, "--strict"), "read"));
 });
 
-test("numeric limitations preserve independent violations and reliable policy", { skip: !linux }, (t) => {
+test("numeric limitations preserve independent violations and reliable policy", (t) => {
   const cwd = fixture(t);
   writeFileSync(join(cwd, "knowledge.md"), manifest({
     id: "invalid-id",
@@ -227,7 +289,7 @@ test("numeric limitations preserve independent violations and reliable policy", 
   assert.equal(json(cwd).occurrences.length, 0);
 });
 
-test("policy modes replace or bypass embedded suppression without deleting a violation", { skip: !linux }, (t) => {
+test("policy modes replace or bypass embedded suppression without deleting a violation", (t) => {
   const cwd = fixture(t);
   const candidate = join(cwd, "knowledge.md");
   const cfg = join(cwd, "policy.yml");

@@ -2,7 +2,7 @@
 
 ### Requirement: Bounded manifest evidence
 
-The CLI SHALL inspect only the authorized exact-name root candidate for this assessment. It SHALL decline a read through known or unresolved symlink, junction, unsafe or otherwise unconfirmed routes. It SHALL keep confirmed absence distinct from denied, changed, oversized or inconclusive evidence. It SHALL limit input to the required metadata and perform no target writes or external retrieval.
+The CLI SHALL find the exact root entry by enumeration and read only an eligible regular file directly in the resolved root directory. It SHALL disclose unresolved or out-of-scope destinations and distinguish confirmed absence from denied, changed, oversized or inconclusive evidence. It SHALL limit input to required metadata and perform assessment read-only without external retrieval.
 
 #### Scenario: Exact spelling on a case-insensitive volume
 
@@ -10,12 +10,18 @@ The CLI SHALL inspect only the authorized exact-name root candidate for this ass
 - **WHEN** the operator selects that root
 - **THEN** the CLI does not treat the differently spelled file as `knowledge.md`
 
-#### Scenario: Link or junction at the root route or candidate
+#### Scenario: Same-directory manifest alias
 
-- **GIVEN** the selected route or final candidate uses an internal, external or dangling link, or a directory junction
-- **WHEN** the CLI tries to establish reliable input
-- **THEN** it declines the read without following the indirection
-- **AND** it reports the dependent work as unconfirmed
+- **GIVEN** the exact manifest entry resolves to a regular file directly in the selected root
+- **WHEN** the CLI assesses the manifest
+- **THEN** it reads the destination and evaluates the manifest evidence
+
+#### Scenario: Out-of-scope or unresolved manifest destination
+
+- **GIVEN** the exact manifest entry resolves outside the root directory, into a descendant directory, or cannot resolve
+- **WHEN** the CLI attempts manifest assessment
+- **THEN** it reports the dependent work as unconfirmed
+- **AND** it leaves out-of-scope content unread
 
 #### Scenario: Denied read or inconclusive route
 
@@ -23,6 +29,12 @@ The CLI SHALL inspect only the authorized exact-name root candidate for this ass
 - **WHEN** assessment attempts to establish evidence
 - **THEN** it leaves the dependent work unconfirmed and exits 2
 - **AND** it does not infer absence
+
+#### Scenario: Observed change during read
+
+- **GIVEN** file evidence changes during bounded inspection and the CLI detects the change
+- **WHEN** it produces the assessment report
+- **THEN** the dependent manifest assessment remains unconfirmed
 
 #### Scenario: Metadata limit reached
 

@@ -1,8 +1,7 @@
 ---
 type: Catalog Entry
 title: CLI-D036 — Bounded read-only filesystem assessment
-description: Founder-approved. Only artifacts/content within applicable FAK/OKF scope; no binary or arbitrary
-  attachment evaluation.
+description: Founder-approved. Use portable read-only filesystem access and assess eligible resolved destinations within the selected base.
 tags:
 - architecture
 - decisions
