@@ -16,7 +16,7 @@ node dist/cli.js --base-path ./knowledge-base --json
 
 The CLI inspects the exact `knowledge.md` in the selected root, the eligible entries in its declared catalog, and supported local managed-source designations. Checks use the pinned FAK draft and locally packaged schemas. An independently identified nested base is outside the selected assessment. Use `--help` for the supported options.
 
-This build reports partial results and exits 2. Reverse managed-source reconciliation and broader applicable OKF checks remain outstanding. The report distinguishes established violations from unavailable evidence and records effective local policy when available. The package is private and intended for development and review.
+Assessment runs report partial results and exit 2. Reverse managed-source reconciliation and broader applicable OKF checks remain outstanding. The report distinguishes established violations from unavailable evidence and records effective local policy when available. The package is private and intended for development and review.
 
 ## Project knowledge
 

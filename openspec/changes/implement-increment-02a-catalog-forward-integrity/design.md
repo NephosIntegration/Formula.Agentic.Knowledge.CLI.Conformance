@@ -32,3 +32,14 @@ Slice B retains its founder approval gate in the planning baseline. This impleme
 | CAT-011, MSI-001–003 and RPT-001–002 | `src/catalog-assessment.ts` checks actual destinations and the source marker. `test/cli.test.mjs` checks forward identities and partial outcomes. `test-support/installed.mjs` verifies from a clean installation, including a destination-specific mismatch, asset damage, read-only tree and offline runtime. |
 
 The implemented OKF evidence covers UTF-8, exact frontmatter delimiters, safe YAML and applicable artifact type and concept filename rules from the pinned OKF §§3–4, as imposed by FAK §§2–3. Additional OKF field families and bundle-level assessment remain outside the implemented checks. Provider-specific locator interpretation and selectors remain unconfirmed. Nested manifests discovered by the exact conventional route are used only for boundary evidence.
+
+## Verification evidence
+
+Hosted verification on implementation commit `6618c5c` exercised the executable and a clean tarball install on Linux and Windows. Both used npm 11.12.1. [Workflow run](https://github.com/NephosIntegration/Formula.Agentic.Knowledge.CLI.Conformance/actions/runs/52636660587)
+
+| Platform | Result |
+|---|---|
+| Linux x64, Node 24.15.0 and 24.22.3 | 25 passed, no skips. Real mode-bit denial verified for the root manifest, an eligible catalog entry and a nested boundary marker. Installed package passed at both versions. |
+| Windows x64, Node 24.15.0 | 22 passed, three permission fixture skips, installed package passed. The runner retained read access after the ACL changes, leaving real Windows denial unverified. Case, file alias and directory junction fixtures ran. |
+
+The concurrent-edit tests make a deterministic edit inside a real read callback. They demonstrate rejection of observed changes. Strict OpenSpec 2.4.2 validation, schema-byte comparison to the approved pin, scenario ID checks and Git whitespace checks passed. Reverse integrity, provider-native and cross-base resolution, selector interpretation and remaining OKF coverage stay outside the verified behavior.

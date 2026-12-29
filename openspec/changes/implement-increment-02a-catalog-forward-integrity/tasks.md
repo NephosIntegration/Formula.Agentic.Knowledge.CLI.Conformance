@@ -12,7 +12,7 @@
 
 ## 3. Verification
 
-- [ ] 3.1 Exercise unit, integration and clean installed-package fixtures on Linux and Windows, recording setup skips and simulated checks separately.
-- [ ] 3.2 Validate OpenSpec strictly, record evidence and limitations, and open a draft implementation PR.
+- [x] 3.1 Exercise unit, integration and clean installed-package fixtures on Linux and Windows, recording setup skips and simulated checks separately.
+- [x] 3.2 Validate OpenSpec strictly, record evidence and limitations, and open a draft implementation PR.
 
 Slice B remains separately gated and is outside these tasks.
