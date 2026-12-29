@@ -224,14 +224,25 @@ test("OS-denied manifest reads stay unconfirmed", (t) => {
       fixtureUnavailable(t, "Windows runner could not identify its account SID for the denied-read fixture.");
       return;
     }
-    // RD denies file data reads without denying access to the ACL itself.
-    const acl = spawnSync(aclTool, [candidate, "/deny", `*${sid}:(RD)`], { encoding: "utf8" });
+    const acl = spawnSync(aclTool, [candidate, "/deny", `*${sid}:R`], { encoding: "utf8" });
     if (acl.status !== 0) {
       fixtureUnavailable(t, `Windows runner could not provision a denied-read ACL (icacls status ${acl.status}).`);
       return;
     }
     try {
-      assert.throws(() => readFileSync(candidate), { code: /^(?:EACCES|EPERM)$/u });
+      // An ACL command can report success even when effective access is
+      // still available to the runner. Verify the fixture before invoking.
+      let deniedByHost = false;
+      try {
+        readFileSync(candidate);
+      } catch (error) {
+        if (!["EACCES", "EPERM"].includes(error.code)) throw error;
+        deniedByHost = true;
+      }
+      if (!deniedByHost) {
+        fixtureUnavailable(t, "Windows runner retained read access after the fixture ACL change.");
+        return;
+      }
       const denied = json(cwd);
       assert.ok(hasCode(denied, "read"));
       assert.ok(!hasCode(denied, "missing"));
