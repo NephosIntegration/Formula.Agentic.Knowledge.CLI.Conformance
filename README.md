@@ -4,7 +4,7 @@
 
 `fak-conform` is optional, read-only tooling for maintainers, CI and independent consumers. The [FAK specification](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/blob/main/specification/README.md) defines the knowledge-base contract.
 
-## Try the foundation build
+## Try a local assessment
 
 Use Node.js **24.15.0 or later in major 24** and npm **11.12.1**. From the CLI checkout:
 
@@ -14,9 +14,9 @@ npm run build
 node dist/cli.js --base-path ./knowledge-base --json
 ```
 
-The foundation inspects the exact `knowledge.md` at the selected root and checks its manifest structure with the locally packaged, pinned FAK draft. Use `--help` for the supported options. The first slice assesses manifests on Linux, Windows and macOS. Directory aliases can select a root, and a manifest file alias can resolve to a regular file directly in that root. Unavailable or out-of-scope inputs are reported as unconfirmed.
+The CLI inspects the exact `knowledge.md` in the selected root, the eligible entries in its declared catalog, and supported local managed-source designations. Checks use the pinned FAK draft and locally packaged schemas. An independently identified nested base is outside the selected assessment. Use `--help` for the supported options.
 
-Whole-base FAK and applicable OKF checks remain incomplete, so every assessment exits 2. The report distinguishes established violations from work that could not be confirmed and records effective local policy when available. Catalog traversal, membership and source reconciliation, broader OKF checks, and advisory lint are planned. The package is private and intended for development and review.
+This build reports partial results and exits 2. Reverse managed-source reconciliation and broader applicable OKF checks remain outstanding. The report distinguishes established violations from unavailable evidence and records effective local policy when available. The package is private and intended for development and review.
 
 ## Project knowledge
 

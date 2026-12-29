@@ -2,7 +2,7 @@
   "name": "fak-conform",
   "version": "0.0.0-foundation",
   "private": true,
-  "description": "Read-only first manifest assessment for Formula Agentic Knowledge.",
+  "description": "Read-only local base assessment for Formula Agentic Knowledge.",
   "license": "Apache-2.0",
   "type": "module",
   "engines": { "node": ">=24.15.0 <25" },

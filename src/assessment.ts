@@ -1,10 +1,11 @@
 /**
- * Orchestrate the approved invocation-to-manifest slice. Selection and
- * bounded loading establish facts. Manifest checks consume those facts,
+ * Orchestrate manifest and selected-catalog assessment. Selection and
+ * bounded loading establish facts. Normative checks consume those facts,
  * then local policy is evaluated independently. Only this module declares
  * the outstanding FAK and OKF scope for this increment.
  */
 import { isAbsolute, resolve } from "node:path";
+import { assessCatalog } from "./catalog-assessment.js";
 import type { ErrorObject } from "ajv";
 import { contract, loadManifestValidator } from "./contract.js";
 import { type DiagnosticKey } from "./diagnostics.js";
@@ -206,7 +207,15 @@ function inspectManifest(root: string, evidence: Evidence): Mapping | undefined 
   if (parsed.precisionUnconfirmed) {
     add(evidence, "precision", "A YAML number exceeds the available range or precision. Checks that need its exact value remain unconfirmed.");
   }
-  if (parsed.mapping) assessManifest(parsed.mapping, evidence);
+  if (parsed.mapping) {
+    assessManifest(parsed.mapping, evidence);
+    const declaration = parsed.mapping[marker];
+    if (isMapping(declaration) && evidence.specification?.sourceRevision === contract.sourceRevision) {
+      assessCatalog(root, declaration, evidence);
+    } else {
+      evidence.limitations.push({ capability: "FAK", reason: "Catalog assessment requires a supported manifest declaration." });
+    }
+  }
   return parsed.logicalInvalid ? undefined : parsed.mapping;
 }
 
@@ -265,7 +274,7 @@ function applyPolicy(invocation: Invocation, evidence: Evidence, metadata: Mappi
 /**
  * Assess exactly one operator selection. A failed manifest read does not
  * erase established root scope. Limitations disclose mandatory work that
- * remains beyond the first slice even on a successful manifest assessment.
+ * remains beyond Increment 02A even when forward assessment succeeds.
  */
 export function assess(invocation: Invocation, evidence: Evidence): void {
   const absolute = resolve(invocation.basePath ?? ".");
@@ -275,7 +284,7 @@ export function assess(invocation: Invocation, evidence: Evidence): void {
     const toDisplay = displayPath(invocation.basePath ?? ".");
     evidence.scope = {
       kind: "LOCAL_BASE",
-      description: "The selected local directory. Assessment is limited to manifest evidence.",
+      description: "The selected local base, its declared catalog and applicable local forward relationships.",
       ...(toDisplay && { basePath: toDisplay }),
     };
     metadata = inspectManifest(root, evidence);
@@ -290,9 +299,12 @@ export function assess(invocation: Invocation, evidence: Evidence): void {
     return;
   }
   evidence.limitations.push(
-    { capability: "FAK", reason: "Required catalog, membership and relationship assessment remains unconfirmed." },
+    { capability: "FAK", reason: "Reverse managed-source ownership and orphan reconciliation remain unconfirmed." },
     { capability: "OKF", reason: "Applicable OKF assessment beyond the inspected representation remains unconfirmed." },
   );
+  if (!evidence.specification?.sourceRevision) {
+    evidence.limitations.push({ capability: "FAK", reason: "Catalog and forward assessment need supported manifest evidence." });
+  }
   const blocking = evidence.findings.find(({ key }) => ["missing", "read", "precision", "assets", "unsupported"].includes(key));
   if (blocking) {
     evidence.limitations.unshift(

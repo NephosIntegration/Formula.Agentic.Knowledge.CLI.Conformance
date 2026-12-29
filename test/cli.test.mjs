@@ -1,5 +1,5 @@
 /**
- * Built-executable tests for the foundation OpenSpec scenarios. Use real
+ * Built-executable tests for the foundation and Increment 02A scenarios. Use real
  * local fixtures and validate every JSON report with the proposed contract.
  * Platform-specific tests distinguish unavailable setup from actual results.
  */
@@ -10,14 +10,14 @@ import {
   realpathSync, rmSync, symlinkSync, writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import { diagnostics } from "../dist/diagnostics.js";
 import { limits } from "../dist/limits.js";
-import { readManifest, selectDirectory, InputError } from "../dist/local-input.js";
-import { manifest } from "../test-support/fixture.mjs";
+import { readManifest, readResolvedFile, selectDirectory, InputError } from "../dist/local-input.js";
+import { managedEntry, managedSource, manifest, markdown } from "../test-support/fixture.mjs";
 
 const windows = process.platform === "win32";
 const cli = fileURLToPath(new URL("../dist/cli.js", import.meta.url));
@@ -29,6 +29,7 @@ const validate = new Ajv2020({ strict: false, allErrors: true }).compile(schema)
 function fixture(context) {
   const path = realpathSync(mkdtempSync(join(tmpdir(), "fak-test-")));
   context.after(() => rmSync(path, { recursive: true, force: true }));
+  mkdirSync(join(path, "catalog"));
   return path;
 }
 
@@ -108,7 +109,7 @@ test("root selection, exact spelling and candidate-only read", (t) => {
   assert.equal(result.specification.sourceRevision, "0962e6bb4262ec9ab33f74cfdd971e1fc821ec92");
   assert.equal(result.capabilities.fak.status, "UNCONFIRMED");
   assert.equal(result.capabilities.okf.status, "UNCONFIRMED");
-  assert.deepEqual(readdirSync(cwd).sort(), ["child", "ignored.bin", "knowledge.md", "missing"]);
+  assert.deepEqual(readdirSync(cwd).sort(), ["catalog", "child", "ignored.bin", "knowledge.md", "missing"]);
   assert.equal(readFileSync(join(cwd, "knowledge.md"), "utf8"), original);
 
   const override = json(cwd, "--base-path", "child");
@@ -203,10 +204,8 @@ test("unexpected file type and observed file changes leave evidence unconfirmed"
   }), (error) => error instanceof InputError && error.kind === "changed");
 });
 
-test("OS-denied manifest reads stay unconfirmed", (t) => {
-  const cwd = fixture(t);
-  const candidate = join(cwd, "knowledge.md");
-  writeFileSync(candidate, manifest());
+/** Exercise real OS denial or record why the fixture could not provision it. */
+function denyRead(t, candidate, verify) {
   if (windows) {
     // Restrict only the synthetic file for the current account. The containing
     // directory remains enumerable so the exact entry is still visible.
@@ -243,10 +242,7 @@ test("OS-denied manifest reads stay unconfirmed", (t) => {
         fixtureUnavailable(t, "Windows runner retained read access after the fixture ACL change.");
         return;
       }
-      const denied = json(cwd);
-      assert.ok(hasCode(denied, "read"));
-      assert.ok(!hasCode(denied, "missing"));
-      assert.equal(denied.specification, undefined);
+      verify();
     } finally {
       assert.equal(spawnSync(aclTool, [candidate, "/remove:d", `*${sid}`]).status, 0);
     }
@@ -259,13 +255,22 @@ test("OS-denied manifest reads stay unconfirmed", (t) => {
   chmodSync(candidate, 0o000);
   try {
     assert.throws(() => readFileSync(candidate), { code: "EACCES" });
-    const denied = json(cwd);
-    assert.ok(hasCode(denied, "read"));
-    assert.ok(!hasCode(denied, "missing"));
-    assert.equal(denied.specification, undefined);
+    verify();
   } finally {
     chmodSync(candidate, 0o600);
   }
+}
+
+test("OS-denied manifest reads stay unconfirmed", (t) => {
+  const cwd = fixture(t);
+  const candidate = join(cwd, "knowledge.md");
+  writeFileSync(candidate, manifest());
+  denyRead(t, candidate, () => {
+    const report = json(cwd);
+    assert.ok(hasCode(report, "read"));
+    assert.ok(!hasCode(report, "missing"));
+    assert.equal(report.specification, undefined);
+  });
 });
 
 test("manifest version, malformed YAML and bounded inputs have distinct outcomes", (t) => {
@@ -380,4 +385,223 @@ test("policy modes replace or bypass embedded suppression without deleting a vio
   assert.ok(hasCode(warning, "unknownSuppression"));
   assert.equal(warning.occurrences[0].severity, "WARNING");
   assert.equal(warning.policy.failOnWarnings, true);
+});
+
+/** Write a fixture under a synthetic base and return its host-native path. */
+function put(root, route, text) {
+  const path = join(root, route);
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, text);
+  return path;
+}
+
+/** Build a role-specific entry without touching the declared base target. */
+function targetEntry(id, address, role = "reference") {
+  return markdown(["type: Catalog Entry", "title: Fixture", "description: Route declaration",
+    "x-fak-catalog-entry:", `  id: ${JSON.stringify(id)}`, `  type: ${role}`,
+    "  target:", `    address: ${JSON.stringify(address)}`]);
+}
+
+/** Assert per-artifact evidence without making test order depend on traversal order. */
+function paths(report, key) {
+  return report.occurrences.filter(({ code }) => code === diagnostics[key].code)
+    .map(({ location }) => location?.path).sort();
+}
+
+test("CAT-001 and MSI-001: all layouts resolve literal manifest-relative sources and read only metadata", (t) => {
+  for (const catalog of [".", "catalog/", "metadata/deep/catalog"]) {
+    const cwd = fixture(t);
+    put(cwd, "knowledge.md", manifest({ catalog }));
+    const source = put(cwd, "docs/manual%20notes.md", managedSource("other.manual", "x".repeat(limits.frontmatterBytes + 4096)));
+    put(cwd, "docs/manual notes.md", managedSource("source.decoy"));
+    put(cwd, "docs/unmatched.md", managedSource("source.slice-b"));
+    const entry = managedEntry({ location: "docs/manual%20notes.md" });
+    const main = put(cwd, join(catalog, "entry.md"), entry);
+    put(cwd, join(catalog, "second.md"), managedEntry({ id: "unit.second", location: "docs/manual%20notes.md" }));
+    if (catalog !== ".") put(cwd, "unselected.md", managedEntry({ type: "Wrong" }));
+    assert.equal(json(cwd).occurrences.length, 0);
+    assert.equal(readFileSync(main, "utf8"), entry);
+    const changed = managedSource("source.changed");
+    writeFileSync(source, changed);
+    const mismatches = paths(json(cwd), "sourceMismatch");
+    assert.equal(mismatches.length, 2, catalog);
+    assert.equal(readFileSync(source, "utf8"), changed);
+  }
+});
+
+test("CAT-002: exact suffix and reserved names are portable", (t) => {
+  const cwd = fixture(t);
+  put(cwd, "knowledge.md", manifest());
+  const invalid = managedEntry({ type: "Wrong", location: "https://invalid.example/manual" });
+  // Separate directories allow both spellings on a case-insensitive volume.
+  for (const name of ["a/entry.md", "b/entry.MD", "b/index.md", "b/log.md",
+    "a/Index.md", "a/Log.md", "a/.hidden.md", ".hidden/entry.md"]) put(cwd, `catalog/${name}`, invalid);
+  put(cwd, "catalog/concept.md", markdown(["type: Ordinary"]));
+  put(cwd, "catalog/no-marker.md", "x-fak-catalog-entry: text in the body only");
+  assert.deepEqual(paths(json(cwd), "entryRecord"), ["catalog/a/Index.md", "catalog/a/Log.md", "catalog/a/entry.md"]);
+});
+
+test("CAT-003: proven absent or wrong-kind catalog never falls back", (t) => {
+  const cwd = fixture(t);
+  put(cwd, "catalog/ignored.md", managedEntry({ type: "Wrong" }));
+  put(cwd, "not-a-directory", "Not a catalog");
+  for (const catalog of ["missing", "not-a-directory", "Catalog"]) {
+    put(cwd, "knowledge.md", manifest({ catalog }));
+    const report = json(cwd);
+    assert.ok(hasCode(report, "catalogRoute"), catalog);
+    assert.ok(!hasCode(report, "entryRecord"), catalog);
+  }
+});
+
+test("CAT-004: link/junction alias, active cycle, outside scope and excluded actual paths", (t) => {
+  const cwd = fixture(t);
+  const outside = fixture(t);
+  put(cwd, "knowledge.md", manifest());
+  put(cwd, "catalog/live/item.md", targetEntry("unit.one", "base.label.example/unit.label.other"));
+  put(cwd, "catalog/.hidden/item.md", targetEntry("unit.hidden", "base.label.example/unit.label.other"));
+  put(outside, "item.md", targetEntry("unit.external", "base.label.example/unit.label.other"));
+  const linkType = windows ? "junction" : "dir";
+  symlinkSync(join(cwd, "catalog", "live"), join(cwd, "catalog", "alias"), linkType);
+  symlinkSync(join(cwd, "catalog"), join(cwd, "catalog", "live", "cycle"), linkType);
+  symlinkSync(join(cwd, "catalog", ".hidden"), join(cwd, "catalog", "hidden-alias"), linkType);
+  symlinkSync(outside, join(cwd, "catalog", "outside"), linkType);
+  const temporary = join(cwd, "catalog", "temporary");
+  mkdirSync(temporary);
+  symlinkSync(temporary, join(cwd, "catalog", "dangling"), linkType);
+  rmSync(temporary, { recursive: true });
+  const report = json(cwd);
+  assert.deepEqual(paths(report, "continuity"), ["catalog/live/item.md"]);
+  assert.deepEqual(paths(report, "catalogUnavailable"), ["catalog/dangling", "catalog/live/cycle", "catalog/outside"]);
+  assert.ok(!hasCode(report, "duplicateUnit"));
+});
+
+test("CAT-005–007 and MSI-004: independent and ambiguous roots do not contribute child findings", (t) => {
+  const cwd = fixture(t);
+  put(cwd, "knowledge.md", manifest({ catalog: "." }));
+  put(cwd, "child/knowledge.md", manifest({ id: "child.separate", extra: "  unexpected: unrelated defect" }));
+  put(cwd, "child/catalog/item.md", managedEntry({ type: "Wrong" }));
+  put(cwd, "child/deeper/knowledge.md", manifest({ id: "base.deeper" }));
+  put(cwd, "child/source.md", managedSource("source.would-mismatch"));
+  symlinkSync(join(cwd, "child"), join(cwd, "alias"), windows ? "junction" : "dir");
+  put(cwd, "uncertain/knowledge.md", "---\nx-fak-knowledge-base: [\n---");
+  put(cwd, "uncertain/item.md", managedEntry({ type: "Wrong" }));
+  put(cwd, "unmarked/knowledge.md", markdown(["type: Note"]));
+  put(cwd, "unmarked/finding.md", targetEntry("unit.example", "base.label.example/unit.label.changed"));
+  put(cwd, "dependency.md", managedEntry({ location: "child/source.md" }));
+
+  const report = json(cwd);
+  assert.deepEqual(paths(report, "continuity"), ["unmarked/finding.md"]);
+  assert.deepEqual(paths(report, "catalogUnavailable"), ["uncertain"]);
+  assert.deepEqual(paths(report, "sourceUnavailable"), ["dependency.md"]);
+  assert.ok(!hasCode(report, "entryRecord"));
+  assert.ok(!hasCode(report, "sourceMismatch"));
+
+  put(cwd, "knowledge.md", manifest({ catalog: "uncertain" }));
+  const uncertain = json(cwd);
+  assert.ok(hasCode(uncertain, "catalogUnavailable"));
+  assert.ok(!hasCode(uncertain, "catalogRoute"));
+  put(cwd, "knowledge.md", manifest({ catalog: "child/catalog" }));
+  const independent = json(cwd);
+  assert.ok(hasCode(independent, "catalogRoute"));
+  assert.ok(!hasCode(independent, "entryRecord"));
+});
+
+test("CAT-008–010: entry shape, identity collisions, continuity and advertisements are independent", (t) => {
+  const cwd = fixture(t);
+  put(cwd, "knowledge.md", manifest({ extra: "  home: { id: page.present }\n  vocabulary: { id: page.redirect-only }" }));
+  put(cwd, "catalog/reference.md", targetEntry("reference.present", "base.label.remote/unit.label.present"));
+  put(cwd, "catalog/redirect.md", targetEntry("page.redirect-only", "base.label.remote/unit.label.redirect-only", "redirect"));
+  put(cwd, "catalog/invalid.md", managedEntry({ id: "label.present", type: "Other", location: "https://invalid.example" }));
+  put(cwd, "catalog/invalid-shape.md", markdown(["type: Catalog Entry", "x-fak-catalog-entry: {}"]));
+  put(cwd, "catalog/discontinuity.md", targetEntry("page.actual", "base.label.remote/unit.label.wrong"));
+  put(cwd, "catalog/invalid-encoding.md", targetEntry("page.encoded", "base.label.%FF/unit.label.encoded"));
+  put(cwd, "catalog/decoded-once.md", targetEntry("page.%41", "base.label.remote/unit.label.%2541"));
+
+  const stable = json(cwd);
+  assert.deepEqual(paths(stable, "duplicateUnit"), ["catalog/invalid.md", "catalog/reference.md"]);
+  assert.deepEqual(paths(stable, "entryRecord"), ["catalog/invalid-shape.md", "catalog/invalid.md"]);
+  assert.deepEqual(paths(stable, "continuity"), ["catalog/discontinuity.md", "catalog/invalid-encoding.md"]);
+  assert.deepEqual(paths(stable, "advertisement"), ["knowledge.md"]);
+  const unmatched = stable.occurrences.find(({ code }) => code === diagnostics.advertisement.code);
+  assert.match(unmatched.message, /vocabulary/u);
+
+  put(cwd, "catalog/unknown.md", "---\nunfinished");
+  const partial = json(cwd);
+  assert.ok(hasCode(partial, "catalogUnavailable"));
+  assert.ok(!hasCode(partial, "advertisement"));
+  assert.ok(partial.limitations.some(({ reason }) => /advertised vocabulary/u.test(reason)));
+  assert.ok(!partial.limitations.some(({ reason }) => /advertised home/u.test(reason)));
+  assert.equal(partial.summary.conformance, "NONCONFORMANT");
+});
+
+test("MSI-002–003: actual destination matters, missing evidence stays unconfirmed", (t) => {
+  const cwd = fixture(t);
+  const outside = fixture(t);
+  put(cwd, "knowledge.md", manifest());
+  put(cwd, "docs/right.md", managedSource());
+  put(cwd, "docs/wrong.md", managedSource("source.wrong"));
+  put(cwd, "docs/unmarked.md", markdown(["type: Procedure"]));
+  put(cwd, "docs/invalid.md", markdown(["type: 4", "x-fak-source-id: missing-descriptor"]));
+  put(cwd, "docs/identity-only.md", markdown(["type: 4", "x-fak-source-id: source.wrong"]));
+  put(cwd, "docs/section/deep/readme.md", "Unrelated");
+  put(cwd, "docs/section/source.md", managedSource());
+  put(outside, "source.md", managedSource());
+  const linkType = windows ? "junction" : "dir";
+  symlinkSync(outside, join(cwd, "foreign"), linkType);
+  symlinkSync(join(cwd, "docs", "section", "deep"), join(cwd, "local"), linkType);
+  const routes = {
+    right: "docs/right.md", wrong: "docs/wrong.md", unmarked: "docs/unmarked.md",
+    invalid: "docs/invalid.md", independent: "docs/identity-only.md", missing: "docs/absent.md",
+    case: "docs/Right.md", external: "https://invalid.example/source.md", escape: "foreign/../docs/right.md",
+    order: "local/../source.md",
+  };
+  for (const [name, location] of Object.entries(routes)) {
+    put(cwd, `catalog/${name}.md`, managedEntry({ id: `unit.${name}`, location }));
+  }
+  const report = json(cwd);
+  assert.deepEqual(paths(report, "sourceMismatch"), ["catalog/independent.md", "catalog/wrong.md"]);
+  assert.deepEqual(paths(report, "sourceUnavailable"),
+    ["catalog/case.md", "catalog/escape.md", "catalog/external.md", "catalog/missing.md"]);
+  for (const path of ["catalog/unmarked.md", "catalog/invalid.md", "catalog/independent.md"]) {
+    assert.ok(paths(report, "sourceRecord").includes(path), path);
+  }
+});
+
+test("CAT-003 and RPT-001: real catalog permission denial preserves another normative violation", (t) => {
+  const cwd = fixture(t);
+  put(cwd, "knowledge.md", manifest({
+    extra: `  attributes: { fak-conform: { validate: { suppress: [${diagnostics.continuity.code}] } } }`,
+  }));
+  const hidden = put(cwd, "catalog/denied.md", targetEntry("unit.hidden", "base.label.main/unit.label.hidden"));
+  put(cwd, "catalog/known.md", targetEntry("unit.known", "base.label.main/unit.label.mismatch"));
+  denyRead(t, hidden, () => {
+    const report = json(cwd);
+    assert.deepEqual(paths(report, "catalogUnavailable"), ["catalog/denied.md"]);
+    assert.ok(report.occurrences.find(({ code }) => code === diagnostics.continuity.code)?.suppressed);
+    assert.equal(report.summary.conformance, "NONCONFORMANT");
+    assert.doesNotMatch(invoke(cwd).stdout, new RegExp(diagnostics.continuity.code));
+  });
+});
+
+test("CAT-004 and RPT-001: limit exhaustion and observed changes are operational evidence", (t) => {
+  const cwd = fixture(t);
+  put(cwd, "knowledge.md", manifest());
+  put(cwd, "catalog/known.md", targetEntry("unit.known", "base.label.example/unit.label.other"));
+  let deep = "catalog";
+  for (let i = 0; i <= limits.pathComponents; i++) deep += "/d";
+  put(cwd, `${deep}/unseen.md`, targetEntry("unit.unseen", "base.label.example/unit.label.other"));
+  put(cwd, "catalog/too-large.md", `---\n#${"x".repeat(limits.frontmatterBytes)}\n---`);
+  const report = json(cwd);
+  assert.ok(report.occurrences.filter(({ code, message }) =>
+    code === diagnostics.catalogUnavailable.code && /resource limit/u.test(message)).length >= 2);
+  assert.deepEqual(paths(report, "continuity"), ["catalog/known.md"]);
+  assert.equal(report.summary.conformance, "NONCONFORMANT");
+
+  // Deterministically simulate a concurrent edit during the actual file read
+  // and assert the read helper refuses to return the callback's stale evidence.
+  const changing = put(cwd, "docs/changing.md", managedSource());
+  assert.throws(() => readResolvedFile(changing, () => {
+    appendFileSync(changing, "\nchanged");
+    return "stale";
+  }), (error) => error instanceof InputError && error.kind === "changed");
 });

@@ -6,13 +6,13 @@
  */
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import { diagnostics } from "../dist/diagnostics.js";
-import { manifest } from "./fixture.mjs";
+import { managedEntry, managedSource, manifest } from "./fixture.mjs";
 
 const npm = process.env.npm_execpath;
 assert.ok(npm, "launch this check through npm run test:package");
@@ -61,9 +61,10 @@ function installedReport(shim, cwd) {
 try {
   const [packed] = JSON.parse(npmResult(checkout, "pack", "--ignore-scripts", "--json", "--pack-destination", scratch));
   for (const { path } of packed.files) {
-    assert.match(path, /^(?:dist\/[^/]+\.js|assets\/fak\/(?:LICENSE|README\.md|(?:manifest|common)\.schema\.json)|LICENSE|README\.md|package\.json)$/u);
+    assert.match(path, /^(?:dist\/[^/]+\.js|assets\/fak\/(?:LICENSE|README\.md|(?:manifest|common|catalog-entry|managed-source)\.schema\.json)|LICENSE|README\.md|package\.json)$/u);
   }
-  for (const path of ["dist/cli.js", "assets/fak/manifest.schema.json", "assets/fak/common.schema.json", "assets/fak/LICENSE"]) {
+  for (const path of ["dist/cli.js", "assets/fak/manifest.schema.json", "assets/fak/common.schema.json", "assets/fak/catalog-entry.schema.json",
+    "assets/fak/managed-source.schema.json", "assets/fak/LICENSE"]) {
     assert.ok(packed.files.some((entry) => entry.path === path), path);
   }
 
@@ -71,6 +72,8 @@ try {
   const base = join(scratch, "base");
   mkdirSync(installation);
   mkdirSync(base);
+  mkdirSync(join(base, "catalog"));
+  mkdirSync(join(base, "docs"));
   npmResult(installation, "install", "--prefer-offline", "--ignore-scripts", "--no-audit", "--no-fund",
     "--omit=dev", join(scratch, packed.filename));
   const modules = join(installation, "node_modules");
@@ -80,11 +83,39 @@ try {
   const file = join(base, "knowledge.md");
   const original = manifest();
   writeFileSync(file, original);
+  const entry = join(base, "catalog", "entry.md");
+  const source = join(base, "docs", "source.md");
+  const entryText = managedEntry();
+  writeFileSync(entry, entryText);
+  writeFileSync(source, managedSource("label.manual"));
+  const tree = readdirSync(base, { recursive: true }).sort();
   const initial = installedReport(shim, base);
   assert.equal(initial.occurrences.length, 0);
   assert.equal(initial.specification.contractVersion, "0.1.0-draft.1");
   assert.match(initial.specification.sourceRevision, /^[0-9a-f]{40}$/u);
   assert.equal(initial.summary.conformance, "UNDETERMINED");
+
+  // Change only the destination identity, so the installed outcome proves
+  // that it inspected the declared file and ran the new comparison.
+  const changedSource = managedSource("source.different");
+  writeFileSync(source, changedSource);
+  const mismatch = installedReport(shim, base);
+  assert.ok(mismatch.occurrences.some(({ code }) => code === diagnostics.sourceMismatch.code));
+  assert.equal(mismatch.summary.conformance, "NONCONFORMANT");
+  assert.equal(readFileSync(entry, "utf8"), entryText);
+  assert.equal(readFileSync(source, "utf8"), changedSource);
+  assert.deepEqual(readdirSync(base, { recursive: true }).sort(), tree);
+  assert.equal(readFileSync(file, "utf8"), original);
+
+  // Asset damage must not erase independently established forward identity.
+  const managedAsset = join(modules, "fak-conform", "assets", "fak", "managed-source.schema.json");
+  const managedBytes = readFileSync(managedAsset);
+  rmSync(managedAsset);
+  const partial = installedReport(shim, base);
+  assert.ok(partial.occurrences.some(({ code }) => code === diagnostics.assets.code));
+  assert.ok(partial.occurrences.some(({ code }) => code === diagnostics.sourceMismatch.code));
+  writeFileSync(managedAsset, managedBytes);
+  writeFileSync(source, managedSource());
 
   // A malformed manifest proves actual schema assessment on every platform.
   const invalid = manifest({ id: "invalid id" });
