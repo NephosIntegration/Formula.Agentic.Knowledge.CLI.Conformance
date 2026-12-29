@@ -210,14 +210,22 @@ test("OS-denied manifest reads stay unconfirmed", (t) => {
   if (windows) {
     // Restrict only the synthetic file for the current account. The containing
     // directory remains enumerable so the exact entry is still visible.
-    const owner = spawnSync("whoami.exe", ["/user", "/fo", "csv", "/nh"], { encoding: "utf8" });
+    // Git Bash can put GNU whoami.exe ahead of Windows whoami.exe on PATH.
+    const systemRoot = process.env.SystemRoot;
+    if (!systemRoot) {
+      fixtureUnavailable(t, "Windows runner did not expose its system directory for ACL tools.");
+      return;
+    }
+    const accountTool = join(systemRoot, "System32", "whoami.exe");
+    const aclTool = join(systemRoot, "System32", "icacls.exe");
+    const owner = spawnSync(accountTool, ["/user", "/fo", "csv", "/nh"], { encoding: "utf8" });
     const sid = owner.stdout?.match(/S-1-(?:[0-9]+-)*[0-9]+/u)?.[0];
     if (!sid) {
       fixtureUnavailable(t, "Windows runner could not identify its account SID for the denied-read fixture.");
       return;
     }
     // RD denies file data reads without denying access to the ACL itself.
-    const acl = spawnSync("icacls.exe", [candidate, "/deny", `*${sid}:(RD)`], { encoding: "utf8" });
+    const acl = spawnSync(aclTool, [candidate, "/deny", `*${sid}:(RD)`], { encoding: "utf8" });
     if (acl.status !== 0) {
       fixtureUnavailable(t, `Windows runner could not provision a denied-read ACL (icacls status ${acl.status}).`);
       return;
@@ -229,7 +237,7 @@ test("OS-denied manifest reads stay unconfirmed", (t) => {
       assert.ok(!hasCode(denied, "missing"));
       assert.equal(denied.specification, undefined);
     } finally {
-      assert.equal(spawnSync("icacls.exe", [candidate, "/remove:d", `*${sid}`]).status, 0);
+      assert.equal(spawnSync(aclTool, [candidate, "/remove:d", `*${sid}`]).status, 0);
     }
     return;
   }
