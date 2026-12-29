@@ -2,7 +2,7 @@
 
 ### Requirement: Incomplete scope and normative outcome
 
-The CLI SHALL represent the manifest slice as a partial assessment of the selected base. It SHALL disclose remaining required FAK and applicable OKF work. It SHALL preserve established normative violations, with completeness, conformance and effective policy reported as separate facts. An incomplete assessment SHALL exit 2 and report `complete: false` and `policyPassed: false`.
+The CLI SHALL disclose remaining required FAK and applicable OKF work. For this slice, CONFORMANT SHALL require a complete assessment without established normative violations. An established normative violation SHALL yield NONCONFORMANT regardless of completeness or suppression. Otherwise an incomplete assessment SHALL yield UNDETERMINED. Incomplete reports SHALL have `complete: false`, `policyPassed: false` and exit 2.
 
 #### Scenario: Manifest passes while broader work remains
 
@@ -10,6 +10,12 @@ The CLI SHALL represent the manifest slice as a partial assessment of the select
 - **WHEN** the slice reports the selected base
 - **THEN** FAK and applicable OKF remain unconfirmed with reasons and conformance is UNDETERMINED
 - **AND** the process exits 2
+
+#### Scenario: Normative checks finish but required report evidence is missing
+
+- **GIVEN** normative checks finish without a known violation but scope, effective policy, or other required evidence is unconfirmed
+- **WHEN** the CLI derives the final summary
+- **THEN** conformance is UNDETERMINED, completeness and policy satisfaction are false, and exit is 2
 
 #### Scenario: Established violation survives incomplete work
 

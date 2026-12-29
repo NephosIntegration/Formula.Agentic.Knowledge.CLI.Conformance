@@ -83,3 +83,38 @@ test("report uses one occurrence list for policy and preserves complete-state ex
   assert.equal(complete().total.suppressed, 1);
   assert.equal(complete().exitCode, 0);
 });
+
+test("finished normative work still requires evidence for a conformant summary", () => {
+  const evidence = {
+    scope: { kind: "LOCAL_BASE", description: "Synthetic scope" },
+    policy: selectPolicy("STRICT", false, undefined, []),
+    findings: [],
+    lintRequested: false,
+    limitations: [],
+  };
+  assert.equal(evaluate(evidence, "test", true).summary.conformance, "CONFORMANT");
+
+  // Each case isolates one prerequisite so that normativeComplete alone
+  // cannot make the final report conformant.
+  const gaps = {
+    scope: { scope: undefined },
+    policy: { policy: undefined },
+    limitation: { limitations: [{ capability: "FAK", reason: "Required evidence unavailable" }] },
+    operationalFailure: { findings: [{ key: "read", message: "Required read failed" }] },
+    intent: { lintRequested: undefined },
+  };
+  for (const [reason, gap] of Object.entries(gaps)) {
+    const partial = { ...evidence, ...gap };
+    const { complete, conformance, policyPassed, exitCode } = evaluate(partial, "test", true).summary;
+    assert.deepEqual({ complete, conformance, policyPassed, exitCode }, {
+      complete: false, conformance: "UNDETERMINED", policyPassed: false, exitCode: 2,
+    }, reason);
+
+    partial.findings = [...partial.findings, { key: "structure", message: "Established violation" }];
+    const withViolation = evaluate(partial, "test", true).summary;
+    assert.equal(withViolation.conformance, "NONCONFORMANT", reason);
+    assert.equal(withViolation.complete, false, reason);
+    assert.equal(withViolation.policyPassed, false, reason);
+    assert.equal(withViolation.exitCode, 2, reason);
+  }
+});

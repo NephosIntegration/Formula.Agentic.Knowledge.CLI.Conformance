@@ -54,7 +54,9 @@ export function evaluate(evidence: Evidence, toolVersion: string, normativeCompl
     evidence.lintRequested === false && evidence.limitations.length === 0 &&
     !occurrences.some(({ category }) => category === "OPERATIONAL");
   const knownViolation = occurrences.some(({ category }) => category === "NORMATIVE");
-  const conformance = knownViolation ? "NONCONFORMANT" : normativeComplete ? "CONFORMANT" : "UNDETERMINED";
+  // Finished normative checks alone cannot establish conformance for this
+  // slice when required invocation evidence is missing.
+  const conformance = knownViolation ? "NONCONFORMANT" : complete ? "CONFORMANT" : "UNDETERMINED";
   const policyPassed = complete && !occurrences.some((item) => !item.suppressed &&
     (item.category === "NORMATIVE" || (item.severity === "WARNING" && evidence.policy?.failOnWarnings)));
   const exitCode = complete ? policyPassed ? 0 : 1 : 2;
