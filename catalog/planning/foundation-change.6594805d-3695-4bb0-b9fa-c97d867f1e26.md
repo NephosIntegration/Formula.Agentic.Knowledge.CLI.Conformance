@@ -11,11 +11,11 @@ x-fak-catalog-entry:
   source:
     type: managed
     id: foundation-change-source.94ef96ff-7ea8-489a-b6ad-9dcb4d34defc
-    location: openspec/changes/establish-fak-conform-foundation/proposal.md
+    location: openspec/changes/archive/2026-12-29-establish-fak-conform-foundation/proposal.md
   attributes:
     domain: planning
 ---
 
 The proposal is the entry point to the companion OpenSpec design, behavioral deltas and tasks. Review and implementation are separate gates.
 
-Read [the foundation change](../../openspec/changes/establish-fak-conform-foundation/proposal.md).
+Read [the foundation change](../../openspec/changes/archive/2026-12-29-establish-fak-conform-foundation/proposal.md).

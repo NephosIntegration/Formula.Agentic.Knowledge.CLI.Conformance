@@ -36,7 +36,7 @@ The [bounded adoption inventory](https://github.com/NephosIntegration/Formula.Ag
 
 ## Reviewable increments
 
-The [OpenSpec foundation change](../../openspec/changes/establish-fak-conform-foundation/proposal.md) proposes increments 1 and 2 for founder review.
+The [OpenSpec foundation change](../../openspec/changes/archive/2026-12-29-establish-fak-conform-foundation/proposal.md) records the implementation and verification of increments 1 and 2.
 
 | Increment | Deliverable and evidence | Decisions due |
 |---|---|---|

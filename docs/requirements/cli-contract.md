@@ -13,7 +13,7 @@ tags:
 
 # CLI interface and reporting direction
 
-These requirements and examples describe the full target interface under CLI-D028. The [foundation change](../../openspec/changes/establish-fak-conform-foundation/proposal.md) implements a subset for the first manifest assessment. The [draft JSON Schema and examples](report/README.md) also cover later capabilities.
+These requirements and examples describe the full target interface under CLI-D028. The [foundation change](../../openspec/changes/archive/2026-12-29-establish-fak-conform-foundation/proposal.md) implements a subset for the first manifest assessment. The [draft JSON Schema and examples](report/README.md) also cover later capabilities.
 
 ## Invocation
 

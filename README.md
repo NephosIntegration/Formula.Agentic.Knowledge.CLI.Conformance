@@ -20,7 +20,7 @@ Whole-base FAK and applicable OKF checks remain incomplete, so every assessment 
 
 ## Project knowledge
 
-Begin with the [knowledge manifest](knowledge.md), [catalog](catalog/index.md), or [knowledge-base home](docs/project/home.md). See the [architecture](docs/architecture/architecture.md), [requirements](docs/requirements/requirements.md), [roadmap](docs/planning/roadmap.md), and [foundation change](openspec/changes/establish-fak-conform-foundation/proposal.md). Historical feasibility research remains isolated under `research/`.
+Begin with the [knowledge manifest](knowledge.md), [catalog](catalog/index.md), or [knowledge-base home](docs/project/home.md). See the [architecture](docs/architecture/architecture.md), [requirements](docs/requirements/requirements.md), [roadmap](docs/planning/roadmap.md), and [foundation change](openspec/changes/archive/2026-12-29-establish-fak-conform-foundation/proposal.md). Historical feasibility research remains isolated under `research/`.
 
 ## Contributing
 

@@ -10,7 +10,7 @@ tags:
 
 # Proposed JSON assessment report 0.1.0-draft.1
 
-The [schema](report.schema.json) is an independently versioned proposal under CLI-D022. It is a local Draft 2020-12 document. It describes final stdout in JSON mode. The [foundation implementation](../../../openspec/changes/establish-fak-conform-foundation/proposal.md) emits this draft shape for the first manifest assessment. Its reports carry incomplete whole-base coverage and exit 2. Future CLI-D021 verbose pre-policy events remain outside this final stdout contract.
+The [schema](report.schema.json) is an independently versioned proposal under CLI-D022. It is a local Draft 2020-12 document. It describes final stdout in JSON mode. The [foundation implementation](../../../openspec/specs/assessment-reporting/spec.md) emits this draft shape for the first manifest assessment. Its reports carry incomplete whole-base coverage and exit 2. Future CLI-D021 verbose pre-policy events remain outside this final stdout contract.
 
 | Section | Meaning |
 |---|---|

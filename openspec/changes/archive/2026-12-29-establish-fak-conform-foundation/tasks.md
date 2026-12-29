@@ -1,6 +1,6 @@
 # Implementation tasks
 
-The founder authorized application in PR #5. Completed boxes indicate verified work within the available scope. Stable requirement links and edge cases are in the [assessment matrix](../../../docs/requirements/assessment-matrix.md#first-invocation-to-result-slice).
+The founder authorized application in PR #5. Completed boxes indicate verified work within the available scope. Stable requirement links and edge cases are in the [assessment matrix](../../../../docs/requirements/assessment-matrix.md#first-invocation-to-result-slice).
 
 ## 1. Confirm review decisions and build the foundation
 
@@ -35,4 +35,4 @@ The founder authorized application in PR #5. Completed boxes indicate verified w
 - Strict OpenSpec validation, Git whitespace checks, project manifest and catalog checks, and the documentation link and report-schema fixtures passed.
 - The [final review finding](https://github.com/NephosIntegration/Formula.Agentic.Knowledge.CLI.Conformance/pull/5#pullrequestreview-6549503178) is covered by a new report regression test. Local Linux passed all 14 tests, strict OpenSpec validation, clean packaging and installed assessment. All four [CI jobs for the correction](https://github.com/NephosIntegration/Formula.Agentic.Knowledge.CLI.Conformance/actions/runs/52588456417) passed.
 
-Founder approval remains required for merge, synchronization or archival.
+The founder approved synchronization and archival and retained the merge of CLI PR #5.

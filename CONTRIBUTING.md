@@ -17,17 +17,17 @@ Use OpenSpec **2.4.2** for repeatable review checks. Check `openspec --version` 
 ```sh
 npm install -g @fission-ai/openspec@2.4.2
 openspec --version
-openspec status --change establish-fak-conform-foundation
-openspec validate establish-fak-conform-foundation --strict
+openspec validate --specs --strict
+openspec validate --archived --strict
 ```
 
-The project was initialized with `openspec init --tools none`. The checkout already contains the project configuration. Keep generic agent integrations outside the repository and use the CLI directly when no integration is configured. Use `openspec new change <name>` for a new proposal, then track the proposal, design, behavioral deltas and tasks under `openspec/changes/`. Maintained OpenSpec requirements will live in `openspec/specs/` once approved behavior is implemented and synchronized.
+The project was initialized with `openspec init --tools none`. The checkout already contains the project configuration. Keep generic agent integrations outside the repository and use the CLI directly when no integration is configured. Use `openspec new change <name>` for a new proposal, then track the proposal, design, behavioral deltas and tasks under `openspec/changes/`. Maintained OpenSpec requirements live in `openspec/specs/`. Review records for completed changes live in `openspec/changes/archive/`.
 
-Review the [first implementation change](openspec/changes/establish-fak-conform-foundation/proposal.md) against the [CLI requirements](docs/requirements/requirements.md) and [immutable implementation baseline](docs/planning/implementation-proposal.md#supported-specification-baseline). The upstream FAK contract governs knowledge-base conformance. OpenSpec describes CLI behavior and does not replace that contract. Additional implementation scope, change archival, package publishing and release each require appropriate authorization.
+Review the [first implementation change](openspec/changes/archive/2026-12-29-establish-fak-conform-foundation/proposal.md) against the [CLI requirements](docs/requirements/requirements.md) and [immutable implementation baseline](docs/planning/implementation-proposal.md#supported-specification-baseline). The upstream FAK contract governs knowledge-base conformance. OpenSpec describes CLI behavior and does not replace that contract. Additional implementation scope, change archival, package publishing and release each require appropriate authorization.
 
 
 ## Build and verify the foundation
 
 Use Node 24.15.0 or a later 24.x and npm 11.12.1. Run `npm ci`, `npm test` and `npm run test:package` at the repository root. The build compiles the strict NodeNext TypeScript in `src/` to ESM in `dist/` and verifies the packaged schemas and their accompanying license. The test command exercises the built executable and internal units. The package check installs the tarball into a temporary prefix with normal npm dependency resolution. It then invokes the resulting bin with a process-level network sentinel.
 
-`src/limits.ts` is the shared defaults definition. `src/diagnostics.ts` owns the meanings and metadata of emitted codes. Changes to pinned schema bytes require a reviewed upstream update and the steps in [bundled asset provenance](assets/fak/README.md). See [implementation evidence and remaining platform work](openspec/changes/establish-fak-conform-foundation/design.md#implementation-evidence) before making any compatibility claim.
+`src/limits.ts` is the shared defaults definition. `src/diagnostics.ts` owns the meanings and metadata of emitted codes. Changes to pinned schema bytes require a reviewed upstream update and the steps in [bundled asset provenance](assets/fak/README.md). See [implementation evidence and remaining platform work](openspec/changes/archive/2026-12-29-establish-fak-conform-foundation/design.md#implementation-evidence) before making any compatibility claim.
