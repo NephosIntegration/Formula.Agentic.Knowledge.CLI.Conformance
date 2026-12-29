@@ -8,7 +8,7 @@ import {
   closeSync, fstatSync, lstatSync, openSync, opendirSync, readlinkSync, readSync, realpathSync, statSync,
   type BigIntStats, type Dirent,
 } from "node:fs";
-import { dirname, isAbsolute, join, sep } from "node:path";
+import { dirname, isAbsolute, join, parse, sep } from "node:path";
 import { limits } from "./limits.js";
 
 type InputFailure = "absent" | "dangling" | "excluded" | "outside" | "type" | "changed" | "denied" | "loop" | "encoding" | "unavailable" | "limit";
@@ -182,6 +182,33 @@ export function localComponents(locator: string): string[] | undefined {
   return (locator.endsWith("/") ? locator.slice(0, -1) : locator).split("/");
 }
 
+/**
+ * Remove the already-authorized floor from an absolute native link target.
+ * Windows may spell that known prefix with drive casing or an 8.3 alias.
+ * Only probe a plausible equivalent prefix and prove its actual identity
+ * before walking any remaining components. Locator components below the
+ * floor still require exact directory evidence, regardless of host casing.
+ */
+function absoluteLinkSuffix(floor: string, target: string): string {
+  if (within(floor, target)) return target.slice(floor.length);
+  if (process.platform !== "win32") throw new InputError("outside");
+
+  const floorVolume = parse(floor).root;
+  const targetVolume = parse(target).root;
+  if (floorVolume.toLowerCase() !== targetVolume.toLowerCase()) throw new InputError("outside");
+  const wanted = floor.slice(floorVolume.length).split(sep).filter(Boolean);
+  const supplied = target.slice(targetVolume.length).split(sep);
+  const prefix = supplied.slice(0, wanted.length);
+  if (prefix.length !== wanted.length || !wanted.every((part, index) => {
+    const candidate = prefix[index]!;
+    return part.toLowerCase() === candidate.toLowerCase() || /^[^~.]{1,6}~[0-9]+(?:\.[^.]+)?$/u.test(candidate);
+  })) throw new InputError("outside");
+
+  const observed = realpathSync.native(targetVolume + prefix.join(sep));
+  if (observed !== floor) throw new InputError("outside");
+  return supplied.slice(wanted.length).join(sep);
+}
+
 export type ResolvedInput = { path: string; kind: "directory" | "file" | "other" };
 
 /**
@@ -235,8 +262,7 @@ export function resolveLocal(
           target = target.replaceAll("/", sep);
         }
         if (isAbsolute(target)) {
-          if (!within(floor, target)) throw new InputError("outside");
-          target = target.slice(floor.length);
+          target = absoluteLinkSuffix(floor, target);
           path = floor;
         } else if (process.platform === "win32" && /^[A-Za-z]:/u.test(target)) {
           throw new InputError("unavailable");

@@ -162,7 +162,7 @@ test("file aliases preserve root scope and unresolved routes stay unconfirmed", 
   }
 
   const allowed = json(cwd);
-  assert.equal(allowed.specification.contractVersion, "0.1.0-draft.1");
+  assert.equal(allowed.specification?.contractVersion, "0.1.0-draft.1", JSON.stringify(allowed.occurrences));
   assert.equal(allowed.occurrences.length, 0);
   rmSync(candidate);
   for (const target of [external, child, join(cwd, "absent.md")]) {
@@ -471,7 +471,7 @@ test("CAT-004: link/junction alias, active cycle, outside scope and excluded act
   rmSync(temporary, { recursive: true });
   const report = json(cwd);
   assert.deepEqual(paths(report, "continuity"), ["catalog/live/item.md"]);
-  assert.deepEqual(paths(report, "catalogUnavailable"), ["catalog/dangling", "catalog/live/cycle", "catalog/outside"]);
+  assert.deepEqual(paths(report, "catalogUnavailable"), ["catalog/dangling", "catalog/live/cycle", "catalog/outside"], JSON.stringify(report.occurrences));
   assert.ok(!hasCode(report, "duplicateUnit"));
 });
 
@@ -491,7 +491,7 @@ test("CAT-005–007 and MSI-004: independent and ambiguous roots do not contribu
 
   const report = json(cwd);
   assert.deepEqual(paths(report, "continuity"), ["unmarked/finding.md"]);
-  assert.deepEqual(paths(report, "catalogUnavailable"), ["uncertain"]);
+  assert.deepEqual(paths(report, "catalogUnavailable"), ["uncertain"], JSON.stringify(report.occurrences));
   assert.deepEqual(paths(report, "sourceUnavailable"), ["dependency.md"]);
   assert.ok(!hasCode(report, "entryRecord"));
   assert.ok(!hasCode(report, "sourceMismatch"));
@@ -561,7 +561,7 @@ test("MSI-002–003: actual destination matters, missing evidence stays unconfir
   const report = json(cwd);
   assert.deepEqual(paths(report, "sourceMismatch"), ["catalog/independent.md", "catalog/wrong.md"]);
   assert.deepEqual(paths(report, "sourceUnavailable"),
-    ["catalog/case.md", "catalog/escape.md", "catalog/external.md", "catalog/missing.md"]);
+    ["catalog/case.md", "catalog/escape.md", "catalog/external.md", "catalog/missing.md"], JSON.stringify(report.occurrences));
   for (const path of ["catalog/unmarked.md", "catalog/invalid.md", "catalog/independent.md"]) {
     assert.ok(paths(report, "sourceRecord").includes(path), path);
   }
