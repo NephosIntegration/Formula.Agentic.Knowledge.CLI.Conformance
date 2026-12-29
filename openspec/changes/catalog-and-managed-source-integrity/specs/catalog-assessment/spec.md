@@ -37,13 +37,13 @@ The CLI SHALL resolve the supported manifest-relative catalog locator under pinn
 
 ### Requirement: Selected-base membership at independent boundaries
 
-The CLI SHALL use reliable declaration, identity and boundary evidence to exclude established independent subtrees from selected-base inventory and reverse assessment. It SHALL omit child-conformance checks and child-internal findings. Unknown membership or actual catalog containment SHALL leave affected work unconfirmed. Physical nesting and a conventional filename are insufficient evidence of membership.
+The CLI SHALL use reliable declaration, identity and boundary evidence to exclude established independent subtrees from selected-base inventory and validation. It SHALL omit child-conformance checks and child-internal findings. Unknown membership or actual catalog containment SHALL leave affected work unconfirmed. Physical nesting and a conventional filename are insufficient evidence of membership.
 
 #### Scenario: CAT-005 Overlapping catalog and independent subtree
 
 - **GIVEN** the selected catalog is `.` and includes routes into a reliably established independent root containing a malformed entry and another nested base
 - **WHEN** the parent base is assessed
-- **THEN** discovery stops at the independent boundary, including an alias into it
+- **THEN** selected-base discovery stops at the independent boundary, including an alias into it
 - **AND** no child entries or sources are assessed as parent members and no child-internal diagnostics are emitted
 
 #### Scenario: CAT-006 Invalid or unmarked boundary declaration

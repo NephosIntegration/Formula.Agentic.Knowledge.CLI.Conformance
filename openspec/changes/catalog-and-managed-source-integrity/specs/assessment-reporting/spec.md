@@ -16,4 +16,11 @@ The CLI SHALL report catalog and managed-source findings and scope limitations t
 - **GIVEN** the current slice establishes no violation and broader required FAK or applicable OKF work remains unimplemented or unconfirmed
 - **WHEN** the CLI reports the assessment
 - **THEN** it identifies the remaining scope, reports UNDETERMINED and exits 2
-- **AND** the invocation leaves the assessed files and directory contents unchanged and makes no external retrieval
+- **AND** the invocation leaves the assessed files and directory contents unchanged and makes no network requests or unauthorized reads
+
+#### Scenario: RPT-003 Ownership evidence from another base
+
+- **GIVEN** a bounded local inquiry consults relevant evidence from another base that also contains invalid or unreadable content
+- **WHEN** the CLI reports its selected assessment
+- **THEN** the scope and conformance result apply only to the selected base
+- **AND** the report includes any impact on the selected candidate's reverse check without importing other-base conformance diagnostics or claiming other-base validation
