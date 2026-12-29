@@ -1,0 +1,3 @@
+# Vendored bytes are checked against the upstream Git revision on every build.
+assets/fak/*.schema.json -text
+assets/fak/LICENSE -text

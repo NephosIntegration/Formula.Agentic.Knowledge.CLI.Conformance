@@ -26,23 +26,23 @@ This roadmap tracks review gates for the established conformance repository. Pro
 | A08 Validation | Define a specification-backed FAK/OKF rule inventory, regression fixtures and parsing bounds. Verify on supported platforms. |
 | A09 Lint | Additive advisory; choose practical artifact-level vs whole-base gate; first lint inventory pending. |
 | A10 Diagnostics/exit | Core approved semantics; category/severity/code inventory, exact JSON/schema and config shapes pending. |
-| A11 Security | Read-only, scope and rejection of symlinks. Production case handling, junctions, denied reads, races and limits require verification. |
+| A11 Filesystem assessment | Read-only operation, resolved scope, portable links, ordinary permissions, bounded work and unconfirmed outcomes. Verify filesystem behavior as each assessment increment lands. |
 | A12 Distribution | npm bin packaging is selected. Registry name, Node minimum, installation verification and supported platform matrix remain open. |
 | A13 Testing/dogfooding | Cataloged seed, prior POCs and EC-001–043. Production tests and generated diagnostic knowledge design are pending. |
 | A14 MVP boundary | Reconcile traceability and material risks; independent review and founder authorization before implementing. |
 
 ## Ordered next milestones
 
-The seed and POC research are recorded in [seed review](seed-review.md) and [technology evidence](../research/technology-evidence.md). Cross-platform production checks remain outstanding.
+The seed and POC research are recorded in [seed review](seed-review.md) and [technology evidence](../research/technology-evidence.md). The foundation checklist records the completed manifest-slice checks. Broader production verification follows the later increments.
 
 1. **Confirm the implementation baseline.** The [adoption record](implementation-proposal.md#post-merge-adoption) distinguishes the approved PR #18 merge pin from PR #19's OpenSpec archive and records the issue #13 outcome. Use that pin when reviewing the first increment's local asset plan.
-2. **Review implementation readiness.** Resolve the first increment's specification pin, initial platform and dependency choices, assessment scope, test conventions and approval. Establish the CLI development workflow when authorized.
-3. **Deliver the proposed increments once authorized.** Start with engineering foundations and one invocation-to-result slice. Use the [implementation proposal](implementation-proposal.md#reviewable-increments) for later rule coverage, policy, diagnostics and cross-platform checks.
+2. **Review the implemented foundation.** See the [OpenSpec foundation change](../../openspec/changes/archive/2026-12-29-establish-fak-conform-foundation/proposal.md) for platform and dependency choices, assessment scope, test conventions and implementation evidence.
+3. **Deliver the proposed increments once authorized.** See the [implementation proposal](implementation-proposal.md#reviewable-increments) for remaining rule coverage, policy, diagnostics and cross-platform checks.
 4. **Review release readiness.** Confirm supported runtime and OS versions, clean installations, report contract, compatible specification snapshot, licensing and notices before coordinated release.
 
 ## Production verification planning
 
-Carry [EC-040–043](../requirements/edge-cases.md#windows-follow-up-fixtures) into the supported-platform plan. Derive discovery expectations from the pinned FAK contract and run the same mixed-case fixtures on Windows, Linux and macOS when available. Use a pre-provisioned Windows runner with the required file-link, junction and denied-read fixture capabilities. Record blocked setup separately from assessed behavior. Verify clean dependency provisioning and installed CLI invocation on the supported matrix once a package exists. Record optional pinned Python comparator provisioning separately from production installation.
+Carry [EC-040–043](../requirements/edge-cases.md#windows-follow-up-fixtures) into the supported-platform plan. Derive discovery expectations from the pinned FAK contract and run the same mixed-case fixtures on Windows, Linux and macOS when available. Use fixtures with the necessary file-link, junction and denied-read capabilities. Record blocked setup separately from assessed behavior. Exercise clean dependency provisioning and actual manifest assessment through the installed CLI on all three platforms. Record optional pinned Python comparator provisioning separately from production installation.
 
 ## Deferred possibilities
 

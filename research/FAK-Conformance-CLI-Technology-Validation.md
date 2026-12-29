@@ -48,7 +48,7 @@ The CLI is explicitly not a prerequisite for FAK conformance, a hosted service, 
 - Demand-driven content loading; share reliable invocation facts; represent applicability, prerequisites and outcomes without a generic scheduler or mandatory per-check accounting.
 - Separate facts, inspection state, check outcomes, diagnostics, normative conformance, completeness and effective policy.
 - Keep diagnostic occurrences independent from aggregate counts. Suppression does not erase findings or change normative conformance; operational failures cannot be suppressed.
-- Read-only operation, no in-base cache, bounded parsing/discovery, canonical containment, no following symlinks (including internal file links), no junction traversal, no binary assessment, and no assumption of an atomic filesystem snapshot.
+- The feasibility probe used read-only operation, bounded parsing and discovery, and declined links and junctions. See [CLI-D036](../docs/decisions/decision-register.md#cli-d036--bounded-read-only-filesystem-assessment) for current production scope and indirection requirements.
 - One deployable app; internal libraries where justified; no public SDK, microservices, plugin system or speculative packaging. Optional lint must remain separate from normative conformance.
 - Respect ENG-DOC-01 for maintained source; this POC has teaching-oriented docblocks and comments. Its artifacts are isolated under `research/poc/`, not under production `tools/`.
 

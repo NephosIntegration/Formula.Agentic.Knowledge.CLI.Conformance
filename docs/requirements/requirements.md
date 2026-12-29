@@ -210,10 +210,20 @@ Scenario: Outcome and diagnostic independence
 
 ```gherkin
 Scenario: Respect filesystem scope
-  Given a reference resolves outside the authorized boundary or through a symbolic link
-  When a local assessment operates
-  Then the unauthorized or linked target is not read
-  And applicable violations or assessment limitations are reported accurately
+  Given an applicable route resolves to an eligible destination within established assessment scope
+  When local assessment needs its evidence
+  Then the CLI can read that destination subject to permissions and applicable limits
+
+Scenario: Destination outside scope or unresolved
+  Given a required route resolves outside the established scope or its destination cannot be established
+  When local assessment needs its evidence
+  Then the CLI leaves the dependent work unconfirmed without reading an excluded target
+
+Scenario: Catalog directory cycle
+  Given catalog discovery resolves a directory to a destination already on its active descent path
+  When discovery reaches that route
+  Then the CLI stops descent and discloses the affected required work
+  And it does not report a structural violation solely because of the cycle
 
 Scenario: Ignore arbitrary attachments
   Given unrelated binary files are in the base
@@ -226,7 +236,7 @@ Scenario: No repair
   Then it has not changed knowledge-base content or created in-base caches
 ```
 
-Windows junction traversal, path case, resource limits and concurrent mutations require targeted fixtures. No promise of an atomic snapshot; declared host limits must remain visible.
+Verify path spelling, linked and unresolved destinations, ordinary permission failures, resource limits, and practical detection of concurrent changes. Catalog and membership scenarios apply when that discovery increment is implemented. The operator and execution environment provide any required isolation or snapshot consistency.
 
 ## Additive lint — UC-002 (CLI-D003, D009, D025, D028)
 

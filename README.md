@@ -1,31 +1,27 @@
 # Formula.Agentic.Knowledge.CLI.Conformance
 
-**A standalone command-line tool for validating Formula.Agentic.Knowledge (FAK) conformance and optionally linting knowledge bases for quality, maintainability, and effective human and agent consumption.**
+**A standalone command-line tool for assessing Formula Agentic Knowledge (FAK) knowledge bases.**
 
-`fak-conform` is intended to make it easier to adopt, maintain and independently assess portable FAK knowledge bases. It is optional tooling, not a required FAK runtime. The [FAK specification](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/blob/main/specification/README.md) remains independent of the implementation.
+`fak-conform` is optional, read-only tooling for maintainers, CI and independent consumers. The [FAK specification](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/blob/main/specification/README.md) defines the knowledge-base contract.
 
-## Planned capabilities
+## Try the foundation build
 
-- Local, read-only validation of the selected knowledge base and applicable in-scope relationships.
-- Optional advisory linting, separate from normative conformance.
-- Actionable diagnostics with explicit assessment completeness, local policy and exit status.
-- Terminal output and versioned JSON for CI and agent automation.
-- Operator-controlled assessment independent of producer suppressions.
-
-Illustrative future usage (not yet executable):
+Use Node.js **24.15.0 or later in major 24** and npm **11.12.1**. From the CLI checkout:
 
 ```sh
-fak-conform
-fak-conform --base-path ./knowledge
-fak-conform --lint --strict --json
+npm ci
+npm run build
+node dist/cli.js --base-path ./knowledge-base --json
 ```
 
-**Status:** architecture and feasibility research; no production implementation or installable package yet. Conformance is not a guarantee of trust, factual accuracy, security, authenticity or permission. No target data is to be modified or external sources fetched during assessment.
+The foundation inspects the exact `knowledge.md` at the selected root and checks its manifest structure with the locally packaged, pinned FAK draft. Use `--help` for the supported options. The first slice assesses manifests on Linux, Windows and macOS. Directory aliases can select a root, and a manifest file alias can resolve to a regular file directly in that root. Unavailable or out-of-scope inputs are reported as unconfirmed.
+
+Whole-base FAK and applicable OKF checks remain incomplete, so every assessment exits 2. The report distinguishes established violations from work that could not be confirmed and records effective local policy when available. Catalog traversal, membership and source reconciliation, broader OKF checks, and advisory lint are planned. The package is private and intended for development and review.
 
 ## Project knowledge
 
-This repository dogfoods FAK. Begin with the [knowledge manifest](knowledge.md), [catalog](catalog/index.md) or [knowledge-base home](docs/project/home.md). The [architecture](docs/architecture/architecture.md), [decision register](docs/decisions/decision-register.md), [requirements](docs/requirements/requirements.md), [research](docs/research/technology-evidence.md) and [roadmap](docs/planning/roadmap.md) support maintainers, reviewers and agent contributors. Research POCs under research/ are intentionally isolated.
+Begin with the [knowledge manifest](knowledge.md), [catalog](catalog/index.md), or [knowledge-base home](docs/project/home.md). See the [architecture](docs/architecture/architecture.md), [requirements](docs/requirements/requirements.md), [roadmap](docs/planning/roadmap.md), and [foundation change](openspec/changes/archive/2026-12-29-establish-fak-conform-foundation/proposal.md). Historical feasibility research remains isolated under `research/`.
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md). Report issues through [GitHub Issues](https://github.com/NephosIntegration/Formula.Agentic.Knowledge.CLI.Conformance/issues). Review the [seed adoption record](docs/planning/seed-review.md) before accepting the initial baseline. License and rights review are maintainer responsibilities; no license is assumed for this new repository.
+See [the contribution guide](CONTRIBUTING.md) and [agent guidance](AGENTS.md). Report issues on [GitHub](https://github.com/NephosIntegration/Formula.Agentic.Knowledge.CLI.Conformance/issues). See the [Apache 2.0 license](LICENSE).

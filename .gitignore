@@ -1,4 +1,4 @@
-# Isolated investigation/build outputs; no active root Node package yet.
+# Local dependency, build and test outputs.
 node_modules/
 dist/
 coverage/
@@ -11,3 +11,6 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+
+# Local npm pack output
+/*.tgz

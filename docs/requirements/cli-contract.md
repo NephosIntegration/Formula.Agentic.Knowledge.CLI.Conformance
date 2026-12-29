@@ -13,9 +13,11 @@ tags:
 
 # CLI interface and reporting direction
 
-These requirements and examples describe the planned single-operation CLI under CLI-D028. The [initial JSON Schema and examples](report/README.md) are a review proposal. The exact diagnostic registry and report runtime remain future work.
+These requirements and examples describe the full target interface under CLI-D028. The [foundation change](../../openspec/changes/archive/2026-12-29-establish-fak-conform-foundation/proposal.md) implements a subset for the first manifest assessment. The [draft JSON Schema and examples](report/README.md) also cover later capabilities.
 
 ## Invocation
+
+These examples include future options. Run the foundation executable with `--help` for its available options.
 
 ```sh
 fak-conform

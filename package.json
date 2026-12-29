@@ -1,0 +1,26 @@
+{
+  "name": "fak-conform",
+  "version": "0.0.0-foundation",
+  "private": true,
+  "description": "Read-only first manifest assessment for Formula Agentic Knowledge.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": { "node": ">=24.15.0 <25" },
+  "packageManager": "npm@11.12.1",
+  "bin": { "fak-conform": "dist/cli.js" },
+  "files": ["dist", "assets"],
+  "scripts": {
+    "build": "tsc && node dist/contract.js",
+    "test": "npm run build && node --test \"test/*.test.mjs\"",
+    "test:package": "npm run build && node test-support/installed.mjs"
+  },
+  "dependencies": {
+    "ajv": "8.18.0",
+    "commander": "15.1.0",
+    "yaml": "2.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "24.12.0",
+    "typescript": "7.1.2"
+  }
+}

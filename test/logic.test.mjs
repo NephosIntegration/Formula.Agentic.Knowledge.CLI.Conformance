@@ -1,0 +1,120 @@
+/**
+ * Focused tests for evidence conversion and complete report states that this
+ * slice deliberately cannot emit from a real base. The assertions pin the
+ * behavior without re-implementing YAML or report logic in the fixtures.
+ */
+import assert from "node:assert/strict";
+import test from "node:test";
+import { diagnostics } from "../dist/diagnostics.js";
+import { selectPolicy } from "../dist/policy.js";
+import { evaluate } from "../dist/report.js";
+import { parseBoundedYaml, unavailableNumber } from "../dist/yaml-input.js";
+
+test("YAML keeps ordinary decimal round-trips and marks values that lose precision", () => {
+  const accepts = [
+    ["-0", 0], ["0e1000000", 0], ["0.1", 0.1], ["+1.2300e-2", 0.0123],
+    ["1e-200", 1e-200], ["1e20", 1e20], ["0.1000000000000000055511151231257827021181583404541015625", 0.1], ["1.25e-1", 0.125], ["-2.50", -2.5], ["!!float 1", 1],
+    ["9007199254740992", 9007199254740992], ["0o400000000000000000", 9007199254740992],
+    ["0x20000000000000", 9007199254740992], ["5.9604644775390625e-8", 2 ** -24],
+  ];
+  for (const [lexeme, value] of accepts) {
+    const parsed = parseBoundedYaml(`sample: ${lexeme}`);
+    assert.ok(parsed.mapping);
+    assert.ok(parsed.mapping.sample === value, lexeme);
+    assert.equal(parsed.precisionUnconfirmed, false, lexeme);
+  }
+  for (const lexeme of ["9007199254740993", "-9007199254740993", "0x20000000000001",
+    "0.12500000000000001", "1e-400", "1e400", "5e-324", "4.9406564584124654e-324",
+    "!!float 1000000000000000100",
+    "!!float 9007199254740993"]) {
+    const parsed = parseBoundedYaml(`sample: ${lexeme}`);
+    assert.ok(parsed.precisionUnconfirmed, lexeme);
+    assert.equal(parsed.mapping.sample, unavailableNumber, lexeme);
+  }
+  assert.equal(parseBoundedYaml('x: "9007199254740993"').mapping.x, "9007199254740993");
+  assert.equal(parseBoundedYaml("x: ! 123").mapping.x, "123");
+  assert.ok(parseBoundedYaml("x: !!float xyz").syntaxInvalid);
+});
+
+test("aliases preserve declared data without YAML merge or object constructors", () => {
+  const parsed = parseBoundedYaml("a: &anchor { k: 2 }\nb: *anchor\nc: { <<: *anchor, __proto__: 3 }");
+  assert.equal(parsed.mapping.b.k, 2);
+  assert.equal(parsed.mapping.c["<<"].k, 2);
+  assert.equal(parsed.mapping.c.__proto__, 3);
+  assert.equal(Object.getPrototypeOf(parsed.mapping.c), null);
+  assert.ok(parseBoundedYaml("a: &anchor { k: *anchor }").logicalInvalid);
+  assert.ok(parseBoundedYaml("a: { true: value }").logicalInvalid);
+  assert.ok(parseBoundedYaml("a: { k: 1, k: 2 }").syntaxInvalid);
+  assert.ok(parseBoundedYaml("a: !!map []").syntaxInvalid);
+  assert.ok(parseBoundedYaml("a: !!int abc").syntaxInvalid);
+  assert.ok(parseBoundedYaml('a: "\\uD800"').logicalInvalid);
+  const repeated = "a: &a [0,0,0,0,0,0,0,0,0,0]\nb: &b [*a,*a,*a,*a,*a,*a,*a,*a,*a,*a]\n" +
+    "c: &c [*b,*b,*b,*b,*b,*b,*b,*b,*b,*b]\nd: [*c,*c,*c,*c,*c,*c,*c,*c,*c,*c]";
+  assert.ok(parseBoundedYaml(repeated).incomplete);
+});
+
+test("report uses one occurrence list for policy and preserves complete-state exit rules", () => {
+  const evidence = {
+    scope: { kind: "LOCAL_BASE", description: "Synthetic scope" },
+    findings: [{ key: "structure", message: "Synthetic violation" }],
+    lintRequested: false, limitations: [],
+  };
+  const complete = () => evaluate(evidence, "test", true).summary;
+  evidence.policy = selectPolicy("STRICT", false, undefined, evidence.findings);
+  assert.equal(complete().exitCode, 1);
+  evidence.policy = selectPolicy("EXPLICIT", false, {
+    validate: { suppress: [diagnostics.structure.code] },
+  }, evidence.findings);
+  assert.equal(complete().conformance, "NONCONFORMANT");
+  assert.equal(complete().exitCode, 0);
+
+  evidence.findings = [];
+  for (const gate of [false, true]) {
+    evidence.findings.length = 0;
+    evidence.policy = selectPolicy("EMBEDDED", gate, {
+      common: { suppress: ["FAK-COMMON-ADVISORY-UNREGISTERED"] },
+    }, evidence.findings);
+    assert.equal(complete().exitCode, gate ? 1 : 0);
+  }
+  evidence.findings.length = 0;
+  evidence.policy = selectPolicy("EMBEDDED", true, {
+    common: { suppress: ["FAK-COMMON-ADVISORY-UNREGISTERED", diagnostics.unknownSuppression.code] },
+  }, evidence.findings);
+  assert.equal(complete().total.suppressed, 1);
+  assert.equal(complete().exitCode, 0);
+});
+
+test("finished normative work still requires evidence for a conformant summary", () => {
+  const evidence = {
+    scope: { kind: "LOCAL_BASE", description: "Synthetic scope" },
+    policy: selectPolicy("STRICT", false, undefined, []),
+    findings: [],
+    lintRequested: false,
+    limitations: [],
+  };
+  assert.equal(evaluate(evidence, "test", true).summary.conformance, "CONFORMANT");
+
+  // Each case isolates one prerequisite so that normativeComplete alone
+  // cannot make the final report conformant.
+  const gaps = {
+    scope: { scope: undefined },
+    policy: { policy: undefined },
+    limitation: { limitations: [{ capability: "FAK", reason: "Required evidence unavailable" }] },
+    operationalFailure: { findings: [{ key: "read", message: "Required read failed" }] },
+    intent: { lintRequested: undefined },
+  };
+  for (const [reason, gap] of Object.entries(gaps)) {
+    const partial = { ...evidence, ...gap };
+    const { complete, conformance, policyPassed, exitCode } = evaluate(partial, "test", true).summary;
+    assert.deepEqual({ complete, conformance, policyPassed, exitCode }, {
+      complete: false, conformance: "UNDETERMINED", policyPassed: false, exitCode: 2,
+    }, reason);
+
+    partial.findings = [...partial.findings, { key: "structure", message: "Established violation" }];
+    const withViolation = evaluate(partial, "test", true).summary;
+    assert.equal(withViolation.conformance, "NONCONFORMANT", reason);
+    assert.equal(withViolation.complete, false, reason);
+    assert.equal(withViolation.policyPassed, false, reason);
+    assert.equal(withViolation.exitCode, 2, reason);
+  }
+});
