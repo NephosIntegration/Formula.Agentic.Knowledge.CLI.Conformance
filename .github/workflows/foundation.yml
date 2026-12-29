@@ -45,7 +45,20 @@ jobs:
         run: node "$RUNNER_TEMP/fak-npm/node_modules/npm/bin/npm-cli.js" ci
       - name: Build and exercise CLI behavior
         shell: bash
-        run: node "$RUNNER_TEMP/fak-npm/node_modules/npm/bin/npm-cli.js" test
+        run: |
+          log="$RUNNER_TEMP/foundation-tests.log"
+          if node "$RUNNER_TEMP/fak-npm/node_modules/npm/bin/npm-cli.js" test > "$log" 2>&1; then
+            cat "$log"
+          else
+            cat "$log"
+            # Keep the diagnostic available through check annotations as well as the full job log.
+            detail=$(tail -c 2400 "$log")
+            detail=${detail//%/%25}
+            detail=${detail//$'\r'/%0D}
+            detail=${detail//$'\n'/%0A}
+            printf '::error::%s\n' "$detail"
+            exit 1
+          fi
       - name: Exercise clean tarball installation and offline installed assessment
         shell: bash
         run: node "$RUNNER_TEMP/fak-npm/node_modules/npm/bin/npm-cli.js" run test:package
