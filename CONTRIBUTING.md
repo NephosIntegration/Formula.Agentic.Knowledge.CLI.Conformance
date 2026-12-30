@@ -28,6 +28,14 @@ Review the [first implementation change](openspec/changes/archive/2026-12-29-est
 
 ## Build and verify the CLI
 
+For a run that must exercise real filesystem permission denials, set
+`FAK_REQUIRE_PERMISSION_DENIAL=1` before running `npm test`. On Windows use a
+non-elevated PowerShell on local NTFS, set the variable with
+`$env:FAK_REQUIRE_PERMISSION_DENIAL = '1'`, and ensure the test process can
+change ACLs on its own disposable files under `TEMP`. On POSIX use an
+unprivileged test process. The tests check effective denial before invoking
+the CLI. The variable turns permission fixture setup skips into failures.
+
 Use Node 24.15.0 or a later 24.x and npm 11.12.1. Run `npm ci`, `npm test` and `npm run test:package` at the repository root. The build compiles the strict NodeNext TypeScript in `src/` to ESM in `dist/` and verifies the packaged schemas and their accompanying license. The test command exercises the built executable and internal units. The package check installs the tarball into a temporary prefix with normal npm dependency resolution. It then invokes the resulting bin with a process-level network sentinel.
 
 `src/limits.ts` is the shared defaults definition. `src/diagnostics.ts` owns the meanings and metadata of emitted codes. Changes to pinned schema bytes require a reviewed upstream update and the steps in [bundled asset provenance](assets/fak/README.md). See [implementation evidence and remaining platform work](openspec/changes/archive/2026-12-29-establish-fak-conform-foundation/design.md#implementation-evidence) before making any compatibility claim.

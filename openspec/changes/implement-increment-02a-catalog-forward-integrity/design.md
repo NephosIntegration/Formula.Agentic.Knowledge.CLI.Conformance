@@ -43,3 +43,44 @@ Hosted verification on implementation commit `6618c5c` exercised the executable 
 | Windows x64, Node 24.15.0 | 22 passed, three permission fixture skips, installed package passed. The runner retained read access after the ACL changes, leaving real Windows denial unverified. Case, file alias and directory junction fixtures ran. |
 
 The concurrent-edit tests make a deterministic edit inside a real read callback. They demonstrate rejection of observed changes. Strict OpenSpec 2.4.2 validation, schema-byte comparison to the approved pin, scenario ID checks and Git whitespace checks passed. Reverse integrity, provider-native and cross-base resolution, selector interpretation and remaining OKF coverage stay outside the verified behavior.
+
+### M-01 local Windows permission verification
+
+Local verification used production code at `8846a09c082ea9afdf97b2af715d3ea33deeb80c` on Windows x64 (NT build 26300), local NTFS, PowerShell 7.7.0, Node.js 24.15.0 and npm 11.12.1. The process ran outside the application sandbox under a non-elevated Windows token without backup or restore privilege. The exercise used disposable synthetic files under a dedicated scratch directory.
+
+The baseline helper's `icacls.exe $file /deny '*S-1-1-0:(RD)'` returned success in the application sandbox, but ACL readback lacked the deny entry and the file remained readable. The same command outside the sandbox added the explicit Everyone read-data deny. A separate Node read failed at open with `EPERM` and an independent .NET `File.ReadAllBytes` probe failed with access denied (`0x80070005`). The hosted runner's three permission skips remain fixture setup results. The cause of its retained access and its real-denial behavior remain unverified.
+
+Use a non-elevated PowerShell, a writable local NTFS scratch directory for `TEMP` and `TMP`, and the locked project dependencies. In the exercise, the offline npm cache lacked a required tarball, so the build used the installed dependencies from another checkout of the pinned revision. From the CLI checkout, the baseline commands were:
+
+```powershell
+npm ls --all
+npm run build
+node --test --test-name-pattern 'OS-denied|real catalog permission|denied boundary' test/cli.test.mjs
+```
+
+With the test improvement applied, the commands were:
+
+```powershell
+$env:FAK_REQUIRE_PERMISSION_DENIAL = '1'
+npm test
+node --test --test-name-pattern 'OS-denied|real catalog permission|denied boundary|denied managed source' test/cli.test.mjs
+```
+
+| Run | Observed |
+| --- | --- |
+| Baseline in the application sandbox | Zero passed, three fixture setup skips. The CLI denial assertions did not run. |
+| Baseline under the non-elevated token | Three passed, zero skipped. Real read denial was established before all three CLI assessments. |
+| Required-denial control in the application sandbox, filtered to `OS-denied` | Exit 1, one fixture setup failure, zero skipped. The CLI denial assertions did not run. |
+| Full suite with required denial under the non-elevated token | 25 passed, one unrelated file-symlink setup skip. All four permission tests passed. |
+| Focused repeat with required denial under the non-elevated token | Four passed, zero skipped. |
+
+A separate synthetic audit used an independent Node open before each assessment, verified the target still existed, and invoked `node dist/cli.js` in each fixture root in both terminal and `--json` modes.
+
+| Denied file | Observed reporting |
+| --- | --- |
+| Selected root manifest | `MANIFEST_UNAVAILABLE` with a permission reason, no manifest-absence finding, and conformance `UNDETERMINED`. |
+| Eligible catalog candidate | `CATALOG_EVIDENCE_UNAVAILABLE` at the candidate. Advertised home eligibility remained unconfirmed. A separate continuity violation was retained in JSON, hidden by default terminal suppression and unsuppressed in strict JSON. |
+| Nested-base manifest | `CATALOG_EVIDENCE_UNAVAILABLE` at the child boundary. The parent continuity violation remained and the child record produced no parent diagnostic. |
+| Designated managed source | `MANAGED_SOURCE_UNAVAILABLE` at the designating entry with a permission reason and FAK limitation. A separate source identity mismatch remained visible. |
+
+All four cases reported incomplete assessment, policy did not pass, and process and report exit code 2. The three cases with independent normative violations reported `NONCONFORMANT`. Path and metadata comparisons around assessment and full file hashes after ACL restoration matched for the synthetic bases. Removing the explicit deny with `icacls.exe $file /remove:d '*S-1-1-0'` restored ACL listings and readable controls, and the scratch fixtures were removed. These checks compare observed state and do not trace transient writes. This exercise covers file-data denial on one local Windows NTFS environment. Directory-enumeration denial, other Windows filesystems and a fresh packaged install were outside the local run.
