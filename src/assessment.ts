@@ -177,13 +177,14 @@ function assessManifest(metadata: Mapping, evidence: Evidence): void {
  * embedded policy only after obtaining a usable mapping for a marked file.
  */
 function inspectManifest(root: string, evidence: Evidence): Mapping | undefined {
-  const frontmatter = readManifest(root, readFrontmatter);
-  if (!frontmatter) {
-    add(evidence, "missing", "The selected root has no exact knowledge.md entry. Check the filename or choose the intended root with --base-path.");
+  const inspected = readManifest(root, (fd, path) => ({ frontmatter: readFrontmatter(fd), path }));
+  if (!inspected) {
+    add(evidence, "manifestEntry", "The selected root has no exact knowledge.md entry. Check the filename or choose the intended root with --base-path.");
     return undefined;
   }
+  const { frontmatter, path: manifestPath } = inspected;
   if (frontmatter.kind === "unmarked") {
-    add(evidence, "missing", "knowledge.md must contain an x-fak-knowledge-base marker in its YAML frontmatter.");
+    add(evidence, "envelope", "knowledge.md must contain an x-fak-knowledge-base marker in its YAML frontmatter.");
     return undefined;
   }
   if (frontmatter.kind !== "yaml") {
@@ -197,7 +198,7 @@ function inspectManifest(root: string, evidence: Evidence): Mapping | undefined 
     if (parsed.syntaxInvalid || parsed.logicalInvalid || parsed.incomplete || !parsed.mapping) {
       add(evidence, "read", "The presence of the FAK manifest marker could not be established.");
     } else {
-      add(evidence, "missing", "knowledge.md must contain an x-fak-knowledge-base marker in its YAML frontmatter.");
+      add(evidence, "envelope", "knowledge.md must contain an x-fak-knowledge-base marker in its YAML frontmatter.");
     }
     return undefined;
   }
@@ -211,7 +212,7 @@ function inspectManifest(root: string, evidence: Evidence): Mapping | undefined 
     assessManifest(parsed.mapping, evidence);
     const declaration = parsed.mapping[marker];
     if (isMapping(declaration) && evidence.specification?.contractVersion === contract.contractVersion) {
-      assessCatalog(root, declaration, evidence);
+      assessCatalog(root, manifestPath, declaration, evidence);
     } else {
       evidence.limitations.push({ capability: "FAK", reason: "Catalog assessment requires a supported manifest declaration." });
     }
@@ -290,8 +291,9 @@ export function assess(invocation: Invocation, evidence: Evidence): void {
     metadata = inspectManifest(root, evidence);
   } catch (error) {
     if (!(error instanceof InputError)) throw error;
-    if (evidence.scope) add(evidence, "read", error.message);
-    else evidence.findings.push({ key: "root", message: error.message });
+    if (evidence.scope) {
+      add(evidence, error.kind === "manifestKind" ? "manifestEntry" : "read", error.message);
+    } else evidence.findings.push({ key: "root", message: error.message });
   }
 
   if (!evidence.scope) {
@@ -305,14 +307,14 @@ export function assess(invocation: Invocation, evidence: Evidence): void {
   if (evidence.specification?.contractVersion !== contract.contractVersion) {
     evidence.limitations.push({ capability: "FAK", reason: "Catalog and forward assessment need supported manifest evidence." });
   }
-  const blocking = evidence.findings.find(({ key }) => ["missing", "read", "precision", "assets", "unsupported"].includes(key));
+  const blocking = evidence.findings.find(({ key }) => ["manifestEntry", "read", "precision", "assets", "unsupported"].includes(key));
   if (blocking) {
     evidence.limitations.unshift(
       { capability: "FAK", reason: blocking.message, ...(blocking.location && { location: blocking.location }) },
     );
     // Asset availability and unsupported FAK versions do not undo observed
     // OKF representation facts. Missing or incomplete evidence affects both.
-    if (["missing", "read", "precision"].includes(blocking.key)) {
+    if (["manifestEntry", "read", "precision"].includes(blocking.key)) {
       evidence.limitations.unshift({ capability: "OKF", reason: blocking.message });
     }
   }

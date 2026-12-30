@@ -38,9 +38,9 @@ Scenario: Explicit selection
   Then it assesses that root instead of cwd
 
 Scenario: No manifest at target
-  Given the target root has no expected manifest
+  Given reliable inspection establishes that the target root lacks an exact knowledge.md entry
   When fak-conform executes there
-  Then it reports the failure and exits 2
+  Then it reports a normative manifest entry violation and exits 2
   And it does not search ancestors or descendants for another root
 
 Scenario: In-scope applicable entities
@@ -79,11 +79,11 @@ Scenario: Unsupported version is not a fabricated violation
 
 Under the [approved implementation baseline](../planning/implementation-proposal.md#supported-specification-baseline), require an owned managed source to reconcile by actual destination and identity with one or more eligible canonical managed designations in its own catalog. An orphan requires sufficient evidence of both ownership and absence. The CLI assesses one selected base. Its own boundary recognition avoids false attribution and is subject to CLI-D036. A positive match can settle one source's reverse check even if the catalog inspection is incomplete.
 
-Use the selected manifest and verified collection evidence to establish membership. Physical location alone and a conventional filename are insufficient. Investigate a plausible independent subtree only as necessary for the selected assessment, using a relevant declaration or equivalent reliable evidence. A confirmed independent subtree is excluded from the selected base's catalog and managed-source assessment. Do not enumerate it for reverse reconciliation, assess its overall conformance or include its internal diagnostics. Keep authorized, explicitly designated forward dependencies separate. When a marked candidate’s ownership may be elsewhere, a separate bounded inquiry may consider an eligible designation from a relevant, independently identifiable local base. The designation informs ownership and cannot satisfy the reverse obligation of an established selected-base source. Preserve an unconfirmed result where ownership or designation evidence remains insufficient. See MSI-012–015 for candidate-specific OpenSpec coverage.
+Use the selected manifest and verified collection evidence to establish membership. Physical location and the exact `knowledge.md` name alone are insufficient. Investigate a plausible independent subtree only as necessary for the selected assessment, using a relevant declaration or equivalent reliable evidence. A confirmed independent subtree is excluded from the selected base's catalog and managed-source assessment. Do not enumerate it for reverse reconciliation, assess its overall conformance or include its internal diagnostics. Keep authorized, explicitly designated forward dependencies separate. When a marked candidate’s ownership may be elsewhere, a separate bounded inquiry may consider an eligible designation from a relevant, independently identifiable local base. The designation informs ownership and cannot satisfy the reverse obligation of an established selected-base source. Preserve an unconfirmed result where ownership or designation evidence remains insufficient. See MSI-012–015 for candidate-specific OpenSpec coverage.
 
 | Boundary evidence | Selected-base assessment |
 |---|---|
-| Reliably unmarked document using the conventional filename | It supplies no marker or boundary. Continue using other reliable membership evidence. |
+| Reliably unmarked document at the expected manifest name | It supplies no marker or boundary. Continue using other reliable membership evidence. |
 | Malformed or unreadable content prevents establishing marker presence | Do not treat the document as unmarked. Leave affected membership unconfirmed unless independently established. |
 | Reliably marked but invalid manifest | Invalid data does not establish independence or parent ownership. Independently reliable identity and boundary evidence can suffice even if unrelated manifest fields fail. Do not report child-internal diagnostics as selected-base findings. |
 | Recognizable manifest but unresolved identity or boundary | Do not claim parent ownership or child exclusion. Report the impact on required checks. |
@@ -107,7 +107,7 @@ Scenario: Established nested boundary
 
 Scenario: Conventional filename without a participation marker
   Given an ordinary document is reliably unmarked
-  And it uses the conventional manifest filename
+  And it uses the expected manifest filename
   When evaluating whether its directory is a separate base
   Then the document supplies no evidence of a boundary
 

@@ -11,9 +11,10 @@ import {
 import { dirname, isAbsolute, join, parse, sep } from "node:path";
 import { limits } from "./limits.js";
 
-type InputFailure = "absent" | "dangling" | "excluded" | "outside" | "type" | "changed" | "denied" | "loop" | "encoding" | "unavailable" | "limit";
+type InputFailure = "manifestKind" | "absent" | "dangling" | "excluded" | "outside" | "type" | "changed" | "denied" | "loop" | "encoding" | "unavailable" | "limit";
 
 const messages: Record<InputFailure, string> = {
+  manifestKind: "The exact knowledge.md entry does not reach a regular file.",
   absent: "The required entry or its destination could not be found.",
   dangling: "An existing link has an unavailable destination.",
   excluded: "The route enters content excluded from this assessment.",
@@ -127,17 +128,19 @@ function inRegularFile<T>(destination: string, read: (fd: number) => T): T {
  * Resolve the exact-name manifest before opening it. A same-directory alias
  * still supplies the selected root's manifest. Descendant or external
  * destinations do not establish a root manifest in this slice. That keeps
- * the manifest directory and locator anchor together without probing for
- * nested bases. An existing but unresolved entry raises an input error.
+ * the locator anchor at the declaring root. An unresolved link raises
+ * an input error, while reliable entry absence returns undefined. Give
+ * the reader the actual path so catalog discovery can exclude the manifest.
  */
-export function readManifest<T>(root: string, read: (fd: number) => T, spend?: () => void): T | undefined {
+export function readManifest<T>(root: string, read: (fd: number, path: string) => T, spend?: () => void): T | undefined {
   return access(() => {
     if (!hasExactEntry(root, "knowledge.md", spend)) return undefined;
     const candidate = join(root, "knowledge.md");
     const destination = resolveLocal(root, root, ["knowledge.md"], spend ?? (() => {}), () => {}, true);
     if (dirname(destination.path) !== root) throw new InputError("outside");
-    const result = inRegularFile(destination.path, read);
-    verifyPath(candidate, destination.path);
+    if (destination.kind !== "file") throw new InputError("manifestKind");
+    const result = afterObservation(() => inRegularFile(destination.path, (fd) => read(fd, destination.path)));
+    afterObservation(() => verifyPath(candidate, destination.path));
     return result;
   });
 }

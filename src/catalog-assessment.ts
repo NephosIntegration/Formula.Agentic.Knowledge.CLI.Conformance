@@ -5,7 +5,7 @@
  * The report gets findings and scope limitations through the foundation's
  * Evidence object. No managed-source inventory is built from the filesystem.
  */
-import { basename, join, relative, sep } from "node:path";
+import { basename, dirname, join, relative, sep } from "node:path";
 import { loadCollectionValidators } from "./contract.js";
 import type { Artifact, DiagnosticKey } from "./diagnostics.js";
 import { addressedUnit, identity } from "./identity.js";
@@ -14,9 +14,10 @@ import {
   InputError, directoryEntries, localComponents, readManifest, readResolvedFile, resolveLocal,
 } from "./local-input.js";
 import type { Evidence } from "./report.js";
-import { isMapping, parseBoundedYaml, readFrontmatter, unknownValue, type Mapping } from "./yaml-input.js";
+import { isMapping, parseBoundedYaml, readFrontmatter, unknownValue, type Mapping, type ParsedYaml } from "./yaml-input.js";
 
 const baseMarker = "x-fak-knowledge-base";
+const registryMarker = "x-fak-registry";
 const entryMarker = "x-fak-catalog-entry";
 const sourceMarker = "x-fak-source-id";
 const manifestLocation = { path: "knowledge.md", artifactType: "MANIFEST" };
@@ -24,7 +25,12 @@ type Validators = ReturnType<typeof loadCollectionValidators>;
 
 /** List entries under the verified root with exact pinned discovery names. */
 function eligibleMarkdown(name: string): boolean {
-  return name.endsWith(".md") && name !== "index.md" && name !== "log.md" && !name.startsWith(".");
+  return name.endsWith(".md") && !excludedName(name);
+}
+
+/** Exclude reserved names before attempting indirection through them. */
+function excludedName(name: string): boolean {
+  return name === "index.md" || name === "log.md" || name.startsWith(".");
 }
 
 /** Use only safe base-relative display paths. Never report a link target outside scope. */
@@ -123,11 +129,14 @@ function assessSource(
       return;
     }
     const parsed = parseBoundedYaml(frontmatter.text, sourceMarker);
-    if (parsed.syntaxInvalid || parsed.logicalInvalid || !parsed.mapping) {
+    if (parsed.syntaxInvalid || parsed.logicalInvalid) {
       finding(evidence, "sourceRecord", "The designated managed document has invalid YAML or logical metadata.", entry);
     }
     if (parsed.incomplete || parsed.precisionUnconfirmed) {
       gap(evidence, "sourceUnavailable", "Managed-source representation evidence reached a local processing limit.", entry);
+      // Projection may stop without producing a mapping. That is a limit,
+      // and any independently observed invalid value was reported above.
+      if (!parsed.mapping) return;
     }
 
     const metadata = parsed.mapping;
@@ -165,12 +174,13 @@ function assessSource(
 /**
  * Assess the selected collection with per-invocation budgets. The catalog
  * is traversed once by canonical location. Keep only observed unit IDs
- * (for collisions and advertisements) and boundary judgments. Expected
+ * (for collisions and advertisements), boundary judgments, and evidence
+ * needed to classify known registry routes. Expected
  * filesystem failures are reported at the smallest affected route so
  * independently established evidence survives; unexpected errors propagate
  * to the foundation's fatal-assessment handler.
  */
-export function assessCatalog(root: string, manifest: Mapping, evidence: Evidence): void {
+export function assessCatalog(root: string, manifestPath: string, manifest: Mapping, evidence: Evidence): void {
   let remaining = limits.collectionSteps;
   let reads = limits.collectionReads;
   const spend = () => { if (--remaining < 0) throw new InputError("limit"); };
@@ -230,6 +240,10 @@ export function assessCatalog(root: string, manifest: Mapping, evidence: Evidenc
   const observed = new Map<string, (Artifact | undefined)[]>();
   const directories = new Set<string>();
   const files = new Set<string>();
+  const registryRoutes = new Set<string>();
+  // A same-directory registry alias may be listed after its target. Hold
+  // only marked registry-role candidates whose eligible route is unresolved.
+  const pendingRegistry = new Map<string, ParsedYaml>();
   const active = new Set<string>();
 
   /** An unknown record or boundary can hide a qualifying catalog member. */
@@ -240,7 +254,7 @@ export function assessCatalog(root: string, manifest: Mapping, evidence: Evidenc
 
   /** Project reliable entry metadata and evaluate independent local relationships. */
   function inspect(path: string): void {
-    if (files.has(path)) return;
+    if (path === manifestPath || files.has(path)) return;
     files.add(path);
     spendRead();
     const artifact = location(root, path, "CATALOG_ENTRY");
@@ -251,6 +265,19 @@ export function assessCatalog(root: string, manifest: Mapping, evidence: Evidenc
       return;
     }
     const parsed = parseBoundedYaml(frontmatter.text, entryMarker);
+    const metadata = parsed.mapping;
+    if (metadata && metadata.type === "Knowledge Base Registry" &&
+        Object.hasOwn(metadata, registryMarker)) {
+      if (registryRoutes.has(path)) return;
+      if (Object.hasOwn(metadata, entryMarker)) pendingRegistry.set(path, parsed);
+      return;
+    }
+    assessEntry(path, parsed);
+  }
+
+  /** Evaluate entry facts after resolving known manifest and registry roles. */
+  function assessEntry(path: string, parsed: ParsedYaml): void {
+    const artifact = location(root, path, "CATALOG_ENTRY");
     const metadata = parsed.mapping;
     const marked = parsed.marked || (metadata && Object.hasOwn(metadata, entryMarker));
     if (!marked) {
@@ -344,16 +371,24 @@ export function assessCatalog(root: string, manifest: Mapping, evidence: Evidenc
     active.add(directory);
     try {
       for (const entry of directoryEntries(directory, spend)) {
-        if (entry.name.startsWith(".")) continue;
+        if (excludedName(entry.name)) continue;
         if (!entry.isDirectory() && !entry.isSymbolicLink() && !eligibleMarkdown(entry.name)) continue;
-        const artifact = location(root, join(directory, entry.name), "CATALOG");
+        const route = join(directory, entry.name);
+        if (route === manifestPath || (directory === root && entry.name === "knowledge.md")) continue;
+        const artifact = location(root, route, "CATALOG");
         try {
           const actual = resolveLocal(catalog, directory, [entry.name], spend, (path, kind) => {
-            if (basename(path).startsWith(".")) throw new InputError("excluded");
+            if (excludedName(basename(path))) throw new InputError("excluded");
             if (kind === "directory") allowDirectory(path);
           }, true);
           if (actual.kind === "directory") walk(actual.path, depth + 1);
           else if (actual.kind === "file" && eligibleMarkdown(entry.name) && eligibleMarkdown(basename(actual.path))) {
+            // An exact-name, same-directory route is location evidence.
+            // Only metadata already read by catalog discovery can establish
+            // the registry role; the CLI never locates or validates a registry.
+            if (entry.name === "registry.md" && dirname(actual.path) === directory) {
+              registryRoutes.add(actual.path);
+            }
             inspect(actual.path);
           }
         } catch (error) {
@@ -373,6 +408,9 @@ export function assessCatalog(root: string, manifest: Mapping, evidence: Evidenc
   } catch (error) {
     if (!(error instanceof InputError)) throw error;
     incomplete(error.message, location(root, catalog, "CATALOG"));
+  }
+  for (const [path, parsed] of pendingRegistry) {
+    if (!registryRoutes.has(path)) assessEntry(path, parsed);
   }
   for (const duplicates of observed.values()) {
     if (duplicates.length < 2) continue;

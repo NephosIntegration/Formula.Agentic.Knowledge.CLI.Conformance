@@ -16,3 +16,10 @@
 - [x] 3.2 Validate OpenSpec strictly, record evidence and limitations, and open a draft implementation PR.
 
 Slice B remains separately gated and is outside these tasks.
+
+## 4. Remediation and pin adoption
+
+- [x] Verify the approved upstream snapshot and reconcile H-01 with the selected-base naming and catalog rules.
+- [x] Integrate M-01 local Windows evidence without requiring hosted fixture provisioning.
+- [x] Add M-02 boundary coverage and L-01 alias cases. Document the L-02 ceilings and correct the YAML projection limit outcome.
+- [ ] Record current Linux and hosted Windows evidence and prepare the final local Windows required-denial rerun.

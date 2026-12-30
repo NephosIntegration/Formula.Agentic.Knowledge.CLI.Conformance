@@ -10,7 +10,7 @@ import { Ajv2020, type ValidateFunction } from "ajv/dist/2020.js";
 
 export const contract = Object.freeze({
   contractVersion: "0.1.0-draft.1",
-  sourceRevision: "0962e6bb4262ec9ab33f74cfdd971e1fc821ec92",
+  sourceRevision: "2f1719c4ef6b740ec09335633ca76e1d126ebd4a",
   okfRevision: "dfef2d1572aba0f9a1b7d305f6cf02836b62cce1",
 });
 

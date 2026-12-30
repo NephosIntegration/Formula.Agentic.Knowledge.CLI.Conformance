@@ -2,7 +2,7 @@
 
 ### Requirement: Bounded catalog discovery
 
-The CLI SHALL resolve the supported manifest-relative catalog locator under pinned FAK §§5.1–5.2. It SHALL enumerate only exact eligible paths in authorized scope and inside the actual catalog root. It SHALL check resolved indirection before descent and stop on active-path cycles. It SHALL distinguish proven catalog absence or invalidity from inconclusive evidence and disclose incomplete discovery.
+The CLI SHALL resolve the supported manifest-relative catalog locator under pinned FAK §§5.1–5.2. It SHALL enumerate only exact eligible paths in authorized scope and inside the actual catalog root. It SHALL exclude known manifest and registry artifacts independently of catalog markers. It SHALL check resolved indirection before descent and stop on active-path cycles. It SHALL distinguish proven catalog absence or invalidity from inconclusive evidence and disclose incomplete discovery.
 
 #### Scenario: CAT-001 Flat split and deep layouts
 
@@ -94,3 +94,11 @@ The CLI SHALL assess eligible marked entries under pinned frontmatter, envelope 
 - **WHEN** the CLI assesses the selected base
 - **THEN** it discloses the schema availability gap and retains the independently established identity violation
 - **AND** it does not fetch a replacement schema
+
+#### Scenario: CAT-012 Established manifest and registry artifacts remain outside catalog assessment
+
+- **GIVEN** the selected scope contains the manifest and an exact registry route with reliable registry-role metadata
+- **AND** both carry a catalog marker, while unrelated eligible catalog records use the same basenames
+- **WHEN** the CLI discovers the catalog
+- **THEN** the established manifest and registry artifacts are excluded, including supported aliases to them
+- **AND** the unrelated catalog records remain eligible

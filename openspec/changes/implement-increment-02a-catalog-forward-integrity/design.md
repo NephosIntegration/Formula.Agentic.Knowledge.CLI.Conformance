@@ -10,7 +10,7 @@ Resolve and assess the declared catalog and its local managed-source designation
 
 Use exact directory evidence before resolving local path components. Resolve link components in order and verify scope before each access. Track active descent destinations and assess repeated canonical destinations once. Keep work ceilings in the existing limits module. Increment 02A uses 250,000 collection observation steps, 4,096 frontmatter probes, 64 path components or descent levels and 32 link hops, in addition to the existing per-file YAML and directory limits. This bounds wide, deep and alias-heavy trees through configurable-in-code defaults without introducing an operator setting or a new report field. An observed read or enumeration change prevents an absence claim. CLI-D036 relies on ordinary filesystem access, with isolation and snapshot consistency supplied by the operator.
 
-Use the repository's exact conventional manifest route as a bounded nested boundary probe. This is a CLI evidence choice under CLI-D007. The FAK contract does not require that filename or make absence of that conventional entry proof that every possible base declaration was inspected. A reliable FAK declaration, valid distinct base identity and independently supportable local manifest location establish a child boundary. A reliably unmarked document supplies no boundary. An unavailable or ambiguous probe limits the selected assessment. Keep boundary probes separate from child conformance and from the selected catalog’s diagnostics.
+Use exact `knowledge.md` for root selection and authorized nested boundary probes under FAK §§3.3, 5.2 and 5.5. This pin requires the recorded directory-entry name. A same-directory alias uses the base root as the locator anchor. Reliable absence in an ordinary directory establishes no ownership or exclusion. A reliable FAK declaration, valid distinct base identity and independently supportable local manifest location establish a child boundary. A reliably unmarked document supplies no boundary. An unavailable or ambiguous probe limits the selected assessment. Keep boundary probes separate from child conformance and from the selected catalog’s diagnostics.
 
 Use the verified local manifest, catalog-entry and managed-source schemas. Preserve reliable identity and role facts for independent checks when unrelated structure is invalid. Distinguish catalog proof of absence from unavailable evidence, and forward destination availability from identity and representation violations. Forward and reference continuity checks compare identity components, with strict once-only decoding for encoded addresses. An eligible local reference can satisfy an advertised ID independently of target retrieval.
 
@@ -22,6 +22,22 @@ A partially inspected catalog can disprove neither every unobserved designation 
 
 Slice B retains its founder approval gate in the planning baseline. This implementation does not settle its positive ownership evidence or alternate-base inquiry limits.
 
+## Filename contract and resource limits
+
+[FAK PR #21](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/pull/21) establishes exact directory entries in the pinned draft at `2f1719c4ef6b740ec09335633ca76e1d126ebd4a`. The OKF pin and all bundled asset bytes are unchanged. [NAME-01–12](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/blob/2f1719c4ef6b740ec09335633ca76e1d126ebd4a/examples/conformance/0.1.0-draft.1/README.md#file-backed-manifest-and-registry-names) separate filename, content and placement. The CLI records proven missing or wrong-kind selected-root entries as the normative `INVALID_MANIFEST_ENTRY` diagnostic. This replaces the pre-adoption operational `MANIFEST_NOT_FOUND` use. The report schema and output modes are unchanged. Unresolved or denied content still reports an operational limitation.
+
+Catalog assessment excludes the selected manifest's actual file even when reached through another catalog route. An exact same-directory registry route plus the registry marker and native role in already-read catalog metadata establish registry exclusion. Registry validation, lookup and traversal remain outside this slice. Ordinary catalog entries retain both filenames at unrelated paths. Reserved and hidden names are omitted before following links. Unknown nonreserved link routes can still leave discovery incomplete when they might lead to eligible directories. Canonical path deduplication applies to catalog traversal. Each forward designation is evaluated independently, including designations of hard-linked files.
+
+| Default in `src/limits.ts` | Evidence bounded |
+|---|---|
+| 250,000 collection steps and 100,000 entries per directory | Bounds enumeration, exact spelling checks and ordered locator observations. |
+| 4,096 frontmatter probes | Bounds document reads across catalog, nested boundary, and forward source checks. |
+| 64 path components or catalog descent levels, 32 link hops | Bounds locator expansion, directory recursion and link-chain work. Active directory cycles stop earlier. |
+| 256 KiB frontmatter, 64 KiB operator configuration | Bounds input bytes needed for metadata and policy. |
+| 64 YAML levels and 10,000 YAML values | Bounds syntactic analysis and expanded logical values. A short alias graph can exceed the projection budget. |
+
+When a limit prevents assessment, the affected check stays unverified. The presence of a known invalid value or a violation elsewhere still supports a normative finding. The CLI keeps these defaults centralized for later configuration work.
+
 ## Implementation traceability
 
 | Scenarios | Source and verification |
@@ -31,7 +47,7 @@ Slice B retains its founder approval gate in the planning baseline. This impleme
 | CAT-008–010 | `src/contract.ts` verifies the pinned schemas, `src/identity.ts` separates literal IDs from typed address decoding and collection assessment keeps independent occurrences. Tests include collisions, invalid grammar and UTF-8, and eligibility with incomplete inventory. |
 | CAT-011, MSI-001–003 and RPT-001–002 | `src/catalog-assessment.ts` checks actual destinations and the source marker. `test/cli.test.mjs` checks forward identities and partial outcomes. `test-support/installed.mjs` verifies from a clean installation, including a destination-specific mismatch, asset damage, read-only tree and offline runtime. |
 
-The implemented OKF evidence covers UTF-8, exact frontmatter delimiters, safe YAML and applicable artifact type and concept filename rules from the pinned OKF §§3–4, as imposed by FAK §§2–3. Additional OKF field families and bundle-level assessment remain outside the implemented checks. Provider-specific locator interpretation and selectors remain unconfirmed. Nested manifests discovered by the exact conventional route are used only for boundary evidence.
+The implemented OKF evidence covers UTF-8, exact frontmatter delimiters, safe YAML and applicable artifact type and concept filename rules from the pinned OKF §§3–4, as imposed by FAK §§2–3. Additional OKF field families and bundle-level assessment remain outside the implemented checks. Provider-specific locator interpretation and selectors remain unconfirmed. Nested manifests are used only for boundary evidence.
 
 ## Verification evidence
 

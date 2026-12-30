@@ -32,3 +32,10 @@ The CLI SHALL assess supported local canonical managed locators from the manifes
 - **WHEN** the base is assessed
 - **THEN** the dependency must be independently authorized for forward inspection, otherwise the dependent check remains unconfirmed
 - **AND** the explicit route alone does not enroll that source or subtree in parent reverse assessment, and does not trigger child validation
+
+#### Scenario: MSI-016 Managed-source YAML projection reaches a processing limit
+
+- **GIVEN** projection of otherwise valid YAML frontmatter reaches the local value or depth ceiling
+- **WHEN** the CLI cannot establish the source mapping
+- **THEN** dependent checks remain unverified without a fabricated normative violation
+- **AND** independently established metadata and relationship violations remain reportable

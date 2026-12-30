@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
-  appendFileSync, chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync,
+  appendFileSync, chmodSync, linkSync, mkdirSync, mkdtempSync, readFileSync, readdirSync,
   realpathSync, rmSync, symlinkSync, writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -106,7 +106,7 @@ test("root selection, exact spelling and candidate-only read", (t) => {
   assert.equal(result.scope.basePath, ".");
   assert.equal(result.occurrences.length, 0);
   assert.equal(result.summary.conformance, "UNDETERMINED");
-  assert.equal(result.specification.sourceRevision, "0962e6bb4262ec9ab33f74cfdd971e1fc821ec92");
+  assert.equal(result.specification.sourceRevision, "2f1719c4ef6b740ec09335633ca76e1d126ebd4a");
   assert.equal(result.capabilities.fak.status, "UNCONFIRMED");
   assert.equal(result.capabilities.okf.status, "UNCONFIRMED");
   assert.deepEqual(readdirSync(cwd).sort(), ["catalog", "child", "ignored.bin", "knowledge.md", "missing"]);
@@ -116,7 +116,7 @@ test("root selection, exact spelling and candidate-only read", (t) => {
   assert.equal(override.scope.basePath, "child");
   assert.equal(override.summary.conformance, "NONCONFORMANT");
   assert.equal(json(cwd, "--base-path", child).scope.basePath, undefined);
-  assert.ok(hasCode(json(missing), "missing"));
+  assert.ok(hasCode(json(missing), "manifestEntry"));
   assert.ok(hasCode(json(cwd, "--base-path", "unknown"), "root"));
 });
 
@@ -148,9 +148,10 @@ test("file aliases preserve root scope and unresolved routes stay unconfirmed", 
   const internal = join(cwd, "manifest.md");
   const external = join(outside, "manifest.md");
   const child = join(nested, "knowledge.md");
-  writeFileSync(internal, manifest());
+  const original = manifest({ catalog: ".", extra: "x-fak-catalog-entry: { id: unit.manifest }" });
+  writeFileSync(internal, original);
   // Use known schema errors as evidence that an unrelated file was not assessed.
-  for (const target of [external, child]) writeFileSync(target, manifest({ id: "outside root" }));
+  writeFileSync(external, manifest({ id: "outside root" }));
   try {
     symlinkSync(internal, candidate, "file");
   } catch (error) {
@@ -164,12 +165,24 @@ test("file aliases preserve root scope and unresolved routes stay unconfirmed", 
   const allowed = json(cwd);
   assert.equal(allowed.specification?.contractVersion, "0.1.0-draft.1", JSON.stringify(allowed.occurrences));
   assert.equal(allowed.occurrences.length, 0);
+  // NAME-10 validates the content independently once the alias is accepted.
+  for (const [text, key] of [
+    [original.replace("type: Knowledge Base", "type: Note"), "envelope"],
+    ["Only ordinary Markdown", "envelope"],
+    [manifest({ id: "invalid id" }), "structure"],
+  ]) {
+    writeFileSync(internal, text);
+    const malformed = json(cwd);
+    assert.ok(hasCode(malformed, key));
+    assert.ok(!hasCode(malformed, "manifestEntry"));
+  }
   rmSync(candidate);
+  writeFileSync(child, manifest({ id: "outside root" }));
   for (const target of [external, child, join(cwd, "absent.md")]) {
     symlinkSync(target, candidate, "file");
     const report = json(cwd);
     assert.ok(hasCode(report, "read"));
-    assert.ok(!hasCode(report, "missing"));
+    assert.ok(!hasCode(report, "manifestEntry"));
     assert.ok(!hasCode(report, "structure"));
     assert.equal(report.specification, undefined);
     rmSync(candidate);
@@ -193,7 +206,7 @@ test("unexpected file type and observed file changes leave evidence unconfirmed"
   const cwd = fixture(t);
   const candidate = join(cwd, "knowledge.md");
   mkdirSync(candidate);
-  assert.ok(hasCode(json(cwd), "read"));
+  assert.ok(hasCode(json(cwd), "manifestEntry"));
   rmSync(candidate, { recursive: true });
   writeFileSync(candidate, manifest());
 
@@ -276,7 +289,7 @@ test("OS-denied manifest reads stay unconfirmed", (t) => {
   denyRead(t, candidate, () => {
     const report = json(cwd);
     assert.ok(hasCode(report, "read"));
-    assert.ok(!hasCode(report, "missing"));
+    assert.ok(!hasCode(report, "manifestEntry"));
     assert.equal(report.specification, undefined);
   });
 });
@@ -299,7 +312,7 @@ test("manifest version, malformed YAML and bounded inputs have distinct outcomes
     "  attributes: { numeric: .nan }", "  attributes: { cycle: &anchor [*anchor] }"]) {
     assert.ok(hasCode(check(manifest({ extra })), "yaml"), extra);
   }
-  assert.ok(hasCode(check("ordinary Markdown"), "missing"));
+  assert.ok(hasCode(check("ordinary Markdown"), "envelope"));
   assert.ok(hasCode(check("---\nunfinished"), "read"));
   assert.ok(hasCode(check(manifest({ extra: `  #${"x".repeat(limits.frontmatterBytes)}` })), "read"));
   assert.ok(hasCode(check(manifest({ extra: `  attributes: { deep: ${"[".repeat(limits.yamlDepth + 9)}0${"]".repeat(limits.yamlDepth + 9)} }` })), "read"));
@@ -652,4 +665,123 @@ test("CAT-004 and RPT-001: limit exhaustion and observed changes are operational
     appendFileSync(changing, "\nchanged");
     return "stale";
   }), (error) => error instanceof InputError && error.kind === "changed");
+});
+
+test("NAME-03–04: selected root requires the exact directory entry", (t) => {
+  for (const alternate of [undefined, "Knowledge.md", "manifest.md", "catalog/knowledge.md"]) {
+    const cwd = fixture(t);
+    if (alternate) put(cwd, alternate, manifest());
+    const report = json(cwd);
+    assert.deepEqual(paths(report, "manifestEntry"), ["knowledge.md"]);
+    assert.ok(!hasCode(report, "read"));
+    assert.equal(report.summary.conformance, "NONCONFORMANT");
+  }
+});
+
+test("NAME-06–09: registry role and location exclude only established artifacts", (t) => {
+  const cwd = fixture(t);
+  put(cwd, "knowledge.md", manifest({
+    catalog: ".",
+    extra: "  home: { id: page.note }\n  vocabulary: { id: page.terms }\nx-fak-catalog-entry: { id: unit.manifest }",
+  }));
+  put(cwd, "registry.md", markdown([
+    "type: Knowledge Base Registry", "x-fak-registry: { id: registry.local }",
+    "x-fak-catalog-entry: { id: unit.registry }",
+  ]));
+  // These exact basenames at unrelated paths still contribute to the catalog.
+  put(cwd, "notes/registry.md", targetEntry("page.note", "base.label.example/unit.label.note"));
+  put(cwd, "notes/knowledge.md", targetEntry("page.terms", "base.label.example/unit.label.terms"));
+  put(cwd, "ordinary/item.md", targetEntry("page.ordinary", "base.label.example/unit.label.ordinary"));
+  assert.equal(json(cwd).occurrences.length, 0);
+
+  // The same base identity does not prove an independent nested boundary.
+  put(cwd, "ambiguous/knowledge.md", manifest());
+  put(cwd, "ambiguous/entry.md", managedEntry({ type: "Wrong" }));
+  put(cwd, "known.md", targetEntry("page.known", "base.label.example/unit.label.different"));
+  const partial = json(cwd);
+  assert.deepEqual(paths(partial, "catalogUnavailable"), ["ambiguous"]);
+  assert.deepEqual(paths(partial, "continuity"), ["known.md"]);
+  assert.ok(!hasCode(partial, "entryRecord"));
+});
+
+test("CAT-004 and MSI-003: eligible file aliases resolve once and excluded names stay out of discovery", (t) => {
+  const cwd = fixture(t);
+  const outside = fixture(t);
+  put(cwd, "knowledge.md", manifest());
+  const file = put(cwd, "catalog/original.md", targetEntry("unit.real", "base.label.example/unit.label.different"));
+  const firstLink = join(cwd, "catalog", "alias.md");
+  try {
+    symlinkSync(file, firstLink, "file");
+  } catch (error) {
+    if (!windows || !["EPERM", "EACCES", "ENOSYS"].includes(error.code)) throw error;
+    fixtureUnavailable(t, "Windows runner could not create file symlinks for collection fixtures.");
+    return;
+  }
+  symlinkSync(firstLink, join(cwd, "catalog", "second.md"), "file");
+  const hidden = put(cwd, "catalog/.hidden/hidden.md", managedEntry({ type: "Wrong" }));
+  const foreign = put(outside, "outside.md", managedEntry({ type: "Wrong" }));
+  symlinkSync(hidden, join(cwd, "catalog", "hidden.md"), "file");
+  symlinkSync(foreign, join(cwd, "catalog", "outside.md"), "file");
+  const outOfCatalog = put(cwd, "docs/other.md", managedEntry({ type: "Wrong" }));
+  symlinkSync(outOfCatalog, join(cwd, "catalog", "out-of-catalog.md"), "file");
+  symlinkSync(foreign, join(cwd, "catalog", "index.md"), "file");
+  symlinkSync(join(outside, "missing.md"), join(cwd, "catalog", "log.md"), "file");
+  symlinkSync(join(cwd, "catalog", "missing.md"), join(cwd, "catalog", "dangling.md"), "file");
+  const ordinaryFile = put(cwd, "catalog/plain.txt", "Unrelated");
+  symlinkSync(ordinaryFile, join(cwd, "catalog", "irrelevant.md"), "file");
+
+  const registry = put(cwd, "catalog/bases.md", markdown([
+    "type: Knowledge Base Registry", "x-fak-registry: { id: registry.example }",
+    "x-fak-catalog-entry: { id: unit.registry }",
+  ]));
+  symlinkSync(registry, join(cwd, "catalog", "registry.md"), "file");
+
+  const source = put(cwd, "docs/source.md", managedSource());
+  symlinkSync(source, join(cwd, "docs", "source-alias.md"), "file");
+  symlinkSync(join(cwd, "docs", "missing.md"), join(cwd, "docs", "dangling.md"), "file");
+  put(cwd, "catalog/source-alias.md", managedEntry({ id: "unit.alias", location: "docs/source-alias.md" }));
+  put(cwd, "catalog/source-missing.md", managedEntry({ id: "unit.unverified", location: "docs/dangling.md" }));
+
+  const report = json(cwd);
+  assert.deepEqual(paths(report, "continuity"), ["catalog/original.md"]);
+  assert.deepEqual(paths(report, "catalogUnavailable"), ["catalog/dangling.md", "catalog/out-of-catalog.md", "catalog/outside.md"]);
+  assert.deepEqual(paths(report, "sourceUnavailable"), ["catalog/source-missing.md"]);
+  for (const key of ["duplicateUnit", "entryRecord", "sourceMismatch"]) assert.ok(!hasCode(report, key), key);
+});
+
+test("MSI-001: hard-linked source files are each assessed at their designated path", (t) => {
+  const cwd = fixture(t);
+  put(cwd, "knowledge.md", manifest());
+  const source = put(cwd, "docs/source.md", managedSource());
+  const alias = join(cwd, "docs", "hard-link.md");
+  linkSync(source, alias);
+  put(cwd, "catalog/first.md", managedEntry({ id: "unit.first" }));
+  put(cwd, "catalog/second.md", managedEntry({
+    id: "unit.second", location: "docs/hard-link.md", sourceId: "source.different",
+  }));
+  // Physical equivalence cannot suppress the second designation's check.
+  assert.deepEqual(paths(json(cwd), "sourceMismatch"), ["catalog/second.md"]);
+  assert.equal(readFileSync(source, "utf8"), managedSource());
+  assert.equal(readFileSync(alias, "utf8"), managedSource());
+});
+
+test("MSI-016: a YAML projection limit leaves a valid managed source unverified", (t) => {
+  const cwd = fixture(t);
+  put(cwd, "knowledge.md", manifest());
+  put(cwd, "catalog/limited.md", managedEntry({ id: "unit.limited", location: "docs/limited.md" }));
+  const expansions = ["type: Procedure", "x-fak-source-id: source.manual",
+    "a: &a [0,0,0,0,0,0,0,0,0,0]", "b: &b [*a,*a,*a,*a,*a,*a,*a,*a,*a,*a]",
+    "c: &c [*b,*b,*b,*b,*b,*b,*b,*b,*b,*b]", "d: [*c,*c,*c,*c,*c,*c,*c,*c,*c,*c]"];
+  put(cwd, "docs/limited.md", markdown(expansions));
+  const limited = json(cwd);
+  assert.deepEqual(paths(limited, "sourceUnavailable"), ["catalog/limited.md"]);
+  assert.ok(!hasCode(limited, "sourceRecord"));
+  assert.equal(limited.summary.conformance, "UNDETERMINED");
+
+  // A previous independently malformed value survives projection exhaustion.
+  put(cwd, "docs/limited.md", markdown(["invalid: .nan", ...expansions]));
+  const malformed = json(cwd);
+  assert.deepEqual(paths(malformed, "sourceUnavailable"), ["catalog/limited.md"]);
+  assert.deepEqual(paths(malformed, "sourceRecord"), ["catalog/limited.md"]);
+  assert.equal(malformed.summary.conformance, "NONCONFORMANT");
 });

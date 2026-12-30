@@ -92,7 +92,7 @@ try {
   const initial = installedReport(shim, base);
   assert.equal(initial.occurrences.length, 0);
   assert.equal(initial.specification.contractVersion, "0.1.0-draft.1");
-  assert.match(initial.specification.sourceRevision, /^[0-9a-f]{40}$/u);
+  assert.equal(initial.specification.sourceRevision, "2f1719c4ef6b740ec09335633ca76e1d126ebd4a");
   assert.equal(initial.summary.conformance, "UNDETERMINED");
 
   // Change only the destination identity, so the installed outcome proves
@@ -123,6 +123,15 @@ try {
   assert.ok(noManifestSchema.occurrences.some(({ code }) => code === diagnostics.sourceMismatch.code));
   writeFileSync(manifestAsset, manifestBytes);
   writeFileSync(source, managedSource());
+
+  // A wrong-case entry may be openable on the host but cannot supply the
+  // required manifest. Test with a separate directory to avoid case-only renames.
+  const wrongCaseBase = join(scratch, "wrong-case");
+  mkdirSync(wrongCaseBase);
+  writeFileSync(join(wrongCaseBase, "Knowledge.md"), original);
+  const missingExact = installedReport(shim, wrongCaseBase);
+  assert.ok(missingExact.occurrences.some(({ code }) => code === diagnostics.manifestEntry.code));
+  assert.equal(missingExact.summary.conformance, "NONCONFORMANT");
 
   // A malformed manifest proves actual schema assessment on every platform.
   const invalid = manifest({ id: "invalid id" });
