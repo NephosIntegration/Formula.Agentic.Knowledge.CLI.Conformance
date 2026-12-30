@@ -22,3 +22,7 @@ The selected base is the sole target. CLI-D007 and CLI-D036 allow a narrowly aut
 The installed-package MSI-006 fixture supplies a valid manifest and declares the catalog. Invoking the CLI at that root applies the default ownership assertion. One marked source matches an eligible canonical entry and one marked source has no designation in the fully inspected catalog. The fixture includes an unmarked note and an independent nested base. Only the marked, owned, unmatched source produces an orphan. The packaged executable runs with the existing offline sentinel.
 
 The built CLI fixtures cover complete and incomplete inventory, a denied candidate, unresolved and competing relationships, path-relative override, independent or uncertain boundaries, limits, symlink deduplication and multiply linked files. Record permission setup skips apart from actual OS denial.
+
+## Observed verification
+
+On implementation revision `1c063f8`, hosted Linux and macOS each passed 38 tests and the installed-package check. Hosted Windows passed 33 tests and installed-package verification. Its five ACL fixtures skipped because the runner could still read the fixtures. Local Linux x64 with Node 24.22.3 and npm 11.12.1 passed all 38 tests with required real permission denial and passed the installed-package check. Both installed checks exercise the MSI-006 default-scope fixture. No local Windows permission-denial run was performed for Slice B. [Hosted matrix](https://github.com/NephosIntegration/Formula.Agentic.Knowledge.CLI.Conformance/actions/runs/52801894612)
