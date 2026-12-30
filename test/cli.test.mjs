@@ -77,7 +77,7 @@ test("informational requests require no base and startup errors keep JSON stdout
   assert.equal(invoke(cwd, "--version").status, 0);
 
   for (const args of [["validate"], ["--lint"], ["--verbose"], ["--bogus"], ["--base-path="],
-    ["--strict", "--config", "private.yml"]]) {
+    ["--source-root="], ["--strict", "--config", "private.yml"]]) {
     const report = json(cwd, ...args);
     assert.ok(hasCode(report, "invocation"));
     assert.equal(report.scope, undefined);
@@ -440,7 +440,9 @@ test("CAT-001 and MSI-001: all layouts resolve literal manifest-relative sources
     const main = put(cwd, join(catalog, "entry.md"), entry);
     put(cwd, join(catalog, "second.md"), managedEntry({ id: "unit.second", location: "docs/manual%20notes.md" }));
     if (catalog !== ".") put(cwd, "unselected.md", managedEntry({ type: "Wrong" }));
-    assert.equal(json(cwd).occurrences.length, 0);
+    const initial = json(cwd);
+    assert.deepEqual(paths(initial, "orphan"), ["docs/manual notes.md", "docs/unmatched.md"]);
+    assert.equal(initial.occurrences.length, 2);
     assert.equal(readFileSync(main, "utf8"), entry);
     const changed = managedSource("source.changed");
     writeFileSync(source, changed);
@@ -760,7 +762,11 @@ test("MSI-001: hard-linked source files are each assessed at their designated pa
     id: "unit.second", location: "docs/hard-link.md", sourceId: "source.different",
   }));
   // Physical equivalence cannot suppress the second designation's check.
-  assert.deepEqual(paths(json(cwd), "sourceMismatch"), ["catalog/second.md"]);
+  const report = json(cwd);
+  assert.deepEqual(paths(report, "sourceMismatch"), ["catalog/second.md"]);
+  assert.ok(!hasCode(report, "orphan"));
+  assert.ok(report.limitations.some(({ reason, location }) =>
+    location?.path === "docs/hard-link.md" && /multiply linked source/u.test(reason)));
   assert.equal(readFileSync(source, "utf8"), managedSource());
   assert.equal(readFileSync(alias, "utf8"), managedSource());
 });
@@ -784,4 +790,140 @@ test("MSI-016: a YAML projection limit leaves a valid managed source unverified"
   assert.deepEqual(paths(malformed, "sourceUnavailable"), ["catalog/limited.md"]);
   assert.deepEqual(paths(malformed, "sourceRecord"), ["catalog/limited.md"]);
   assert.equal(malformed.summary.conformance, "NONCONFORMANT");
+});
+
+test("MSI-005, MSI-006, MSI-009, MSI-013 and MSI-015: asserted scope respects independent and ambiguous bases", (t) => {
+  const cwd = fixture(t);
+  put(cwd, "knowledge.md", manifest());
+  put(cwd, "docs/owned.md", managedSource("source.owned"));
+  put(cwd, "docs/cataloged.md", managedSource("source.cataloged"));
+  put(cwd, "docs/note.md", "Ordinary Markdown");
+  put(cwd, "docs/okf.md", markdown(["type: Procedure"], "x-fak-source-id: source.in-body"));
+  put(cwd, "child/knowledge.md", manifest({ id: "base.independent" }));
+  put(cwd, "child/catalog/invalid.md", managedEntry({ type: "Wrong" }));
+  put(cwd, "child/catalog/alternate.md", managedEntry({ id: "unit.child", location: "../docs/owned.md", sourceId: "source.owned" }));
+  put(cwd, "child/managed.md", managedSource("source.foreign"));
+  put(cwd, "ambiguous/knowledge.md", manifest()); // The selected base identity is repeated.
+  put(cwd, "ambiguous/marked.md", managedSource("source.unknown"));
+  for (const unit of ["first", "second"]) {
+    put(cwd, `catalog/${unit}.md`, managedEntry({ id: `unit.${unit}`, location: "docs/cataloged.md", sourceId: "source.cataloged" }));
+  }
+
+  const report = json(cwd);
+  assert.deepEqual(paths(report, "orphan"), ["docs/owned.md"]);
+  assert.equal(report.summary.conformance, "NONCONFORMANT");
+  assert.ok(!hasCode(report, "entryRecord"));
+  assert.ok(report.limitations.some(({ location, reason }) =>
+    location?.path === "ambiguous" && /Reverse managed-source assessment/u.test(reason)));
+});
+
+test("MSI-007: a denied catalog candidate blocks absence while preserving a match and a mismatch", (t) => {
+  const cwd = fixture(t);
+  put(cwd, "knowledge.md", manifest());
+  put(cwd, "docs/owned.md", managedSource("source.owned"));
+  put(cwd, "docs/cataloged.md", managedSource("source.cataloged"));
+  put(cwd, "catalog/known.md", managedEntry({ id: "unit.known", location: "docs/cataloged.md", sourceId: "source.cataloged" }));
+  put(cwd, "catalog/mismatch.md", managedEntry({ id: "unit.mismatch", location: "docs/cataloged.md", sourceId: "source.wrong" }));
+  const denied = put(cwd, "catalog/denied.md", managedEntry({ id: "unit.denied", location: "docs/owned.md", sourceId: "source.owned" }));
+  denyRead(t, denied, () => {
+    const report = json(cwd);
+    assert.deepEqual(paths(report, "sourceMismatch"), ["catalog/mismatch.md"]);
+    assert.ok(!hasCode(report, "orphan"));
+    assert.ok(report.limitations.some(({ location, reason }) => location?.path === "docs/owned.md" && /absence/u.test(reason)));
+    assert.ok(!report.limitations.some(({ location, reason }) => location?.path === "docs/cataloged.md" && /absence/u.test(reason)));
+  });
+});
+
+test("MSI-008 and MSI-010: exact destination matters and only plausible unresolved claims block absence", (t) => {
+  const cwd = fixture(t);
+  put(cwd, "knowledge.md", manifest());
+  put(cwd, "docs/owned.md", managedSource());
+  put(cwd, "docs/other.md", managedSource()); // The ID alone cannot match docs/owned.md.
+  put(cwd, "catalog/other.md", managedEntry({ id: "unit.other", location: "docs/other.md" }));
+  put(cwd, "catalog/wrong.md", managedEntry({ id: "unit.mismatched", location: "docs/owned.md", sourceId: "source.wrong" }));
+  put(cwd, "catalog/reference.md", targetEntry("unit.reference", "base.label.example/unit.label.reference"));
+  put(cwd, "catalog/unmanaged.md", markdown([
+    "type: Catalog Entry", "title: Unmanaged", "description: Another role",
+    "x-fak-catalog-entry:", "  id: unit.unmanaged", "  type: canonical",
+    "  source: { type: unmanaged, location: docs/owned.md }",
+  ]));
+  const established = json(cwd);
+  assert.deepEqual(paths(established, "orphan"), ["docs/owned.md"]);
+  assert.deepEqual(paths(established, "sourceMismatch"), ["catalog/wrong.md"]);
+
+  put(cwd, "catalog/remote.md", managedEntry({ id: "unit.remote", location: "https://invalid.example/source" }));
+  const uncertain = json(cwd);
+  assert.ok(!hasCode(uncertain, "orphan"));
+  assert.deepEqual(paths(uncertain, "sourceUnavailable"), ["catalog/remote.md"]);
+  assert.ok(uncertain.limitations.some(({ location, reason }) => location?.path === "docs/owned.md" && /absence/u.test(reason)));
+});
+
+test("MSI-017: reliable relationship facts survive unrelated defects and noncompeting duplicates", (t) => {
+  const cwd = fixture(t);
+  put(cwd, "knowledge.md", manifest());
+  put(cwd, "docs/main.md", managedSource());
+  const canonical = managedEntry({ id: "unit.duplicate", location: "docs/main.md" });
+  put(cwd, "catalog/defective.md", canonical.replace("title: A catalog entry\n", ""));
+  put(cwd, "catalog/reference.md", targetEntry("label.duplicate", "base.label.example/unit.label.duplicate"));
+  const report = json(cwd);
+  assert.deepEqual(paths(report, "entryRecord"), ["catalog/defective.md"]);
+  assert.deepEqual(paths(report, "duplicateUnit"), ["catalog/defective.md", "catalog/reference.md"]);
+  assert.ok(!hasCode(report, "orphan"));
+  assert.ok(!report.limitations.some(({ location, reason }) => location?.path === "docs/main.md" && /absence/u.test(reason)));
+
+  put(cwd, "docs/other.md", managedSource());
+  put(cwd, "catalog/competing.md", managedEntry({ id: "label.duplicate", location: "docs/other.md" }));
+  const ambiguous = json(cwd);
+  assert.ok(!hasCode(ambiguous, "orphan"));
+  assert.ok(ambiguous.limitations.some(({ location, reason }) =>
+    location?.path === "docs/main.md" && /absence/u.test(reason)));
+});
+
+test("MSI-018: source-root narrows discovery without changing manifest-relative forward checks", (t) => {
+  const cwd = fixture(t);
+  const base = join(cwd, "base");
+  put(base, "knowledge.md", manifest());
+  put(base, "catalog/forward.md", managedEntry({ location: "outside/forward.md" }));
+  put(base, "outside/forward.md", managedSource("source.wrong"));
+  put(base, "owned/orphan.md", managedSource("source.orphan"));
+  put(cwd, "sibling/foreign.md", managedSource("source.foreign"));
+
+  const report = json(cwd, "--base-path", "base", "--source-root", "owned");
+  assert.equal(report.scope.basePath, "base");
+  assert.deepEqual(paths(report, "orphan"), ["owned/orphan.md"]);
+  assert.deepEqual(paths(report, "sourceMismatch"), ["catalog/forward.md"]);
+  assert.ok(report.limitations.some(({ reason }) => /outside it remains unverified/u.test(reason)));
+
+  const rejected = json(cwd, "--base-path", "base", "--source-root", "../sibling");
+  assert.deepEqual(paths(rejected, "orphan"), []);
+  assert.deepEqual(paths(rejected, "sourceMismatch"), ["catalog/forward.md"]);
+  assert.ok(rejected.limitations.some(({ reason }) => /Reverse source scope could not be established/u.test(reason)));
+});
+
+test("MSI-019: symbolic source aliases yield one orphan at the actual path", (t) => {
+  const cwd = fixture(t);
+  put(cwd, "knowledge.md", manifest());
+  const actual = put(cwd, "docs/actual.md", managedSource());
+  try {
+    symlinkSync(actual, join(cwd, "docs", "alias.md"), "file");
+  } catch (error) {
+    if (!windows || !["EPERM", "EACCES", "ENOSYS"].includes(error.code)) throw error;
+    fixtureUnavailable(t, "Windows runner could not create file symlinks for reverse fixtures.");
+    return;
+  }
+  symlinkSync(actual, join(cwd, "docs", "second-alias.md"), "file");
+  assert.deepEqual(paths(json(cwd), "orphan"), ["docs/actual.md"]);
+  put(cwd, "catalog/entry.md", managedEntry({ location: "docs/alias.md" }));
+  assert.ok(!hasCode(json(cwd), "orphan"));
+});
+
+test("MSI-011: exhausted source discovery evidence does not erase an independent orphan", (t) => {
+  const cwd = fixture(t);
+  put(cwd, "knowledge.md", manifest());
+  put(cwd, "docs/limited.md", `---\n#${"x".repeat(limits.frontmatterBytes)}\n---`);
+  put(cwd, "docs/owned.md", managedSource());
+  const report = json(cwd);
+  assert.deepEqual(paths(report, "orphan"), ["docs/owned.md"]);
+  assert.ok(report.limitations.some(({ reason, location }) =>
+    location?.path === "docs/limited.md" && /resource limit/u.test(reason)));
 });

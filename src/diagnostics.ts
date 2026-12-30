@@ -62,6 +62,8 @@ export const diagnostics = Object.freeze({
     "A source designation reuses the unit identity or the inspected source violates the pinned representation."),
   sourceMismatch: definition("VALIDATE", "NORMATIVE", "MANAGED_SOURCE_ID_MISMATCH",
     "The inspected managed source has a different identity component from the designation."),
+  orphan: definition("VALIDATE", "NORMATIVE", "ORPHANED_MANAGED_SOURCE",
+    "An owned managed source has no eligible canonical designation matching its actual destination and identity."),
   unknownSuppression: definition("COMMON", "ADVISORY", "UNKNOWN_SUPPRESSION_ID",
     "Effective policy names a well-formed diagnostic code outside the registry.", "WARNING"),
   internal: definition("COMMON", "OPERATIONAL", "ASSESSMENT_INTERRUPTED",

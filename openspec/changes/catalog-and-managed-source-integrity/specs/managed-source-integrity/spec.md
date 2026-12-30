@@ -2,7 +2,7 @@
 
 ### Requirement: Affirmative managed-source discovery
 
-The CLI SHALL admit reverse candidates only when bounded, authorized frontmatter evidence establishes the exact top-level `x-fak-source-id` marker. It SHALL exclude reliably unmarked Markdown and avoid recursively inventorying arbitrary Markdown as potential knowledge units. An inconclusive probe SHALL disclose affected required discovery without creating a candidate.
+The CLI SHALL admit reverse candidates only when bounded, authorized frontmatter evidence establishes the exact top-level `x-fak-source-id` marker. It SHALL use bounded recursive metadata probes in the operator’s asserted scope, exclude reliably unmarked Markdown and prune identified independent bases. An inconclusive probe SHALL disclose affected required discovery without creating a candidate.
 
 #### Scenario: MSI-011 Managed-source marker cannot be established
 
@@ -12,7 +12,7 @@ The CLI SHALL admit reverse candidates only when bounded, authorized frontmatter
 
 ### Requirement: Evidence-based reverse reconciliation
 
-The CLI SHALL establish ownership independently of managed-source candidate status. An owned source SHALL pass with any eligible canonical managed entry in its base matching actual destination and identity, even with unrelated inventory gaps. The CLI SHALL report an orphan only with established ownership and absence of every eligible match, and SHALL disclose dependent uncertainty.
+The CLI SHALL use the operator's scope assertion and reliable boundary evidence to establish ownership separately from candidate status. An eligible canonical designation matching destination and identity SHALL satisfy reverse integrity despite unrelated gaps. The CLI SHALL report an orphan only with established ownership and absence of every eligible match. Otherwise it SHALL disclose dependent uncertainty.
 
 #### Scenario: MSI-005 One or several eligible designations
 
@@ -23,7 +23,7 @@ The CLI SHALL establish ownership independently of managed-source candidate stat
 
 #### Scenario: MSI-006 Established orphan alongside ordinary Markdown
 
-- **GIVEN** a reliably marked valid managed source has affirmative selected-base ownership evidence
+- **GIVEN** the operator invokes assessment at a valid base root and that assertion covers a reliably marked source with established selected-base membership
 - **AND** sufficient inspection rules out every eligible matching designation
 - **AND** nearby documents lack designations and contain plain Markdown, ordinary OKF frontmatter, or a marker lookalike in the body, with no top-level `x-fak-source-id`
 - **WHEN** reverse reconciliation runs
@@ -59,38 +59,33 @@ The CLI SHALL establish ownership independently of managed-source candidate stat
 - **WHEN** local-only reconciliation cannot establish or rule out destination equivalence
 - **THEN** the reverse check remains unconfirmed without an orphan finding or remote fetch
 
-### Requirement: Candidate-specific local ownership evidence
+#### Scenario: MSI-013 Ownership would require broader investigation
 
-When ownership of a marked candidate may lie elsewhere, the CLI SHALL check relevant independently identifiable local bases only within authorized scope. It SHALL gather only evidence needed to establish ownership and an eligible canonical managed designation matching actual destination and source identity. It SHALL stop when the candidate's status is settled or the bounds are reached. It SHALL avoid global, registry or network discovery and transitive assessment.
-
-#### Scenario: MSI-012 Matching designation helps establish ownership elsewhere
-
-- **GIVEN** ownership of a marked candidate may lie with a relevant nested or neighboring base
-- **AND** the other base is independently identifiable and authorized for the inquiry
-- **WHEN** its membership evidence and an eligible canonical managed designation with the same destination and identity establish that the source belongs elsewhere
-- **THEN** the CLI excludes the source from selected-base orphan findings
-- **AND** it stops the inquiry once the evidence settles the candidate, without expanding selected-base discovery
-
-#### Scenario: MSI-013 Unavailable or inconclusive other-base evidence
-
-- **GIVEN** a marked candidate may belong to a plausible other base
-- **AND** the necessary location is unauthorized or the evidence is denied, changed, conflicting, or beyond the inspection budget
-- **WHEN** ownership or designation eligibility remains unresolved after considering authorized evidence
-- **THEN** the selected reverse check remains unconfirmed and no orphan is reported
-- **AND** the CLI does not read unauthorized targets or widen the search
-
-#### Scenario: MSI-014 False matches do not settle alternative ownership
-
-- **GIVEN** an inquiry finds a canonical managed declaration with the right source ID at a different destination and another declaration with a different ID at the candidate's actual destination
-- **AND** an ordinary OKF document and a registry-marked document are present but neither declares a FAK base
-- **WHEN** no other evidence settles ownership of the source
-- **THEN** neither designation establishes a qualifying match and neither document establishes a base
-- **AND** failure to find a match elsewhere leaves ownership unconfirmed without an orphan finding
+- **GIVEN** evidence is insufficient to resolve whether the marked candidate belongs to an independent base
+- **WHEN** the CLI assesses the selected base
+- **THEN** the affected reverse check remains unconfirmed without an orphan finding
+- **AND** the CLI does not inspect another base’s catalog or expand its assessment scope
 
 #### Scenario: MSI-015 Selected-base ownership is already established
 
-- **GIVEN** a marked source is established as owned by the selected base and its catalog lacks an eligible designation after sufficient inspection
-- **AND** a neighboring base could designate the same source
+- **GIVEN** the asserted source scope and reliable boundary evidence establish ownership and the inspected catalog lacks an eligible designation
 - **WHEN** the CLI performs reverse reconciliation
-- **THEN** the other base's designation cannot discharge the selected base's reverse obligation
-- **AND** the CLI reports the selected-base orphan without initiating an alternate-ownership inquiry
+- **THEN** it reports an orphan without consulting neighboring catalogs
+
+### Requirement: Reliable canonical designation evidence
+
+The CLI SHALL evaluate eligibility from reliable canonical managed relationship facts and compare resolved destinations and exact source identities. It SHALL retain independent representation and identity-collision findings. It SHALL leave materially uncertain relationships or destination equivalence unverified.
+
+#### Scenario: MSI-017 Independent relationship evidence survives unrelated defects
+
+- **GIVEN** a canonical managed entry with an unrelated representation defect reliably designates the same source destination and identity
+- **WHEN** a duplicate unit identity is found without a competing canonical relationship for that unit
+- **THEN** the designation satisfies the reverse check and the independent defects remain reportable
+- **AND** competing canonical claims that make the designation ambiguous leave the affected reverse check unverified
+
+#### Scenario: MSI-019 Resolved-path evidence and aliases
+
+- **GIVEN** multiple symbolic routes reach one verified source destination within scope
+- **WHEN** reverse discovery processes them
+- **THEN** it assesses the source once and accepts a qualifying match through any of those routes
+- **AND** a multiply linked source without a verified match at its resolved path remains unverified

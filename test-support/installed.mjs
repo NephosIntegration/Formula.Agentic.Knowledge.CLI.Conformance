@@ -95,6 +95,28 @@ try {
   assert.equal(initial.specification.sourceRevision, "2f1719c4ef6b740ec09335633ca76e1d126ebd4a");
   assert.equal(initial.summary.conformance, "UNDETERMINED");
 
+  // MSI-006: invoke the installed CLI under the default ownership
+  // convention. Only the unmatched marked source belongs in orphan findings.
+  const orphanBase = join(scratch, "orphan-base");
+  const nested = join(orphanBase, "nested");
+  mkdirSync(join(orphanBase, "catalog"), { recursive: true });
+  mkdirSync(join(orphanBase, "docs"));
+  mkdirSync(nested);
+  writeFileSync(join(orphanBase, "knowledge.md"), manifest());
+  writeFileSync(join(orphanBase, "catalog", "card.md"), managedEntry());
+  writeFileSync(join(orphanBase, "docs", "source.md"), managedSource());
+  writeFileSync(join(orphanBase, "docs", "orphan.md"), managedSource("source.orphan"));
+  writeFileSync(join(orphanBase, "docs", "ordinary.md"), "An ordinary note.");
+  writeFileSync(join(nested, "knowledge.md"), manifest({ id: "base.independent" }));
+  writeFileSync(join(nested, "foreign.md"), managedSource("source.foreign"));
+  const orphanTree = readdirSync(orphanBase, { recursive: true }).sort();
+  const reverse = installedReport(shim, orphanBase);
+  assert.deepEqual(reverse.occurrences.map(({ code, location }) => [code, location?.path]),
+    [[diagnostics.orphan.code, "docs/orphan.md"]]);
+  assert.equal(reverse.summary.conformance, "NONCONFORMANT");
+  assert.deepEqual(readdirSync(orphanBase, { recursive: true }).sort(), orphanTree);
+  assert.equal(readFileSync(join(orphanBase, "docs", "orphan.md"), "utf8"), managedSource("source.orphan"));
+
   // Change only the destination identity, so the installed outcome proves
   // that it inspected the declared file and ran the new comparison.
   const changedSource = managedSource("source.different");

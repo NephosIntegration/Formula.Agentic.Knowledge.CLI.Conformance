@@ -1,9 +1,8 @@
 /**
- * Slice A collection assessment. Resolve the selected manifest's catalog,
- * discover marked entries under its actual root, and assess only their
- * direct forward relationships. This module owns no selection or policy.
- * The report gets findings and scope limitations through the foundation's
- * Evidence object. No managed-source inventory is built from the filesystem.
+ * Selected-base catalog and managed-source assessment. Collect forward
+ * facts first, then check marked sources in the operator's asserted scope.
+ * Both passes share authorization checks, traversal and invocation budgets.
+ * Findings and limitations flow through the existing report and policy.
  */
 import { basename, dirname, join, relative, sep } from "node:path";
 import { loadCollectionValidators } from "./contract.js";
@@ -93,6 +92,61 @@ function checkAdvertisements(manifest: Mapping, eligible: Set<string>, complete:
   }
 }
 
+// A resolved route records its observed source identity when available.
+// An undefined result leaves destination evidence unverified. Null means
+// the route is reliably absent or reaches an ineligible destination.
+type SourceRoute = { path: string; observedId?: string } | null | undefined;
+type Designation = { expected: string; route: SourceRoute };
+type DesignationEvidence = { matchedPaths: Set<string>; questionablePaths: Set<string>; unresolved: boolean };
+
+/**
+ * Index the independently usable facts by source identity. Conflicting
+ * canonical claims for one unit are uncertain for the affected sources.
+ * Multiple units, and identical claims at one resolved path, can designate
+ * a source without changing its ownership.
+ */
+function indexDesignations(units: Map<string, (Designation | null)[]>): Map<string, DesignationEvidence> {
+  const index = new Map<string, DesignationEvidence>();
+  for (const claims of units.values()) {
+    const first = claims[0];
+    const conflicting = claims.some((claim) => claim?.expected !== first?.expected ||
+      claim?.route?.path !== first?.route?.path);
+    for (const claim of claims) {
+      if (!claim || claim.route === null) continue;
+      let item = index.get(claim.expected);
+      if (!item) {
+        item = { matchedPaths: new Set(), questionablePaths: new Set(), unresolved: false };
+        index.set(claim.expected, item);
+      }
+      if (!claim.route) item.unresolved = true;
+      else if (conflicting || (claim.route.observedId && claim.route.observedId !== claim.expected)) {
+        item.questionablePaths.add(claim.route.path);
+      } else {
+        item.matchedPaths.add(claim.route.path);
+      }
+    }
+  }
+  return index;
+}
+
+/** Report reliable managed-source representation facts independently of the relationship. */
+function assessSourceMetadata(
+  parsed: ParsedYaml, validators: Validators, evidence: Evidence, artifact?: Artifact,
+): void {
+  if (parsed.syntaxInvalid || parsed.logicalInvalid) {
+    finding(evidence, "sourceRecord", "The managed document has invalid YAML or logical metadata.", artifact);
+  }
+  const metadata = parsed.mapping;
+  if (!metadata) return;
+  if (metadata.type !== unknownValue && (typeof metadata.type !== "string" || !metadata.type.length)) {
+    finding(evidence, "sourceRecord", "The managed source requires a native OKF concept type.", artifact);
+  }
+  const claimed = metadata[sourceMarker];
+  if (claimed !== unknownValue && validators.source && !validators.source({ [sourceMarker]: claimed })) {
+    finding(evidence, "sourceRecord", "The managed source requires a valid top-level x-fak-source-id.", artifact);
+  }
+}
+
 /**
  * Inspect one explicitly designated document, separate from source
  * ownership. A usable source identity can be compared even if other source
@@ -101,16 +155,17 @@ function checkAdvertisements(manifest: Mapping, eligible: Set<string>, complete:
 function assessSource(
   source: Mapping, expected: string, root: string, validators: Validators,
   evidence: Evidence, entry: Artifact | undefined, spend: () => void, spendRead: () => void,
-  allowDirectory: (path: string) => void,
-): void {
+  allowDirectory: (path: string) => void, forwardMetadata: Set<string>,
+): SourceRoute {
   const locator = source.location;
   const parts = typeof locator === "string" && !/^[A-Za-z][A-Za-z0-9+.-]*:/u.test(locator)
     ? localComponents(locator) : undefined;
   if (!parts || typeof locator !== "string") {
     gap(evidence, "sourceUnavailable", "The managed source locator has no supported local interpretation.", entry);
-    return;
+    return undefined;
   }
 
+  let route: SourceRoute;
   try {
     const destination = resolveLocal(root, root, parts, spend, (path, kind) => {
       if (kind === "directory") allowDirectory(path);
@@ -119,44 +174,36 @@ function assessSource(
         !basename(destination.path).endsWith(".md") ||
         ["index.md", "log.md"].includes(basename(destination.path))) {
       finding(evidence, "sourceRecord", "The managed designation must reach an eligible Markdown concept document.", entry);
-      return;
+      return null;
     }
-
+    route = { path: destination.path };
     spendRead();
     const frontmatter = readResolvedFile(destination.path, readFrontmatter);
     if (frontmatter.kind !== "yaml") {
       finding(evidence, "sourceRecord", "The managed document requires delimited YAML frontmatter and its source marker.", entry);
-      return;
+      return route;
     }
     const parsed = parseBoundedYaml(frontmatter.text, sourceMarker);
-    if (parsed.syntaxInvalid || parsed.logicalInvalid) {
-      finding(evidence, "sourceRecord", "The designated managed document has invalid YAML or logical metadata.", entry);
-    }
+    forwardMetadata.add(destination.path);
+    assessSourceMetadata(parsed, validators, evidence, entry);
     if (parsed.incomplete || parsed.precisionUnconfirmed) {
       gap(evidence, "sourceUnavailable", "Managed-source representation evidence reached a local processing limit.", entry);
-      // Projection may stop without producing a mapping. That is a limit,
-      // and any independently observed invalid value was reported above.
-      if (!parsed.mapping) return;
+      if (!parsed.mapping) return route;
+    }
+    if (!parsed.mapping) {
+      gap(evidence, "sourceUnavailable", "The managed-source identity could not be established from the metadata.", entry);
+      return route;
     }
 
-    const metadata = parsed.mapping;
-    if (!metadata) {
-      gap(evidence, "sourceUnavailable", "The managed-source identity could not be established from the metadata.", entry);
-      return;
-    }
-    if (metadata.type !== unknownValue && (typeof metadata.type !== "string" || !metadata.type.length)) {
-      finding(evidence, "sourceRecord", "The managed source requires a native OKF concept type.", entry);
-    }
-    const claimed = metadata[sourceMarker];
-    if (claimed !== unknownValue && validators.source && !validators.source({ [sourceMarker]: claimed })) {
-      finding(evidence, "sourceRecord", "The managed source requires a valid top-level x-fak-source-id.", entry);
-    }
-    const actual = identity(claimed);
+    const actual = identity(parsed.mapping[sourceMarker]);
     if (!actual) {
       evidence.limitations.push({ capability: "FAK", reason: "Managed-source identity comparison remains unconfirmed.",
         ...(entry && { location: entry }) });
-    } else if (actual !== expected) {
-      finding(evidence, "sourceMismatch", "The managed source identity does not match the catalog designation at its actual destination.", entry);
+    } else {
+      route.observedId = actual;
+      if (actual !== expected) {
+        finding(evidence, "sourceMismatch", "The managed source identity does not match the catalog designation at its actual destination.", entry);
+      }
     }
   } catch (error) {
     if (!(error instanceof InputError)) throw error;
@@ -164,30 +211,37 @@ function assessSource(
       finding(evidence, "sourceRecord", "The designated managed document has invalid UTF-8 metadata.", entry);
     }
     gap(evidence, "sourceUnavailable", `Managed source. ${error.message}`, entry);
+    // An exact missing local route is different from an unresolved link or
+    // an unauthorized target that could still affect the reverse check.
+    if (!route && error.kind === "absent") return null;
   }
   if (typeof source.selection === "string" && source.selection.length) {
     evidence.limitations.push({ capability: "FAK", reason: "The requested source selection was not interpreted.",
       ...(entry && { location: entry }) });
   }
+  return route;
 }
 
 /**
  * Assess the selected collection with per-invocation budgets. The catalog
- * is traversed once by canonical location. Keep only observed unit IDs
- * (for collisions and advertisements), boundary judgments, and evidence
- * needed to classify known registry routes. Expected
- * filesystem failures are reported at the smallest affected route so
+ * is traversed once by canonical location, followed by source discovery.
+ * Keep compact location, boundary and designation facts between passes.
+ * Expected filesystem failures are reported at the smallest affected route so
  * independently established evidence survives; unexpected errors propagate
  * to the foundation's fatal-assessment handler.
  */
-export function assessCatalog(root: string, manifestPath: string, manifest: Mapping, evidence: Evidence): void {
+export function assessCatalog(
+  root: string, manifestPath: string, manifest: Mapping, evidence: Evidence, sourceRoot?: string,
+): void {
   let remaining = limits.collectionSteps;
   let reads = limits.collectionReads;
   const spend = () => { if (--remaining < 0) throw new InputError("limit"); };
   const spendRead = () => { if (--reads < 0) throw new InputError("limit"); };
+  const designations = new Map<string, (Designation | null)[]>();
+  const forwardMetadata = new Set<string>();
   const locator = typeof manifest.catalog === "string" ? localComponents(manifest.catalog) : undefined;
   if (!locator) {
-    evidence.limitations.push({ capability: "FAK", reason: "The manifest does not provide a usable catalog locator.", location: manifestLocation });
+    evidence.limitations.push({ capability: "FAK", reason: "The manifest does not provide a usable catalog locator for catalog and reverse assessment.", location: manifestLocation });
     return;
   }
 
@@ -220,6 +274,7 @@ export function assessCatalog(root: string, manifestPath: string, manifest: Mapp
     } else {
       gap(evidence, "catalogUnavailable", `Declared catalog. ${error.message}`, manifestLocation);
     }
+    evidence.limitations.push({ capability: "FAK", reason: "Reverse reconciliation requires evidence from the declared catalog." });
     return;
   }
 
@@ -238,13 +293,10 @@ export function assessCatalog(root: string, manifestPath: string, manifest: Mapp
   let unresolvedTargets = false;
   const eligible = new Set<string>();
   const observed = new Map<string, (Artifact | undefined)[]>();
-  const directories = new Set<string>();
-  const files = new Set<string>();
   const registryRoutes = new Set<string>();
   // A same-directory registry alias may be listed after its target. Hold
   // only marked registry-role candidates whose eligible route is unresolved.
   const pendingRegistry = new Map<string, ParsedYaml>();
-  const active = new Set<string>();
 
   /** An unknown record or boundary can hide a qualifying catalog member. */
   function incomplete(reason: string, artifact?: Artifact): void {
@@ -254,8 +306,6 @@ export function assessCatalog(root: string, manifestPath: string, manifest: Mapp
 
   /** Project reliable entry metadata and evaluate independent local relationships. */
   function inspect(path: string): void {
-    if (path === manifestPath || files.has(path)) return;
-    files.add(path);
     spendRead();
     const artifact = location(root, path, "CATALOG_ENTRY");
     const frontmatter = readResolvedFile(path, readFrontmatter);
@@ -337,6 +387,8 @@ export function assessCatalog(root: string, manifestPath: string, manifest: Mapp
         }
       }
     }
+    const claims = id && record.type === "canonical" ? designations.get(id) ?? [] : undefined;
+    if (id && claims) designations.set(id, claims);
     if (record.type === "canonical" && isMapping(record.source) && record.source.type === "managed") {
       const expected = identity(record.source.id);
       if (expected !== undefined && expected === id) {
@@ -347,68 +399,87 @@ export function assessCatalog(root: string, manifestPath: string, manifest: Mapp
       // presentation defects and the source's possible ownership.
       if (relationship && !Object.hasOwn(record, "target") && expected !== undefined &&
           typeof record.source.location === "string" && record.source.location.length) {
-        assessSource(record.source, expected, root, validators, evidence, artifact, spend, spendRead, allowDirectory);
+        const route = assessSource(record.source, expected, root, validators, evidence, artifact, spend, spendRead,
+          allowDirectory, forwardMetadata);
+        claims?.push({ expected, route });
       } else {
         evidence.limitations.push({ capability: "FAK", reason: "The managed designation lacks usable source identity or locator evidence.",
           ...(artifact && { location: artifact }) });
       }
     }
+    if (claims && isMapping(record.source) && record.source.type === "unmanaged" &&
+        !Object.hasOwn(record.source, "id") && !Object.hasOwn(record, "target") &&
+        typeof record.source.location === "string" && record.source.location.length) claims.push(null);
     if (id && envelope && structural && relationship && (record.type === "canonical" || record.type === "reference")) {
       eligible.add(id);
     }
   }
 
   /**
-   * Walk only catalog routes. Filter both listed names and actual paths
-   * reached through links. Follow directory aliases within scope, but active
-   * destinations detect cycles before the ordinary deduplication check.
+   * Walk exact eligible Markdown routes within one verified floor. Keep
+   * canonical directory/file sets per walk and share boundary probes and
+   * resource budgets between catalog and source discovery. The caller
+   * decides what the retrieved frontmatter means.
    */
-  function walk(directory: string, depth: number): void {
-    if (depth > limits.pathComponents) throw new InputError("limit");
-    if (active.has(directory)) throw new InputError("loop");
-    if (directories.has(directory)) return;
-    directories.add(directory);
-    active.add(directory);
-    try {
-      for (const entry of directoryEntries(directory, spend)) {
-        if (excludedName(entry.name)) continue;
-        if (!entry.isDirectory() && !entry.isSymbolicLink() && !eligibleMarkdown(entry.name)) continue;
-        const route = join(directory, entry.name);
-        if (route === manifestPath || (directory === root && entry.name === "knowledge.md")) continue;
-        const artifact = location(root, route, "CATALOG");
-        try {
-          const actual = resolveLocal(catalog, directory, [entry.name], spend, (path, kind) => {
-            if (excludedName(basename(path))) throw new InputError("excluded");
-            if (kind === "directory") allowDirectory(path);
-          }, true);
-          if (actual.kind === "directory") walk(actual.path, depth + 1);
-          else if (actual.kind === "file" && eligibleMarkdown(entry.name) && eligibleMarkdown(basename(actual.path))) {
-            // An exact-name, same-directory route is location evidence.
-            // Only metadata already read by catalog discovery can establish
-            // the registry role; the CLI never locates or validates a registry.
-            if (entry.name === "registry.md" && dirname(actual.path) === directory) {
-              registryRoutes.add(actual.path);
+  function walkMarkdown(
+    floor: string, purpose: "catalog" | "source", inspectFile: (path: string) => void,
+    unavailable: (reason: string, path: string) => void,
+  ): void {
+    const directories = new Set<string>();
+    const files = new Set<string>();
+    const active = new Set<string>();
+
+    function walk(directory: string, depth: number): void {
+      if (depth > limits.pathComponents) throw new InputError("limit");
+      if (active.has(directory)) throw new InputError("loop");
+      if (directories.has(directory)) return;
+      directories.add(directory);
+      active.add(directory);
+      try {
+        for (const entry of directoryEntries(directory, spend)) {
+          if (excludedName(entry.name)) continue;
+          if (!entry.isDirectory() && !entry.isSymbolicLink() && !eligibleMarkdown(entry.name)) continue;
+          const route = join(directory, entry.name);
+          if (purpose === "catalog" &&
+              (route === manifestPath || (directory === root && entry.name === "knowledge.md"))) continue;
+          try {
+            const actual = resolveLocal(floor, directory, [entry.name], spend, (path, kind) => {
+              if (excludedName(basename(path))) throw new InputError("excluded");
+              if (kind === "directory") allowDirectory(path);
+            }, true);
+            if (actual.kind === "directory") walk(actual.path, depth + 1);
+            else if (actual.kind === "file" && (purpose === "source" || actual.path !== manifestPath) &&
+                eligibleMarkdown(entry.name) && eligibleMarkdown(basename(actual.path))) {
+              // Alias routes can establish registry location even when the
+              // actual file has already been inspected through another name.
+              if (purpose === "catalog" && entry.name === "registry.md" && dirname(actual.path) === directory) {
+                registryRoutes.add(actual.path);
+              }
+              if (files.has(actual.path)) continue;
+              files.add(actual.path);
+              inspectFile(actual.path);
             }
-            inspect(actual.path);
+          } catch (error) {
+            if (!(error instanceof InputError)) throw error;
+            if (error.kind === "excluded") continue;
+            if (remaining < 0 || reads < 0) throw error;
+            unavailable(error.message, route);
           }
-        } catch (error) {
-          if (!(error instanceof InputError)) throw error;
-          if (error.kind === "excluded") continue;
-          if (remaining < 0 || reads < 0) throw error;
-          incomplete(error.message, artifact);
         }
+      } finally {
+        active.delete(directory);
       }
-    } finally {
-      active.delete(directory);
+    }
+
+    try {
+      walk(floor, 0);
+    } catch (error) {
+      if (!(error instanceof InputError)) throw error;
+      unavailable(error.message, floor);
     }
   }
 
-  try {
-    walk(catalog, 0);
-  } catch (error) {
-    if (!(error instanceof InputError)) throw error;
-    incomplete(error.message, location(root, catalog, "CATALOG"));
-  }
+  walkMarkdown(catalog, "catalog", inspect, (reason, path) => incomplete(reason, location(root, path, "CATALOG")));
   for (const [path, parsed] of pendingRegistry) {
     if (!registryRoutes.has(path)) assessEntry(path, parsed);
   }
@@ -422,4 +493,88 @@ export function assessCatalog(root: string, manifestPath: string, manifest: Mapp
   if (unresolvedTargets) {
     evidence.limitations.push({ capability: "FAK", reason: "Reference and redirect destinations were not resolved by the selected-base assessment." });
   }
+
+  /**
+   * Resolve a base-relative source boundary with the same checks as catalog
+   * discovery. A caller's narrower assertion neither changes base selection
+   * nor grants access to files under an independent base.
+   */
+  let sourceScope: string;
+  try {
+    if (!selectedId) throw new InputError("unavailable");
+    const requested = localComponents(sourceRoot ?? ".");
+    if (!requested) throw new InputError("outside");
+    const actual = resolveLocal(root, root, requested, spend, (path, kind) => {
+      if (path !== root && excludedName(basename(path))) throw new InputError("excluded");
+      if (kind === "directory") allowDirectory(path);
+    });
+    if (actual.kind !== "directory") throw new InputError("type");
+    sourceScope = actual.path;
+  } catch (error) {
+    if (!(error instanceof InputError)) throw error;
+    evidence.limitations.push({ capability: "FAK",
+      reason: `Reverse source scope could not be established for the selected base. ${error.message}` });
+    return;
+  }
+
+  if (sourceScope !== root) {
+    const artifact = location(root, sourceScope, "MANAGED_SOURCE");
+    evidence.limitations.push({ capability: "FAK",
+      reason: "Reverse managed-source discovery is limited to the operator's source root. Work outside it remains unverified.",
+      ...(artifact && { location: artifact }) });
+  }
+  const index = indexDesignations(designations);
+
+  /** Use the existing limitation channel for unknown ownership or coverage. */
+  function reverseUnverified(reason: string, path: string): void {
+    const artifact = location(root, path, "MANAGED_SOURCE");
+    evidence.limitations.push({ capability: "FAK", reason: `Reverse managed-source assessment: ${reason}`,
+      ...(artifact && { location: artifact }) });
+  }
+
+  walkMarkdown(sourceScope, "source", (path) => {
+    spendRead();
+    const { frontmatter, linkCount } = readResolvedFile(path, (fd, linkCount) => ({
+      frontmatter: readFrontmatter(fd), linkCount,
+    }));
+    if (frontmatter.kind === "unmarked") return;
+    if (frontmatter.kind !== "yaml") {
+      reverseUnverified("The source marker could not be established.", path);
+      return;
+    }
+
+    const parsed = parseBoundedYaml(frontmatter.text, sourceMarker);
+    const marked = parsed.marked || (parsed.mapping && Object.hasOwn(parsed.mapping, sourceMarker));
+    if (!marked) {
+      if (!parsed.mapping || parsed.incomplete || parsed.logicalInvalid || parsed.syntaxInvalid) {
+        reverseUnverified("The source marker could not be established.", path);
+      }
+      return;
+    }
+    const artifact = location(root, path, "MANAGED_SOURCE");
+    if (!forwardMetadata.has(path)) assessSourceMetadata(parsed, validators, evidence, artifact);
+    const id = identity(parsed.mapping?.[sourceMarker]);
+    if (!id || parsed.incomplete) {
+      reverseUnverified("The managed-source identity could not be established.", path);
+      return;
+    }
+
+    // Entry into this callback requires the operator's asserted scope and
+    // positively checked relevant boundaries. A match can close this source's
+    // check even if some other catalog or source paths remain unavailable.
+    const possible = index.get(id);
+    if (possible?.matchedPaths.has(path)) return;
+    // A link count can warn of alternate names. It supplies no path or
+    // identity equivalence, so unmatched multiply linked files stay unknown.
+    if (linkCount > 1n) {
+      reverseUnverified("A multiply linked source has no verified designation at this path.", path);
+      return;
+    }
+    if (!complete || possible?.unresolved || possible?.questionablePaths.has(path)) {
+      reverseUnverified("The available catalog evidence cannot establish the absence of an eligible designation.", path);
+      return;
+    }
+    finding(evidence, "orphan", "No eligible canonical catalog designation matches the owned managed source's destination and identity.", artifact);
+  }, reverseUnverified);
+
 }

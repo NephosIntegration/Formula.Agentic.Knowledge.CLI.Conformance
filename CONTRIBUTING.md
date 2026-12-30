@@ -1,6 +1,6 @@
 # Contributing
 
-Start from [the project home](docs/project/home.md) and [agent guidance](AGENTS.md). The repository contains bounded manifest, catalog and forward managed-source assessment and isolated feasibility research.
+Start from [the project home](docs/project/home.md) and [agent guidance](AGENTS.md). The repository contains bounded manifest, catalog and local managed-source assessment and isolated feasibility research.
 
 1. Identify the goal, applicable upstream [FAK contract](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/blob/2f1719c4ef6b740ec09335633ca76e1d126ebd4a/specification/versions/0.1.0-draft.1/SPEC.md) and relevant CLI decisions/scenarios.
 2. Propose a narrowly scoped change in a branch. Explicitly document rationale, alternatives, consequences, requirements/acceptance updates, evidence and limitations. Use the OpenSpec workflow below for behavioral changes.

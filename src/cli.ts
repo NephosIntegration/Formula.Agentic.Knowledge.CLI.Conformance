@@ -21,7 +21,7 @@ function requestedJson(args: readonly string[]): boolean {
     const argument = args[index];
     if (argument === "--") break;
     if (argument === "--json") return true;
-    if (argument === "--base-path" || argument === "--config") index++;
+    if (argument === "--base-path" || argument === "--source-root" || argument === "--config") index++;
   }
   return false;
 }
@@ -43,6 +43,7 @@ function command(): Command {
     .helpOption("--help", "display help without assessing a base")
     .version(toolVersion, "--version", "display the executable version")
     .option("--base-path <path>", "select this exact local directory instead of cwd")
+    .option("--source-root <path>", "assert source ownership in this base-relative directory (default: selected base root)")
     .option("--config <path>", "use explicit local operator policy")
     .option("--strict", "ignore embedded tool policy")
     .option("--fail-on-warnings", "apply the warning gate to otherwise complete assessment")
@@ -64,7 +65,7 @@ function run(args: string[]): number {
     if (options.strict && options.config !== undefined) {
       throw new CommanderError(2, "commander.conflictingOption", "");
     }
-    if (options.basePath === "" || options.config === "") {
+    if (options.basePath === "" || options.sourceRoot === "" || options.config === "") {
       throw new CommanderError(2, "commander.optionMissingArgument", "");
     }
     evidence.lintRequested = false;

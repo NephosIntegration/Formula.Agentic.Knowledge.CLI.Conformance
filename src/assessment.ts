@@ -19,6 +19,7 @@ import {
 
 export interface Invocation {
   basePath?: string;
+  sourceRoot?: string;
   config?: string;
   strict?: boolean;
   failOnWarnings?: boolean;
@@ -176,7 +177,7 @@ function assessManifest(metadata: Mapping, evidence: Evidence): void {
  * Read and assess only the declared root candidate. Return metadata for
  * embedded policy only after obtaining a usable mapping for a marked file.
  */
-function inspectManifest(root: string, evidence: Evidence): Mapping | undefined {
+function inspectManifest(root: string, sourceRoot: string | undefined, evidence: Evidence): Mapping | undefined {
   const inspected = readManifest(root, (fd, path) => ({ frontmatter: readFrontmatter(fd), path }));
   if (!inspected) {
     add(evidence, "manifestEntry", "The selected root has no exact knowledge.md entry. Check the filename or choose the intended root with --base-path.");
@@ -212,7 +213,7 @@ function inspectManifest(root: string, evidence: Evidence): Mapping | undefined 
     assessManifest(parsed.mapping, evidence);
     const declaration = parsed.mapping[marker];
     if (isMapping(declaration) && evidence.specification?.contractVersion === contract.contractVersion) {
-      assessCatalog(root, manifestPath, declaration, evidence);
+      assessCatalog(root, manifestPath, declaration, evidence, sourceRoot);
     } else {
       evidence.limitations.push({ capability: "FAK", reason: "Catalog assessment requires a supported manifest declaration." });
     }
@@ -275,7 +276,7 @@ function applyPolicy(invocation: Invocation, evidence: Evidence, metadata: Mappi
 /**
  * Assess exactly one operator selection. A failed manifest read does not
  * erase established root scope. Limitations disclose mandatory work that
- * remains beyond Increment 02A even when forward assessment succeeds.
+ * remains beyond Increment 02B even when local relationship checks succeed.
  */
 export function assess(invocation: Invocation, evidence: Evidence): void {
   const absolute = resolve(invocation.basePath ?? ".");
@@ -285,10 +286,10 @@ export function assess(invocation: Invocation, evidence: Evidence): void {
     const toDisplay = displayPath(invocation.basePath ?? ".");
     evidence.scope = {
       kind: "LOCAL_BASE",
-      description: "The selected local base, its declared catalog and applicable local forward relationships.",
+      description: "The selected local base, its declared catalog and applicable local forward and reverse managed-source relationships.",
       ...(toDisplay && { basePath: toDisplay }),
     };
-    metadata = inspectManifest(root, evidence);
+    metadata = inspectManifest(root, invocation.sourceRoot, evidence);
   } catch (error) {
     if (!(error instanceof InputError)) throw error;
     if (evidence.scope) {
@@ -301,11 +302,11 @@ export function assess(invocation: Invocation, evidence: Evidence): void {
     return;
   }
   evidence.limitations.push(
-    { capability: "FAK", reason: "Reverse managed-source ownership and orphan reconciliation remain unconfirmed." },
+    { capability: "FAK", reason: "Whole-base FAK coverage remains incomplete, including applicable checks requiring broader resolution." },
     { capability: "OKF", reason: "Applicable OKF assessment beyond the inspected representation remains unconfirmed." },
   );
   if (evidence.specification?.contractVersion !== contract.contractVersion) {
-    evidence.limitations.push({ capability: "FAK", reason: "Catalog and forward assessment need supported manifest evidence." });
+    evidence.limitations.push({ capability: "FAK", reason: "Catalog and managed-source assessment need supported manifest evidence." });
   }
   const blocking = evidence.findings.find(({ key }) => ["manifestEntry", "read", "precision", "assets", "unsupported"].includes(key));
   if (blocking) {

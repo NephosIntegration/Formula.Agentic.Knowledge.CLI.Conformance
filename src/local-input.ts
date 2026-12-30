@@ -105,7 +105,7 @@ function hasExactEntry(path: string, name: string, spend?: () => void): boolean 
  * detect straightforward changes before or during the read. The operator
  * and execution environment own isolation and consistency requirements.
  */
-function inRegularFile<T>(destination: string, read: (fd: number) => T): T {
+function inRegularFile<T>(destination: string, read: (fd: number, linkCount: bigint) => T): T {
   const expected = lstatSync(destination, { bigint: true });
   if (!expected.isFile()) throw new InputError("type");
   const fd = openSync(destination, "r");
@@ -113,7 +113,7 @@ function inRegularFile<T>(destination: string, read: (fd: number) => T): T {
     const before = fstatSync(fd, { bigint: true });
     if (!before.isFile()) throw new InputError("type");
     if (!sameSnapshot(expected, before)) throw new InputError("changed");
-    const result = read(fd);
+    const result = read(fd, before.nlink);
     if (!sameSnapshot(before, fstatSync(fd, { bigint: true })) ||
         !sameSnapshot(before, lstatSync(destination, { bigint: true }))) {
       throw new InputError("changed");
@@ -148,9 +148,11 @@ export function readManifest<T>(root: string, read: (fd: number, path: string) =
 /**
  * Read a verified actual file. Recheck canonical spelling before and after
  * reading to notice ordinary changes to the route, in addition to the
- * descriptor snapshot checks for the file itself.
+ * descriptor snapshot checks for the file itself. The callback can accept
+ * a link count from that same snapshot to recognize link ambiguity without
+ * comparing filesystem identities.
  */
-export function readResolvedFile<T>(path: string, read: (fd: number) => T): T {
+export function readResolvedFile<T>(path: string, read: (fd: number, linkCount: bigint) => T): T {
   return access(() => {
     verifyPath(path, path);
     const result = inRegularFile(path, read);
