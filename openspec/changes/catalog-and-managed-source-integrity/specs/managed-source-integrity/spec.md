@@ -12,7 +12,7 @@ The CLI SHALL admit reverse candidates only when bounded, authorized frontmatter
 
 ### Requirement: Source discovery representation boundaries
 
-The CLI SHALL inspect authorized reserved Markdown names for claims. A reserved document with a recognized claim SHALL produce a representation finding without qualifying as a managed-source concept. The CLI SHALL honor applicable OKF bundle exclusions on hidden paths. When relevant bundle evidence is inconclusive, it SHALL disclose the affected source checks as unverified.
+The CLI SHALL inspect authorized reserved Markdown names for claims and report a representation finding for any recognized claim there. It SHALL probe authorized hidden Markdown for document evidence independently of OKF bundle eligibility. It SHALL disclose known bundle exclusions and leave bundle-dependent checks unverified where eligibility cannot be established.
 
 #### Scenario: MSI-022 Reserved Markdown names can contain invalid source claims
 
@@ -25,9 +25,17 @@ The CLI SHALL inspect authorized reserved Markdown names for claims. A reserved 
 
 - **GIVEN** a dot-prefixed managed-source route is authorized within the selected base
 - **WHEN** the CLI assesses it by default or under an explicit source-root assertion
-- **THEN** it may reconcile document-level evidence where no identified enclosing bundle excludes the route
-- **AND** it respects an identified enclosing bundle's exclusion even through aliases and explicit source-root selection
-- **AND** unreadable or unclassifiable relevant bundle evidence leaves the affected scope unverified
+- **THEN** it probes the document for a managed-source marker and reports independently established representation findings
+- **AND** it reports a known bundle exclusion and rules out the affected designation even through aliases and explicit source-root selection
+- **AND** it leaves bundle-dependent checks unverified when relevant bundle evidence is unreadable or unclassifiable
+- **AND** it does not infer ownership or report an orphan from bundle exclusion alone
+
+#### Scenario: MSI-025 Hidden document evidence is unreadable within an identified bundle
+
+- **GIVEN** a hidden Markdown document is authorized for probing but its frontmatter cannot be read, and the applicable bundle exclusion is established
+- **WHEN** the CLI assesses reverse integrity
+- **THEN** it reports the document inspection gap separately from the known bundle exclusion
+- **AND** it preserves independently established representation and orphan findings for other sources
 
 ### Requirement: Evidence-based reverse reconciliation
 

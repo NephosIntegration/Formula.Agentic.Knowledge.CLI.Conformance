@@ -1008,31 +1008,64 @@ test("MSI-023: hidden source scope does not redefine the applicable OKF bundle",
   }
 
   // A recognized index identifies an enclosing bundle without requiring
-  // a version field. Neither spelling of the hidden root changes that scope.
+  // a version field. Neither spelling of the hidden root changes that scope,
+  // and both spellings still allow bounded FAK document checks.
   put(cwd, "docs/index.md", markdown(["title: Nested OKF bundle"]));
+  put(cwd, "docs/.sources/malformed.md", markdown(["type: Procedure", "x-fak-source-id: [source.invalid]"]));
+  put(cwd, "docs/.sources/limited.md", `---\n#${"x".repeat(limits.frontmatterBytes)}\n---`);
+  put(cwd, "docs/.sources/child/malformed.md", markdown(["type: Procedure", "x-fak-source-id: false"]));
   for (const args of [[], ["--source-root", "docs/.sources"], ["--source-root", "docs/alias"]]) {
     const report = json(cwd, ...args);
     assert.ok(!hasCode(report, "orphan"));
     assert.deepEqual(paths(report, "sourceUnavailable"), ["catalog/entry.md"]);
-    assert.ok(report.limitations.some(({ reason }) => /outside the applicable OKF bundle/u.test(reason)));
-    if (args.length) assert.ok(report.limitations.some(({ reason }) => /Reverse source scope could not be established/u.test(reason)));
+    assert.deepEqual(paths(report, "sourceRecord"), ["docs/.sources/malformed.md"]);
+    const exclusions = report.limitations.filter(({ capability, reason }) =>
+      capability === "OKF" && /outside the applicable OKF bundle/u.test(reason));
+    assert.deepEqual(exclusions.map(({ location }) => location?.path).sort(), [
+      "docs/.sources/.owned.md", "docs/.sources/limited.md", "docs/.sources/main.md", "docs/.sources/malformed.md",
+    ]);
+    assert.ok(report.limitations.some(({ reason, location }) =>
+      location?.path === "docs/.sources/limited.md" && /resource limit/u.test(reason)));
+    assert.ok(!report.limitations.some(({ reason }) => /Reverse source scope could not be established/u.test(reason)));
   }
 });
 
-test("MSI-023: denied bundle evidence leaves hidden source inspection unverified", (t) => {
+test("MSI-023: denied bundle evidence leaves eligibility unverified and preserves document findings", (t) => {
   const cwd = fixture(t);
   put(cwd, "knowledge.md", manifest());
   put(cwd, "catalog/ordinary.md", "# No catalog marker");
   put(cwd, "visible.md", managedSource("source.visible"));
   put(cwd, "docs/.owned.md", managedSource("source.hidden"));
+  put(cwd, "docs/.malformed.md", markdown(["type: Procedure", "x-fak-source-id: false"]));
   const index = put(cwd, "docs/index.md", markdown(["okf_version: '0.3'"]));
   denyRead(t, index, () => {
     const report = json(cwd);
     assert.deepEqual(paths(report, "orphan"), ["visible.md"]);
+    assert.deepEqual(paths(report, "sourceRecord"), ["docs/.malformed.md"]);
     assert.ok(report.limitations.some(({ reason, location }) =>
       location?.path === "docs/.owned.md" && /bundle evidence could not be established/u.test(reason)));
     assert.ok(report.limitations.some(({ reason, location }) =>
       location?.path === "docs/index.md" && /denied access/u.test(reason)));
+  });
+});
+
+test("MSI-025: denied hidden document access preserves the bundle and independent source results", (t) => {
+  const cwd = fixture(t);
+  put(cwd, "knowledge.md", manifest());
+  put(cwd, "catalog/entry.md", managedEntry({ location: ".docs/denied.md" }));
+  put(cwd, "index.md", markdown(["okf_version: '0.3'"]));
+  const denied = put(cwd, ".docs/denied.md", managedSource());
+  put(cwd, ".docs/malformed.md", markdown(["type: Procedure", "x-fak-source-id: false"]));
+  // This source shares the declared ID, but has a different destination.
+  put(cwd, "visible.md", managedSource());
+  denyRead(t, denied, () => {
+    const report = json(cwd);
+    assert.deepEqual(paths(report, "orphan"), ["visible.md"]);
+    assert.deepEqual(paths(report, "sourceRecord"), [".docs/malformed.md"]);
+    assert.ok(report.limitations.some(({ capability, reason, location }) =>
+      capability === "OKF" && location?.path === ".docs/denied.md" && /outside the applicable OKF bundle/u.test(reason)));
+    assert.ok(report.limitations.some(({ capability, reason, location }) =>
+      capability === "FAK" && location?.path === ".docs/denied.md" && /denied access/u.test(reason)));
   });
 });
 

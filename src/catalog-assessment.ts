@@ -127,6 +127,7 @@ function checkAdvertisements(manifest: Mapping, eligible: Set<string>, complete:
 // An undefined result leaves destination evidence unverified. Null means
 // the route is reliably absent or reaches an ineligible destination.
 type SourceRoute = { path: string; observedId?: string } | null | undefined;
+type BundleRestriction = "bundleExcluded" | "bundleUnknown";
 type Designation = { expected: string; route: SourceRoute };
 type DesignationEvidence = { matchedPaths: Set<string>; questionablePaths: Set<string>; unresolved: boolean };
 
@@ -258,9 +259,9 @@ function assessSource(
       finding(evidence, "sourceRecord", "The designated managed document has invalid UTF-8 metadata.", entry);
     }
     gap(evidence, "sourceUnavailable", `Managed source. ${error.message}`, entry);
-    // An exact missing local route is different from an unresolved link or
-    // an unauthorized target that could still affect the reverse check.
-    if (!route && error.kind === "absent") return null;
+    // A known missing or bundle-excluded route cannot supply an eligible
+    // match. An unresolved link or uncertain bundle boundary still might.
+    if (error.kind === "bundleExcluded" || (!route && error.kind === "absent")) return null;
   }
   if (typeof source.selection === "string" && source.selection.length) {
     evidence.limitations.push({ capability: "FAK", reason: "The requested source selection was not interpreted.",
@@ -313,7 +314,7 @@ export function assessCatalog(
    * Look only at ancestors already in the selected base, and only when
    * resolving a hidden component. Never look for bundle roots elsewhere.
    */
-  function checkHiddenPath(path: string): void {
+  function hiddenComponentRestriction(path: string): BundleRestriction | undefined {
     if (!basename(path).startsWith(".")) return;
     let unknown = false;
     for (let ancestor = dirname(path); ; ancestor = dirname(ancestor)) {
@@ -322,16 +323,26 @@ export function assessCatalog(
         status = identifyBundle(ancestor, spend, spendRead);
         bundleEvidence.set(ancestor, status);
       }
-      if (status === "bundle") throw new InputError("bundleExcluded");
+      if (status === "bundle") return "bundleExcluded";
       if (status === "unknown") unknown = true;
       if (ancestor === root) break;
     }
-    if (unknown) throw new InputError("bundleUnknown");
+    if (unknown) return "bundleUnknown";
+  }
+
+  /** Apply bundle eligibility to each hop of a forward designation. */
+  function checkHiddenPath(path: string): void {
+    const restriction = hiddenComponentRestriction(path);
+    if (restriction) throw new InputError(restriction);
+  }
+
+  function allowSourceDirectory(path: string, kind: ResolvedInput["kind"]): void {
+    if (kind === "directory") allowDirectory(path);
   }
 
   function allowSourcePath(path: string, kind: ResolvedInput["kind"]): void {
     checkHiddenPath(path);
-    if (kind === "directory") allowDirectory(path);
+    allowSourceDirectory(path, kind);
   }
 
   let catalog: string;
@@ -549,9 +560,9 @@ export function assessCatalog(
                 if (excludeName(basename(path))) throw new InputError("excluded");
                 if (kind === "directory") allowDirectory(path);
               } else {
-                allowSourcePath(path, kind);
+                allowSourceDirectory(path, kind);
               }
-            }, true, catalogWalk ? undefined : checkHiddenPath);
+            }, true);
             if (actual.kind === "directory") walk(actual.path, depth + 1);
             else if (actual.kind === "file" && (purpose === "source" || actual.path !== manifestPath) &&
                 eligibleMarkdown(entry.name) && eligibleMarkdown(basename(actual.path))) {
@@ -572,7 +583,7 @@ export function assessCatalog(
             }
           } catch (error) {
             if (!(error instanceof InputError)) throw error;
-            if (error.kind === "excluded" || error.kind === "bundleExcluded") continue;
+            if (error.kind === "excluded") continue;
             if (remaining < 0 || reads < 0) throw error;
             unavailable(error.message, route);
           }
@@ -606,16 +617,15 @@ export function assessCatalog(
   }
 
   /**
-   * Resolve a base-relative source assertion with source-specific eligibility.
-   * Narrowing the scope cannot change base selection, containment or applicable
-   * bundle boundaries.
+   * Resolve a base-relative assertion for document probes. Bundle membership
+   * is assessed later and cannot change containment or the selected base.
    */
   let sourceScope: string;
   try {
     if (!selectedId) throw new InputError("unavailable");
     const requested = localComponents(sourceRoot ?? ".");
     if (!requested) throw new InputError("outside");
-    const actual = resolveLocal(root, root, requested, spend, allowSourcePath, false, checkHiddenPath);
+    const actual = resolveLocal(root, root, requested, spend, allowSourceDirectory);
     if (actual.kind !== "directory") throw new InputError("type");
     sourceScope = actual.path;
   } catch (error) {
@@ -640,32 +650,68 @@ export function assessCatalog(
       ...(artifact && { location: artifact }) });
   }
 
+  /**
+   * A document probe concerns its verified destination. Check hidden
+   * components from the selected base, including any above the source root.
+   * Inspect the outer components first so a known exclusion does not require
+   * additional bundle probes deeper in an excluded subtree.
+   */
+  function reportDocumentBundleRestriction(path: string, displayPath: string): boolean {
+    let componentPath = root;
+    let restriction: BundleRestriction | undefined;
+    for (const component of relative(root, path).split(sep)) {
+      componentPath = join(componentPath, component);
+      restriction = hiddenComponentRestriction(componentPath) ?? restriction;
+      if (restriction === "bundleExcluded") break;
+    }
+    if (!restriction) return false;
+    const artifact = location(root, displayPath, "MANAGED_SOURCE");
+    evidence.limitations.push({ capability: "OKF", reason: new InputError(restriction).message,
+      ...(artifact && { location: artifact }) });
+    return true;
+  }
+
   walkMarkdown(sourceScope, "source", (path, reservedAlias) => {
     spendRead();
     const displayPath = reservedAlias ?? path;
-    const { frontmatter, linkCount } = readResolvedFile(path, (fd, linkCount) => ({
-      frontmatter: readFrontmatter(fd), linkCount,
-    }));
-    if (frontmatter.kind === "unmarked") return;
-    if (frontmatter.kind !== "yaml") {
+    let document;
+    try {
+      const { frontmatter, linkCount } = readResolvedFile(path, (fd, linkCount) => ({
+        frontmatter: readFrontmatter(fd), linkCount,
+      }));
+      const parsed = frontmatter.kind === "yaml" ? parseBoundedYaml(frontmatter.text, sourceMarker) : undefined;
+      document = { kind: frontmatter.kind, parsed, linkCount };
+    } catch (error) {
+      if (!(error instanceof InputError)) throw error;
+      // Per-document read and parse limits leave the separate path check available.
+      reverseUnverified(error.message, displayPath);
+      reportDocumentBundleRestriction(path, displayPath);
+      return;
+    }
+    const { kind, parsed, linkCount } = document;
+    if (kind === "unmarked") return;
+    if (!parsed) {
       reverseUnverified("The source marker could not be established.", displayPath);
+      reportDocumentBundleRestriction(path, displayPath);
       return;
     }
 
-    const parsed = parseBoundedYaml(frontmatter.text, sourceMarker);
     const marked = parsed.marked || (parsed.mapping && Object.hasOwn(parsed.mapping, sourceMarker));
     if (!marked) {
       if (!parsed.mapping || parsed.incomplete || parsed.logicalInvalid || parsed.syntaxInvalid) {
         reverseUnverified("The source marker could not be established.", displayPath);
+        reportDocumentBundleRestriction(path, displayPath);
       }
       return;
     }
     const artifact = location(root, displayPath, "MANAGED_SOURCE");
     if (reservedDocument(basename(displayPath))) {
       finding(evidence, "sourceRecord", "A reserved OKF index or log cannot declare a managed source.", artifact);
+      reportDocumentBundleRestriction(path, displayPath);
       return;
     }
     if (!forwardMetadata.has(path)) assessSourceMetadata(parsed, validators, evidence, artifact);
+    if (reportDocumentBundleRestriction(path, displayPath)) return;
     const id = identity(parsed.mapping?.[sourceMarker]);
     if (!id || parsed.incomplete) {
       reverseUnverified("The managed-source identity could not be established.", path);
