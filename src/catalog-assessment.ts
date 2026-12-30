@@ -77,9 +77,9 @@ function identifyBoundary(
 
 /**
  * Probe only an exact, local index on an authorized ancestor of a hidden
- * route. In OKF §8.1, bundle metadata in index.md establishes a root.
- * An ordinary listing has no frontmatter. An explicit concept or FAK
- * artifact claim alone is not evidence of bundle metadata.
+ * route. OKF §§2 and 8.1 allow extension-only frontmatter to identify
+ * a bundle root. That boundary evidence is independent of conformance
+ * findings about the index itself or any of its extensions.
  */
 function identifyBundle(path: string, spend: () => void, spendRead: () => void): "bundle" | "ordinary" | "unknown" {
   try {
@@ -92,14 +92,21 @@ function identifyBundle(path: string, spend: () => void, spendRead: () => void):
     if (metadata.kind === "unmarked") return "ordinary";
     if (metadata.kind !== "yaml") return "unknown";
     const parsed = parseBoundedYaml(metadata.text, sourceMarker);
-    if (!parsed.mapping || parsed.logicalInvalid || parsed.incomplete || parsed.precisionUnconfirmed) return "unknown";
+    if (!parsed.mapping) return "unknown";
     const record = parsed.mapping;
-    const hasBundleMetadata = ["okf_version", "title", "description", "license"].some((field) =>
-      typeof record[field] === "string" && record[field].length > 0);
-    const claimsArtifactRole = ["type", baseMarker, registryMarker, entryMarker, sourceMarker].some((field) =>
-      Object.hasOwn(record, field));
-    // §8.1 also permits extension-only bundle frontmatter.
-    return hasBundleMetadata || !claimsArtifactRole ? "bundle" : "ordinary";
+    const bundleFields = ["okf_version", "title", "description", "license"];
+    // A reliably read bundle field still identifies the boundary when a
+    // separate value in the index is invalid or unavailable.
+    if (bundleFields.some((field) => typeof record[field] === "string" && record[field].length > 0)) return "bundle";
+    if (parsed.logicalInvalid || parsed.incomplete || parsed.precisionUnconfirmed) return "unknown";
+    // Defined OKF fields are not extension keys (§§4.1, 5 and 10.2).
+    // Without positive bundle metadata, they cannot establish a root
+    // through the extension-only case. FAK markers are OKF extensions.
+    const conceptFields = [
+      "type", "resource", "tags", "sources", "usage_window", "generated", "verified",
+      "status", "superseded_by", "stale_after", "runtime", "parameters", "computation", "executor", "attester",
+    ];
+    return [...bundleFields, ...conceptFields].some((field) => Object.hasOwn(record, field)) ? "unknown" : "bundle";
   } catch (error) {
     if (!(error instanceof InputError) || error.kind === "limit") throw error;
     return error.kind === "absent" ? "ordinary" : "unknown";

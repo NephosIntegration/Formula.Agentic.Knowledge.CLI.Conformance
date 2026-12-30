@@ -1069,6 +1069,61 @@ test("MSI-025: denied hidden document access preserves the bundle and independen
   });
 });
 
+test("MSI-026: index extension metadata and FAK representation are assessed independently", (t) => {
+  const cwd = fixture(t);
+  put(cwd, "knowledge.md", manifest());
+  put(cwd, "catalog/entry.md", managedEntry({ location: "docs/.matched.md" }));
+  put(cwd, "docs/.matched.md", managedSource());
+  put(cwd, "docs/.unmatched.md", managedSource("source.unmatched"));
+  put(cwd, "docs/index.md", "# Ordinary listing without frontmatter");
+
+  const ordinary = json(cwd);
+  assert.ok(!hasCode(ordinary, "sourceUnavailable"));
+  assert.deepEqual(paths(ordinary, "orphan"), ["docs/.unmatched.md"]);
+
+  for (const fields of [
+    ["title: Bundle"],
+    ["custom_owner: Example"],
+    ["x-fak-source-id: source.index"],
+    ["x-fak-source-id: false"],
+    ["title: Bundle", "type: Procedure", "x-fak-source-id: .nan"],
+  ]) {
+    put(cwd, "docs/index.md", markdown(fields));
+    const report = json(cwd);
+    assert.deepEqual(paths(report, "sourceRecord"),
+      fields.some((field) => field.startsWith("x-fak-source-id:")) ? ["docs/index.md"] : [], fields.join(", "));
+    assert.deepEqual(paths(report, "sourceUnavailable"), ["catalog/entry.md"], fields.join(", "));
+    assert.ok(!hasCode(report, "orphan"), fields.join(", "));
+    assert.ok(report.limitations.some(({ reason, location }) =>
+      location?.path === "docs/.unmatched.md" && /outside the applicable OKF bundle/u.test(reason)), fields.join(", "));
+  }
+});
+
+test("MSI-026: ambiguous index evidence cannot grant hidden source eligibility", (t) => {
+  const cwd = fixture(t);
+  put(cwd, "knowledge.md", manifest());
+  put(cwd, "catalog/entry.md", managedEntry({ location: "docs/.matched.md" }));
+  put(cwd, "docs/.matched.md", managedSource());
+  put(cwd, "docs/.unmatched.md", managedSource("source.unmatched"));
+
+  for (const fields of [["type: Procedure"], ["title: false"], ["title: ["]]) {
+    put(cwd, "docs/index.md", markdown(fields));
+    const report = json(cwd);
+    assert.deepEqual(paths(report, "sourceUnavailable"), ["catalog/entry.md"], fields.join(", "));
+    assert.ok(!hasCode(report, "orphan"), fields.join(", "));
+    assert.ok(report.limitations.some(({ reason, location }) =>
+      location?.path === "docs/.unmatched.md" && /bundle evidence could not be established/u.test(reason)), fields.join(", "));
+  }
+
+  // The last inner index is still malformed. It cannot erase a separately
+  // established enclosing bundle boundary.
+  put(cwd, "index.md", markdown(["title: Enclosing bundle"]));
+  const enclosing = json(cwd);
+  assert.ok(!hasCode(enclosing, "orphan"));
+  assert.ok(enclosing.limitations.some(({ reason, location }) =>
+    location?.path === "docs/.unmatched.md" && /outside the applicable OKF bundle/u.test(reason)));
+});
+
 test("MSI-024: both catalog roles must be established for reverse eligibility", (t) => {
   const cwd = fixture(t);
   put(cwd, "knowledge.md", manifest());

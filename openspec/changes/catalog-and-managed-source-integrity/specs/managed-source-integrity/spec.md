@@ -37,6 +37,15 @@ The CLI SHALL inspect authorized reserved Markdown names for claims and report a
 - **THEN** it reports the document inspection gap separately from the known bundle exclusion
 - **AND** it preserves independently established representation and orphan findings for other sources
 
+#### Scenario: MSI-026 Extension metadata and ambiguous index evidence
+
+- **GIVEN** a hidden source has both an apparent catalog designation and an ancestor `index.md`
+- **WHEN** the index has independently established bundle metadata or well-formed extension-only frontmatter
+- **THEN** the CLI rules out that designation and preserves any independent representation findings on the index
+- **AND** an index without frontmatter supplies no local boundary evidence
+- **AND** malformed, unreadable or role-ambiguous frontmatter leaves bundle-dependent eligibility unverified when no other evidence establishes the boundary
+- **AND** the CLI reports no orphan from a known exclusion or an unresolved boundary alone
+
 ### Requirement: Evidence-based reverse reconciliation
 
 The CLI SHALL use the operator's scope assertion and reliable boundary evidence to establish ownership separately from candidate status. An eligible canonical designation matching destination and identity SHALL satisfy reverse integrity despite unrelated gaps. The CLI SHALL report an orphan only with established ownership and absence of every eligible match. Otherwise it SHALL disclose dependent uncertainty.
