@@ -10,7 +10,7 @@ import type { Artifact, DiagnosticKey } from "./diagnostics.js";
 import { addressedUnit, identity } from "./identity.js";
 import { limits } from "./limits.js";
 import {
-  InputError, directoryEntries, localComponents, readManifest, readResolvedFile, resolveLocal,
+  InputError, directoryEntries, localComponents, readManifest, readResolvedFile, resolveLocal, type ResolvedInput,
 } from "./local-input.js";
 import type { Evidence } from "./report.js";
 import { isMapping, parseBoundedYaml, readFrontmatter, unknownValue, type Mapping, type ParsedYaml } from "./yaml-input.js";
@@ -22,14 +22,14 @@ const sourceMarker = "x-fak-source-id";
 const manifestLocation = { path: "knowledge.md", artifactType: "MANIFEST" };
 type Validators = ReturnType<typeof loadCollectionValidators>;
 
-/** List entries under the verified root with exact pinned discovery names. */
-function eligibleMarkdown(name: string): boolean {
-  return name.endsWith(".md") && !excludedName(name);
+/** Reserved OKF documents can carry evidence but cannot be concepts. */
+function reservedDocument(name: string): boolean {
+  return name === "index.md" || name === "log.md";
 }
 
-/** Exclude reserved names before attempting indirection through them. */
-function excludedName(name: string): boolean {
-  return name === "index.md" || name === "log.md" || name.startsWith(".");
+/** FAK §5.1 applies these discovery exclusions to the catalog. */
+function excludedCatalogName(name: string): boolean {
+  return reservedDocument(name) || name.startsWith(".");
 }
 
 /** Use only safe base-relative display paths. Never report a link target outside scope. */
@@ -73,6 +73,37 @@ function identifyBoundary(
   if (!Object.hasOwn(parsed.mapping, baseMarker)) return parsed.logicalInvalid ? "unknown" : "ordinary";
   const childId = isMapping(mapping) ? identity(mapping.id) : undefined;
   return childId && selectedId && childId !== selectedId ? "independent" : "unknown";
+}
+
+/**
+ * Probe only an exact, local index on an authorized ancestor of a hidden
+ * route. In OKF §8.1, bundle metadata in index.md establishes a root.
+ * An ordinary listing has no frontmatter. An explicit concept or FAK
+ * artifact claim alone is not evidence of bundle metadata.
+ */
+function identifyBundle(path: string, spend: () => void, spendRead: () => void): "bundle" | "ordinary" | "unknown" {
+  try {
+    const index = resolveLocal(path, path, ["index.md"], spend, (destination, kind) => {
+      if (kind === "directory" || dirname(destination) !== path) throw new InputError("outside");
+    });
+    if (index.kind !== "file" || index.path !== join(path, "index.md")) return "unknown";
+    spendRead();
+    const metadata = readResolvedFile(index.path, readFrontmatter);
+    if (metadata.kind === "unmarked") return "ordinary";
+    if (metadata.kind !== "yaml") return "unknown";
+    const parsed = parseBoundedYaml(metadata.text, sourceMarker);
+    if (!parsed.mapping || parsed.logicalInvalid || parsed.incomplete || parsed.precisionUnconfirmed) return "unknown";
+    const record = parsed.mapping;
+    const hasBundleMetadata = ["okf_version", "title", "description", "license"].some((field) =>
+      typeof record[field] === "string" && record[field].length > 0);
+    const claimsArtifactRole = ["type", baseMarker, registryMarker, entryMarker, sourceMarker].some((field) =>
+      Object.hasOwn(record, field));
+    // §8.1 also permits extension-only bundle frontmatter.
+    return hasBundleMetadata || !claimsArtifactRole ? "bundle" : "ordinary";
+  } catch (error) {
+    if (!(error instanceof InputError) || error.kind === "limit") throw error;
+    return error.kind === "absent" ? "ordinary" : "unknown";
+  }
 }
 
 /** Check manifest advertisements from reliable catalogs without following references. */
@@ -172,7 +203,8 @@ function assessSourceMetadata(
 function assessSource(
   source: Mapping, expected: string, root: string, validators: Validators,
   evidence: Evidence, entry: Artifact | undefined, spend: () => void, spendRead: () => void,
-  allowDirectory: (path: string) => void, forwardMetadata: Set<string>,
+  allowSourcePath: (path: string, kind: ResolvedInput["kind"]) => void, checkHiddenPath: (path: string) => void,
+  forwardMetadata: Set<string>,
 ): SourceRoute {
   const locator = source.location;
   const parts = typeof locator === "string" && !/^[A-Za-z][A-Za-z0-9+.-]*:/u.test(locator)
@@ -184,12 +216,10 @@ function assessSource(
 
   let route: SourceRoute;
   try {
-    const destination = resolveLocal(root, root, parts, spend, (path, kind) => {
-      if (kind === "directory") allowDirectory(path);
-    });
+    const destination = resolveLocal(root, root, parts, spend, allowSourcePath, false, checkHiddenPath);
     if (destination.kind !== "file" || locator.endsWith("/") ||
         !basename(destination.path).endsWith(".md") ||
-        ["index.md", "log.md"].includes(basename(destination.path))) {
+        reservedDocument(basename(destination.path)) || reservedDocument(parts.at(-1) ?? "")) {
       finding(evidence, "sourceRecord", "The managed designation must reach an eligible Markdown concept document.", entry);
       return null;
     }
@@ -274,6 +304,34 @@ export function assessCatalog(
     }
     if (boundary === "independent") throw new InputError("excluded");
     if (boundary === "unknown") throw new InputError("unavailable");
+  }
+
+  const bundleEvidence = new Map<string, ReturnType<typeof identifyBundle>>();
+  /**
+   * Authorization permits document evidence in hidden paths. It cannot
+   * bring a dot-prefixed descendant into an identified enclosing bundle.
+   * Look only at ancestors already in the selected base, and only when
+   * resolving a hidden component. Never look for bundle roots elsewhere.
+   */
+  function checkHiddenPath(path: string): void {
+    if (!basename(path).startsWith(".")) return;
+    let unknown = false;
+    for (let ancestor = dirname(path); ; ancestor = dirname(ancestor)) {
+      let status = bundleEvidence.get(ancestor);
+      if (!status) {
+        status = identifyBundle(ancestor, spend, spendRead);
+        bundleEvidence.set(ancestor, status);
+      }
+      if (status === "bundle") throw new InputError("bundleExcluded");
+      if (status === "unknown") unknown = true;
+      if (ancestor === root) break;
+    }
+    if (unknown) throw new InputError("bundleUnknown");
+  }
+
+  function allowSourcePath(path: string, kind: ResolvedInput["kind"]): void {
+    checkHiddenPath(path);
+    if (kind === "directory") allowDirectory(path);
   }
 
   let catalog: string;
@@ -371,8 +429,10 @@ export function assessCatalog(
       return;
     }
     const projected: Mapping = Object.assign(Object.create(null), record);
-    let envelope = metadata.type === "Catalog Entry";
-    if (!envelope && metadata.type !== unknownValue) {
+    const catalogRole = metadata.type === "Catalog Entry";
+    const roleUnknown = metadata.type === unknownValue;
+    let envelope = catalogRole;
+    if (!catalogRole && !roleUnknown) {
       finding(evidence, "entryRecord", "A marked catalog entry must declare the native Catalog Entry type.", artifact);
     }
     for (const field of ["title", "description"]) {
@@ -409,12 +469,13 @@ export function assessCatalog(
         }
       }
     }
-    const claims = id && record.type === "canonical" ? designations.get(id) ?? [] : undefined;
+    const possibleCatalogRole = catalogRole || roleUnknown;
+    const claims = possibleCatalogRole && id && record.type === "canonical" ? designations.get(id) ?? [] : undefined;
     if (id && claims) designations.set(id, claims);
     const source = record.source;
     const canonical = record.type === "canonical";
-    if (record.type === unknownValue || (canonical &&
-        (source === unknownValue || (isMapping(source) && source.type === unknownValue)))) {
+    if (possibleCatalogRole && (record.type === unknownValue || (canonical &&
+        (source === unknownValue || (isMapping(source) && source.type === unknownValue))))) {
       unknownDesignations = true;
     }
     if (canonical && isMapping(source) && source.type === "managed") {
@@ -428,17 +489,19 @@ export function assessCatalog(
         finding(evidence, "sourceRecord", "A managed source identity must be distinct from its unit identity.", artifact);
       }
       // Retain independently established forward facts. Reverse eligibility
-      // additionally requires validation of the relationship mapping itself.
+      // additionally requires the native catalog role and a valid relationship.
       if (relationship && !Object.hasOwn(record, "target") && expected !== undefined &&
           typeof source.location === "string" && source.location.length) {
         const route = assessSource(source, expected, root, validators, evidence, artifact, spend, spendRead,
-          allowDirectory, forwardMetadata);
-        if (status !== "invalid") claims?.push({ expected, route: status === "valid" || route === null ? route : undefined });
+          allowSourcePath, checkHiddenPath, forwardMetadata);
+        if (status !== "invalid") {
+          claims?.push({ expected, route: (catalogRole && status === "valid") || route === null ? route : undefined });
+        }
       } else {
         evidence.limitations.push({ capability: "FAK", reason: "The managed designation lacks usable source identity or locator evidence.",
           ...(artifact && { location: artifact }) });
       }
-      if (status !== "invalid" && relationship && !Object.hasOwn(record, "target")) {
+      if (possibleCatalogRole && status !== "invalid" && relationship && !Object.hasOwn(record, "target")) {
         if (source.id === unknownValue || record.id === unknownValue) unknownDesignations = true;
         else if (expected && source.location === unknownValue) claims?.push({ expected, route: undefined });
       }
@@ -457,9 +520,12 @@ export function assessCatalog(
    * decides what the retrieved frontmatter means.
    */
   function walkMarkdown(
-    floor: string, purpose: "catalog" | "source", inspectFile: (path: string) => void,
+    floor: string, purpose: "catalog" | "source", inspectFile: (path: string, reservedAlias?: string) => void,
     unavailable: (reason: string, path: string) => void,
   ): void {
+    const catalogWalk = purpose === "catalog";
+    const excludeName = (name: string) => catalogWalk && excludedCatalogName(name);
+    const eligibleMarkdown = (name: string) => name.endsWith(".md") && !excludeName(name);
     const directories = new Set<string>();
     const files = new Set<string>();
     const active = new Set<string>();
@@ -472,16 +538,20 @@ export function assessCatalog(
       active.add(directory);
       try {
         for (const entry of directoryEntries(directory, spend)) {
-          if (excludedName(entry.name)) continue;
+          if (excludeName(entry.name)) continue;
           if (!entry.isDirectory() && !entry.isSymbolicLink() && !eligibleMarkdown(entry.name)) continue;
           const route = join(directory, entry.name);
           if (purpose === "catalog" &&
               (route === manifestPath || (directory === root && entry.name === "knowledge.md"))) continue;
           try {
             const actual = resolveLocal(floor, directory, [entry.name], spend, (path, kind) => {
-              if (excludedName(basename(path))) throw new InputError("excluded");
-              if (kind === "directory") allowDirectory(path);
-            }, true);
+              if (catalogWalk) {
+                if (excludeName(basename(path))) throw new InputError("excluded");
+                if (kind === "directory") allowDirectory(path);
+              } else {
+                allowSourcePath(path, kind);
+              }
+            }, true, catalogWalk ? undefined : checkHiddenPath);
             if (actual.kind === "directory") walk(actual.path, depth + 1);
             else if (actual.kind === "file" && (purpose === "source" || actual.path !== manifestPath) &&
                 eligibleMarkdown(entry.name) && eligibleMarkdown(basename(actual.path))) {
@@ -490,13 +560,19 @@ export function assessCatalog(
               if (purpose === "catalog" && entry.name === "registry.md" && dirname(actual.path) === directory) {
                 registryRoutes.add(actual.path);
               }
+              // A reserved alias carries its own representation role. It
+              // cannot stand in for the ordinary concept at the actual path.
+              if (!catalogWalk && reservedDocument(entry.name) && !reservedDocument(basename(actual.path))) {
+                inspectFile(actual.path, route);
+                continue;
+              }
               if (files.has(actual.path)) continue;
               files.add(actual.path);
               inspectFile(actual.path);
             }
           } catch (error) {
             if (!(error instanceof InputError)) throw error;
-            if (error.kind === "excluded") continue;
+            if (error.kind === "excluded" || error.kind === "bundleExcluded") continue;
             if (remaining < 0 || reads < 0) throw error;
             unavailable(error.message, route);
           }
@@ -530,19 +606,16 @@ export function assessCatalog(
   }
 
   /**
-   * Resolve a base-relative source boundary with the same checks as catalog
-   * discovery. A caller's narrower assertion neither changes base selection
-   * nor grants access to files under an independent base.
+   * Resolve a base-relative source assertion with source-specific eligibility.
+   * Narrowing the scope cannot change base selection, containment or applicable
+   * bundle boundaries.
    */
   let sourceScope: string;
   try {
     if (!selectedId) throw new InputError("unavailable");
     const requested = localComponents(sourceRoot ?? ".");
     if (!requested) throw new InputError("outside");
-    const actual = resolveLocal(root, root, requested, spend, (path, kind) => {
-      if (path !== root && excludedName(basename(path))) throw new InputError("excluded");
-      if (kind === "directory") allowDirectory(path);
-    });
+    const actual = resolveLocal(root, root, requested, spend, allowSourcePath, false, checkHiddenPath);
     if (actual.kind !== "directory") throw new InputError("type");
     sourceScope = actual.path;
   } catch (error) {
@@ -567,14 +640,15 @@ export function assessCatalog(
       ...(artifact && { location: artifact }) });
   }
 
-  walkMarkdown(sourceScope, "source", (path) => {
+  walkMarkdown(sourceScope, "source", (path, reservedAlias) => {
     spendRead();
+    const displayPath = reservedAlias ?? path;
     const { frontmatter, linkCount } = readResolvedFile(path, (fd, linkCount) => ({
       frontmatter: readFrontmatter(fd), linkCount,
     }));
     if (frontmatter.kind === "unmarked") return;
     if (frontmatter.kind !== "yaml") {
-      reverseUnverified("The source marker could not be established.", path);
+      reverseUnverified("The source marker could not be established.", displayPath);
       return;
     }
 
@@ -582,11 +656,15 @@ export function assessCatalog(
     const marked = parsed.marked || (parsed.mapping && Object.hasOwn(parsed.mapping, sourceMarker));
     if (!marked) {
       if (!parsed.mapping || parsed.incomplete || parsed.logicalInvalid || parsed.syntaxInvalid) {
-        reverseUnverified("The source marker could not be established.", path);
+        reverseUnverified("The source marker could not be established.", displayPath);
       }
       return;
     }
-    const artifact = location(root, path, "MANAGED_SOURCE");
+    const artifact = location(root, displayPath, "MANAGED_SOURCE");
+    if (reservedDocument(basename(displayPath))) {
+      finding(evidence, "sourceRecord", "A reserved OKF index or log cannot declare a managed source.", artifact);
+      return;
+    }
     if (!forwardMetadata.has(path)) assessSourceMetadata(parsed, validators, evidence, artifact);
     const id = identity(parsed.mapping?.[sourceMarker]);
     if (!id || parsed.incomplete) {

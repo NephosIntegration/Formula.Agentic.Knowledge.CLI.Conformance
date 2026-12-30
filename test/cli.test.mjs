@@ -951,9 +951,12 @@ test("MSI-019: symbolic source aliases yield one orphan at the actual path", (t)
     return;
   }
   symlinkSync(actual, join(cwd, "docs", "second-alias.md"), "file");
+  symlinkSync(actual, join(cwd, "docs", "log.md"), "file");
   assert.deepEqual(paths(json(cwd), "orphan"), ["docs/actual.md"]);
   put(cwd, "catalog/entry.md", managedEntry({ location: "docs/alias.md" }));
-  assert.ok(!hasCode(json(cwd), "orphan"));
+  const report = json(cwd);
+  assert.ok(!hasCode(report, "orphan"));
+  assert.deepEqual(paths(report, "sourceRecord"), ["docs/log.md"]);
 });
 
 test("MSI-011: exhausted source discovery evidence does not erase an independent orphan", (t) => {
@@ -965,4 +968,98 @@ test("MSI-011: exhausted source discovery evidence does not erase an independent
   assert.deepEqual(paths(report, "orphan"), ["docs/owned.md"]);
   assert.ok(report.limitations.some(({ reason, location }) =>
     location?.path === "docs/limited.md" && /resource limit/u.test(reason)));
+});
+
+test("MSI-022: reserved files are inspected for source claims and cannot designate concepts", (t) => {
+  const cwd = fixture(t);
+  put(cwd, "knowledge.md", manifest());
+  put(cwd, "docs/index.md", managedSource("source.index"));
+  put(cwd, "docs/log.md", managedSource("source.log"));
+  put(cwd, "catalog/index.md", managedEntry({ type: "Wrong" }));
+  put(cwd, "catalog/reserved.md", managedEntry({ location: "docs/index.md", sourceId: "source.index" }));
+  put(cwd, "ordinary/log.md", "# Change history");
+  put(cwd, "limited/log.md", `---\n#${"x".repeat(limits.frontmatterBytes)}\n---`);
+
+  const report = json(cwd);
+  assert.deepEqual(paths(report, "sourceRecord"), ["catalog/reserved.md", "docs/index.md", "docs/log.md"]);
+  assert.ok(!hasCode(report, "entryRecord"));
+  assert.ok(!hasCode(report, "orphan"));
+  assert.ok(report.limitations.some(({ reason, location }) =>
+    location?.path === "limited/log.md" && /resource limit/u.test(reason)));
+});
+
+test("MSI-023: hidden source scope does not redefine the applicable OKF bundle", (t) => {
+  const cwd = fixture(t);
+  put(cwd, "knowledge.md", manifest());
+  put(cwd, "catalog/entry.md", managedEntry({ location: "docs/.sources/main.md" }));
+  put(cwd, "docs/.sources/main.md", managedSource());
+  put(cwd, "docs/.sources/.owned.md", managedSource("source.unmatched"));
+  put(cwd, "docs/.sources/plain.md", "# No claim");
+  put(cwd, "docs/.sources/asset.txt", managedSource("source.nonmarkdown"));
+  put(cwd, "docs/.sources/child/knowledge.md", manifest({ id: "base.child" }));
+  put(cwd, "docs/.sources/child/source.md", managedSource("source.child"));
+  const alias = join(cwd, "docs", "alias");
+  symlinkSync(join(cwd, "docs", ".sources"), alias, windows ? "junction" : "dir");
+
+  for (const args of [[], ["--source-root", "docs/.sources"], ["--source-root", "docs/alias"]]) {
+    const report = json(cwd, ...args);
+    assert.deepEqual(paths(report, "orphan"), ["docs/.sources/.owned.md"]);
+    assert.ok(!hasCode(report, "sourceUnavailable"));
+  }
+
+  // A recognized index identifies an enclosing bundle without requiring
+  // a version field. Neither spelling of the hidden root changes that scope.
+  put(cwd, "docs/index.md", markdown(["title: Nested OKF bundle"]));
+  for (const args of [[], ["--source-root", "docs/.sources"], ["--source-root", "docs/alias"]]) {
+    const report = json(cwd, ...args);
+    assert.ok(!hasCode(report, "orphan"));
+    assert.deepEqual(paths(report, "sourceUnavailable"), ["catalog/entry.md"]);
+    assert.ok(report.limitations.some(({ reason }) => /outside the applicable OKF bundle/u.test(reason)));
+    if (args.length) assert.ok(report.limitations.some(({ reason }) => /Reverse source scope could not be established/u.test(reason)));
+  }
+});
+
+test("MSI-023: denied bundle evidence leaves hidden source inspection unverified", (t) => {
+  const cwd = fixture(t);
+  put(cwd, "knowledge.md", manifest());
+  put(cwd, "catalog/ordinary.md", "# No catalog marker");
+  put(cwd, "visible.md", managedSource("source.visible"));
+  put(cwd, "docs/.owned.md", managedSource("source.hidden"));
+  const index = put(cwd, "docs/index.md", markdown(["okf_version: '0.3'"]));
+  denyRead(t, index, () => {
+    const report = json(cwd);
+    assert.deepEqual(paths(report, "orphan"), ["visible.md"]);
+    assert.ok(report.limitations.some(({ reason, location }) =>
+      location?.path === "docs/.owned.md" && /bundle evidence could not be established/u.test(reason)));
+    assert.ok(report.limitations.some(({ reason, location }) =>
+      location?.path === "docs/index.md" && /denied access/u.test(reason)));
+  });
+});
+
+test("MSI-024: both catalog roles must be established for reverse eligibility", (t) => {
+  const cwd = fixture(t);
+  put(cwd, "knowledge.md", manifest());
+  put(cwd, "docs/source.md", managedSource());
+  const entry = managedEntry();
+  for (const invalid of [entry.replace("type: Catalog Entry", "type: Procedure"),
+    entry.replace("type: Catalog Entry\n", ""), entry.replace("  type: canonical", "  type: reference")]) {
+    put(cwd, "catalog/entry.md", invalid);
+    const report = json(cwd);
+    assert.deepEqual(paths(report, "entryRecord"), ["catalog/entry.md"]);
+    assert.deepEqual(paths(report, "orphan"), ["docs/source.md"]);
+  }
+
+  put(cwd, "catalog/entry.md", entry.replace("type: Catalog Entry", "kind: &role type\ntype: Catalog Entry\n*role : Procedure"));
+  const unknown = json(cwd);
+  assert.deepEqual(paths(unknown, "catalogYaml"), ["catalog/entry.md"]);
+  assert.ok(!hasCode(unknown, "orphan"));
+  assert.ok(unknown.limitations.some(({ reason, location }) =>
+    location?.path === "docs/source.md" && /absence/u.test(reason)));
+
+  put(cwd, "catalog/entry.md", entry.replace("title: A catalog entry\n", ""));
+  const unrelated = json(cwd);
+  assert.deepEqual(paths(unrelated, "entryRecord"), ["catalog/entry.md"]);
+  assert.ok(!hasCode(unrelated, "orphan"));
+  assert.ok(!unrelated.limitations.some(({ reason, location }) =>
+    location?.path === "docs/source.md" && /absence/u.test(reason)));
 });

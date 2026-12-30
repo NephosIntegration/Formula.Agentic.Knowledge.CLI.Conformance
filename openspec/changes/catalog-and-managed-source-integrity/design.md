@@ -6,7 +6,17 @@ Reuse Increment 02A's path resolution, boundary recognition, catalog facts and f
 
 FAK §§3.2, 3.5 and 5.5 require an eligible canonical designation with a structurally valid managed relationship, a matching source identity and the same destination. Reuse the managed relationship fragment of the pinned catalog schema. A proven violation inside that closed mapping rules out the designation. An absent optional field is permitted. A valid relationship can satisfy reverse integrity even if unrelated entry fields fail. Preserve the separate finding. Unavailable relationship validation leaves a plausible designation unconfirmed.
 
+Designation eligibility requires the native OKF `Catalog Entry` role under FAK §3.2 and the FAK `canonical` role under §3.5. A reliably missing or wrong role rules out the designation. A marked entry still receives applicable checks and findings. Missing presentation fields do not obscure separately established role and relationship facts.
+
 A duplicate unit identity matters to reverse integrity when competing canonical claims leave the relevant relationship ambiguous. Use exact identity components and the verified resolved destination. A matching ID alone supplies no destination proof. Supported symlinks resolving to the same path can share a result. Multiply linked files without an exact resolved-path match remain unconfirmed. Link count provides no equivalence claim.
+
+### Source discovery and OKF boundaries
+
+[Pinned FAK §§5.1–5.2](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/blob/2f1719c4ef6b740ec09335633ca76e1d126ebd4a/specification/versions/0.1.0-draft.1/SPEC.md#51-catalog-discovery-and-filesystem-boundaries) apply the filename and dot-path exclusions to catalog discovery. Explicit local source locators still require authorization. For reverse assessment under §5.5, probe authorized Markdown for source claims, including `index.md` and `log.md`. Under [pinned OKF §§3.1–3.2](https://github.com/open-knowledge-format/open-knowledge-format/blob/dfef2d1572aba0f9a1b7d305f6cf02836b62cce1/SPEC.md#31-reserved-filenames), a recognized source marker on a reserved document is a representation finding. Such a document supplies neither an eligible source destination nor an orphaned concept.
+
+OKF §3.2 excludes dot-prefixed descendants from an applicable bundle. FAK §2 assesses document results independently of bundle results. The FAK base and an OKF bundle can have different roots. A dot-prefixed file or an explicitly selected hidden source root remains eligible for document-level FAK evidence within authorized scope when no identified enclosing OKF bundle excludes it. The override does not change an established bundle boundary or make an excluded route eligible. This assessment cannot waive other permissions or infer scope beyond the selected base.
+
+When a hidden path makes bundle scope relevant, reuse bounded path and frontmatter checks for exact ancestor `index.md` entries within the selected base. Recognize bundle frontmatter under OKF §8.1, including extension-only bundle metadata. A concept or FAK artifact claim by itself does not identify a bundle. A missing index or ordinary listing provides no evidence of a bundle there. An unreadable or unclassifiable index leaves the affected hidden check unverified. These are lightweight boundary probes, including on ancestors of a narrowed source root, with no bundle inventory or conformance claim.
 
 ## Decisions
 

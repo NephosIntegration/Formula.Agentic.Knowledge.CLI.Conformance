@@ -10,6 +10,25 @@ The CLI SHALL admit reverse candidates only when bounded, authorized frontmatter
 - **WHEN** reverse discovery runs
 - **THEN** the CLI discloses the affected discovery gap without classifying the document as a managed-source candidate or reporting an orphan for it
 
+### Requirement: Source discovery representation boundaries
+
+The CLI SHALL inspect authorized reserved Markdown names for claims. A reserved document with a recognized claim SHALL produce a representation finding without qualifying as a managed-source concept. The CLI SHALL honor applicable OKF bundle exclusions on hidden paths. When relevant bundle evidence is inconclusive, it SHALL disclose the affected source checks as unverified.
+
+#### Scenario: MSI-022 Reserved Markdown names can contain invalid source claims
+
+- **GIVEN** the source scope contains an `index.md` and a `log.md` with managed-source markers, and an ordinary unmarked log
+- **WHEN** the CLI checks source evidence, including an explicit designation to a marked reserved file
+- **THEN** it reports representation findings for the marked reserved documents and rejects the designation
+- **AND** it reports neither a source violation for the unmarked log nor an orphan for a reserved document
+
+#### Scenario: MSI-023 Authorization and bundle membership of hidden paths
+
+- **GIVEN** a dot-prefixed managed-source route is authorized within the selected base
+- **WHEN** the CLI assesses it by default or under an explicit source-root assertion
+- **THEN** it may reconcile document-level evidence where no identified enclosing bundle excludes the route
+- **AND** it respects an identified enclosing bundle's exclusion even through aliases and explicit source-root selection
+- **AND** unreadable or unclassifiable relevant bundle evidence leaves the affected scope unverified
+
 ### Requirement: Evidence-based reverse reconciliation
 
 The CLI SHALL use the operator's scope assertion and reliable boundary evidence to establish ownership separately from candidate status. An eligible canonical designation matching destination and identity SHALL satisfy reverse integrity despite unrelated gaps. The CLI SHALL report an orphan only with established ownership and absence of every eligible match. Otherwise it SHALL disclose dependent uncertainty.
@@ -74,7 +93,7 @@ The CLI SHALL use the operator's scope assertion and reliable boundary evidence 
 
 ### Requirement: Reliable canonical designation evidence
 
-The CLI SHALL require a canonical managed relationship that satisfies the pinned closed source mapping and SHALL compare resolved destinations and exact source identities. It SHALL retain independent representation and identity-collision findings. It SHALL leave materially uncertain relationships or destination equivalence unverified.
+The CLI SHALL require the native OKF Catalog Entry role, the FAK canonical role and a managed relationship that satisfies the pinned closed source mapping. It SHALL compare resolved destinations and exact source identities. It SHALL retain independent representation and identity-collision findings. It SHALL leave materially uncertain relationships or destination equivalence unverified.
 
 #### Scenario: MSI-017 Independent relationship evidence survives unrelated defects
 
@@ -103,3 +122,11 @@ The CLI SHALL require a canonical managed relationship that satisfies the pinned
 - **GIVEN** an owned source has a plausible matching canonical relationship, but the applicable schema or necessary relationship evidence is unavailable
 - **WHEN** no other eligible match is established
 - **THEN** the CLI leaves reverse integrity unverified without an orphan finding and retains any independently established failure
+
+#### Scenario: MSI-024 Both catalog roles are required for designation eligibility
+
+- **GIVEN** a marked catalog document supplies matching managed-source identity and destination evidence
+- **WHEN** the native role is missing or wrong, or the FAK role is noncanonical
+- **THEN** the relationship does not satisfy reverse integrity and applicable validation findings remain reportable
+- **AND** when role evidence is inconclusive and no eligible alternative is established, reverse integrity remains unverified
+- **AND** a missing title alone does not disqualify a relationship with established roles, identity and destination

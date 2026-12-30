@@ -11,13 +11,15 @@ import {
 import { dirname, isAbsolute, join, parse, sep } from "node:path";
 import { limits } from "./limits.js";
 
-type InputFailure = "manifestKind" | "absent" | "dangling" | "excluded" | "outside" | "type" | "changed" | "denied" | "loop" | "encoding" | "unavailable" | "limit";
+type InputFailure = "manifestKind" | "absent" | "dangling" | "excluded" | "bundleExcluded" | "bundleUnknown" | "outside" | "type" | "changed" | "denied" | "loop" | "encoding" | "unavailable" | "limit";
 
 const messages: Record<InputFailure, string> = {
   manifestKind: "The exact knowledge.md entry does not reach a regular file.",
   absent: "The required entry or its destination could not be found.",
   dangling: "An existing link has an unavailable destination.",
   excluded: "The route enters content excluded from this assessment.",
+  bundleExcluded: "The dot-prefixed route is outside the applicable OKF bundle.",
+  bundleUnknown: "Applicable OKF bundle evidence could not be established for the dot-prefixed route.",
   outside: "The resolved destination is outside the authorized assessment scope.",
   type: "The required input has an unexpected filesystem type.",
   changed: "The local input changed during inspection. Retry once the files are stable.",
@@ -222,11 +224,13 @@ export type ResolvedInput = { path: string; kind: "directory" | "file" | "other"
  * descent. `listed` is the first exact name already obtained from enumeration.
  * Absolute link targets must begin at this floor. Relative links are expanded
  * into the remaining queue so '..' steps run after, and never over, a link.
+ * A caller can also check a link's own name before reading its target.
  */
 export function resolveLocal(
   floor: string, anchor: string, components: string[], spend: () => void,
   allow: (path: string, kind: ResolvedInput["kind"]) => void,
   listed = false,
+  allowLink?: (path: string) => void,
 ): ResolvedInput {
   return access(() => {
     if (!within(floor, anchor)) throw new InputError("outside");
@@ -255,6 +259,7 @@ export function resolveLocal(
       // change rather than reliable absence of a required route.
       const observed = afterObservation(() => lstatSync(next, { bigint: true }));
       if (observed.isSymbolicLink()) {
+        allowLink?.(next);
         if (++hops > limits.linkHops) throw new InputError("loop");
         let target = afterObservation(() => readlinkSync(next));
         if (!sameSnapshot(observed, afterObservation(() => lstatSync(next, { bigint: true })))) {
