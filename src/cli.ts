@@ -39,7 +39,7 @@ function invocationMessage(error: CommanderError): string {
 /** Configure the executable, routing parser errors through our final report. */
 function command(): Command {
   return new Command("fak-conform")
-    .description("Assess the selected FAK manifest and report the limits of the assessment.")
+    .description("Assess the selected FAK base, its catalog and local managed-source relationships.")
     .helpOption("--help", "display help without assessing a base")
     .version(toolVersion, "--version", "display the executable version")
     .option("--base-path <path>", "select this exact local directory instead of cwd")

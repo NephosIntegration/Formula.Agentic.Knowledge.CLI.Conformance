@@ -17,7 +17,6 @@ export interface Mapping { [key: string]: Value }
 export const isMapping = (value: unknown): value is Mapping =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-const marker = "x-fak-knowledge-base";
 const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 const permittedTags = new Set(["null", "bool", "int", "float", "str", "seq", "map"]
   .map((tag) => `tag:yaml.org,2002:${tag}`));
@@ -125,8 +124,10 @@ export interface ParsedYaml {
  * the composed AST ourselves with a per-document value budget and active
  * node set. Aliases resolve only inside this YAML document; counting the
  * expanded values prevents a short alias graph from creating a large value.
+ * The role-specific marker preserves evidence of participation on malformed
+ * input without treating any partial values as a valid record.
  */
-export function parseBoundedYaml(text: string): ParsedYaml {
+export function parseBoundedYaml(text: string, marker = "x-fak-knowledge-base"): ParsedYaml {
   const parser = new Parser();
   const tokens = [];
   for (const lexeme of new Lexer().lex(text)) {

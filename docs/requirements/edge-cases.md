@@ -28,7 +28,7 @@ Stable working EC identifiers are preserved. These are scenario inputs and inten
 | EC-010 | Parent catalog root . overlaps nested catalog | Exclude artifacts of a confirmed independent subtree. When actual containment of the parent's declared catalog cannot be determined, stop dependent discovery and disclose the limitation. | SPEC §5.1–5.3, CLI-D007/D036 |
 | EC-011 | External target unavailable | No external retrieval; report target resolution unassessed, local declarations assessed | CLI-D006 |
 | EC-012 | Unreadable eligible artifact | Incomplete inspection; no inferred absence | SPEC §5.1 |
-| EC-013 | Run from subdirectory without manifest | Exit 2 without upward search | CLI-D005/D012 |
+| EC-013 | Run from selected subdirectory with reliably absent exact manifest entry | Normative entry failure and exit 2 without upward search | CLI-D005/D012 |
 | EC-014 | Explicit --base-path selects another root | Assess that selected base only | CLI-D005/D006 |
 | EC-015 | Managed relationship and source identity mismatch | Normative violation when reliably compared | SPEC §3.5 |
 | EC-016 | Multiple independent invalid entries | Report practical reliable findings | CLI-D008 |
@@ -75,7 +75,7 @@ Stable working EC identifiers are preserved. These are scenario inputs and inten
 
 ## Windows follow-up fixtures
 
-These candidates follow from the [Windows POC-01 evidence](../../research/poc-01-okf-windows/README.md). Their expectations come from [pinned FAK §5.1](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/blob/0962e6bb4262ec9ab33f74cfdd971e1fc821ec92/specification/versions/0.1.0-draft.1/SPEC.md#51-catalog-discovery-and-filesystem-boundaries) and the existing CLI decisions.
+These candidates follow from the [Windows POC-01 evidence](../../research/poc-01-okf-windows/README.md). Their expectations come from [pinned FAK §5.1](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/blob/2f1719c4ef6b740ec09335633ca76e1d126ebd4a/specification/versions/0.1.0-draft.1/SPEC.md#51-catalog-discovery-and-filesystem-boundaries) and the existing CLI decisions.
 
 | ID | Scenario | Expected behavior / status | Trace |
 |---|---|---|---|

@@ -1,20 +1,24 @@
 /**
- * Read-only filesystem access for the foundation slice. Resolve the
+ * Read-only filesystem access for selected-base assessment. Resolve the
  * operator's selected root once, enumerate its exact manifest spelling, and
- * read only a regular file in that directory. Explicit operator config is
+ * read only eligible regular files. Explicit operator config is
  * a separate single-file input. Filesystem permissions remain with the host.
  */
 import {
-  closeSync, fstatSync, openSync, opendirSync, readSync, realpathSync, statSync, type BigIntStats,
+  closeSync, fstatSync, lstatSync, openSync, opendirSync, readlinkSync, readSync, realpathSync, statSync,
+  type BigIntStats, type Dirent,
 } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, isAbsolute, join, parse, sep } from "node:path";
 import { limits } from "./limits.js";
 
-type InputFailure = "absent" | "outside" | "type" | "changed" | "denied" | "loop" | "encoding" | "unavailable" | "limit";
+type InputFailure = "manifestKind" | "absent" | "dangling" | "excluded" | "outside" | "type" | "changed" | "denied" | "loop" | "encoding" | "unavailable" | "limit";
 
 const messages: Record<InputFailure, string> = {
+  manifestKind: "The exact knowledge.md entry does not reach a regular file.",
   absent: "The required entry or its destination could not be found.",
-  outside: "The manifest destination is outside the selected directory’s root-level manifest scope.",
+  dangling: "An existing link has an unavailable destination.",
+  excluded: "The route enters content excluded from this assessment.",
+  outside: "The resolved destination is outside the authorized assessment scope.",
   type: "The required input has an unexpected filesystem type.",
   changed: "The local input changed during inspection. Retry once the files are stable.",
   denied: "The operating system denied access. Check read permissions for the input and its directory.",
@@ -66,24 +70,34 @@ export function selectDirectory(absolute: string): string {
 }
 
 /**
- * Enumerate only the root's entries. A direct path lookup could silently
- * match different casing on some volumes. Withhold an absence claim if the
- * enumeration hits its limit or a change is observed during the search.
+ * Stream directory entries from a checked route. Each entry consumes from a
+ * shared invocation budget as well as the per-directory ceiling. If the
+ * listing changes, callers may retain independently verified file findings
+ * but cannot use that listing as proof of absence.
  */
-function hasExactManifest(root: string): boolean {
-  const before = statSync(root, { bigint: true });
-  const directory = opendirSync(root);
+export function* directoryEntries(path: string, spend: () => void = () => {}): Generator<Dirent> {
+  const before = access(() => lstatSync(path, { bigint: true }));
+  if (!before.isDirectory()) throw new InputError("changed");
+  const directory = access(() => opendirSync(path));
   try {
     let count = 0;
-    for (let entry = directory.readSync(); entry; entry = directory.readSync()) {
+    for (let entry = access(() => directory.readSync()); entry; entry = access(() => directory.readSync())) {
+      spend();
       if (++count > limits.directoryEntries) throw new InputError("limit");
-      if (entry.name === "knowledge.md") return true;
+      yield entry;
     }
-    if (!sameSnapshot(before, statSync(root, { bigint: true }))) throw new InputError("changed");
-    return false;
   } finally {
-    directory.closeSync();
+    access(() => directory.closeSync());
+    if (!sameSnapshot(before, access(() => lstatSync(path, { bigint: true })))) throw new InputError("changed");
   }
+}
+
+/** Check exact spelling through enumeration even when the host folds case. */
+function hasExactEntry(path: string, name: string, spend?: () => void): boolean {
+  for (const entry of directoryEntries(path, spend)) {
+    if (entry.name === name) return true;
+  }
+  return false;
 }
 
 /**
@@ -92,7 +106,7 @@ function hasExactManifest(root: string): boolean {
  * and execution environment own isolation and consistency requirements.
  */
 function inRegularFile<T>(destination: string, read: (fd: number) => T): T {
-  const expected = statSync(destination, { bigint: true });
+  const expected = lstatSync(destination, { bigint: true });
   if (!expected.isFile()) throw new InputError("type");
   const fd = openSync(destination, "r");
   try {
@@ -101,7 +115,7 @@ function inRegularFile<T>(destination: string, read: (fd: number) => T): T {
     if (!sameSnapshot(expected, before)) throw new InputError("changed");
     const result = read(fd);
     if (!sameSnapshot(before, fstatSync(fd, { bigint: true })) ||
-        !sameSnapshot(before, statSync(destination, { bigint: true }))) {
+        !sameSnapshot(before, lstatSync(destination, { bigint: true }))) {
       throw new InputError("changed");
     }
     return result;
@@ -114,18 +128,160 @@ function inRegularFile<T>(destination: string, read: (fd: number) => T): T {
  * Resolve the exact-name manifest before opening it. A same-directory alias
  * still supplies the selected root's manifest. Descendant or external
  * destinations do not establish a root manifest in this slice. That keeps
- * the manifest directory and locator anchor together without probing for
- * nested bases. An existing but unresolved entry raises an input error.
+ * the locator anchor at the declaring root. An unresolved link raises
+ * an input error, while reliable entry absence returns undefined. Give
+ * the reader the actual path so catalog discovery can exclude the manifest.
  */
-export function readManifest<T>(root: string, read: (fd: number) => T): T | undefined {
+export function readManifest<T>(root: string, read: (fd: number, path: string) => T, spend?: () => void): T | undefined {
   return access(() => {
-    if (!hasExactManifest(root)) return undefined;
+    if (!hasExactEntry(root, "knowledge.md", spend)) return undefined;
     const candidate = join(root, "knowledge.md");
-    const destination = realpathSync.native(candidate);
-    if (dirname(destination) !== root) throw new InputError("outside");
-    const result = inRegularFile(destination, read);
-    if (realpathSync.native(candidate) !== destination) throw new InputError("changed");
+    const destination = resolveLocal(root, root, ["knowledge.md"], spend ?? (() => {}), () => {}, true);
+    if (dirname(destination.path) !== root) throw new InputError("outside");
+    if (destination.kind !== "file") throw new InputError("manifestKind");
+    const result = afterObservation(() => inRegularFile(destination.path, (fd) => read(fd, destination.path)));
+    afterObservation(() => verifyPath(candidate, destination.path));
     return result;
+  });
+}
+
+/**
+ * Read a verified actual file. Recheck canonical spelling before and after
+ * reading to notice ordinary changes to the route, in addition to the
+ * descriptor snapshot checks for the file itself.
+ */
+export function readResolvedFile<T>(path: string, read: (fd: number) => T): T {
+  return access(() => {
+    verifyPath(path, path);
+    const result = inRegularFile(path, read);
+    verifyPath(path, path);
+    return result;
+  });
+}
+
+/** A known entry disappearing during inspection is a change, not absence. */
+function afterObservation<T>(operation: () => T): T {
+  try {
+    return access(operation);
+  } catch (error) {
+    if (error instanceof InputError && error.kind === "absent") throw new InputError("changed");
+    throw error;
+  }
+}
+
+/** Verify that a previously resolved route still has the expected destination. */
+function verifyPath(path: string, expected: string): void {
+  if (realpathSync.native(path) !== expected) throw new InputError("changed");
+}
+
+/** Use a component boundary so /base-elsewhere is outside /base. */
+export function within(root: string, path: string): boolean {
+  return path === root || path.startsWith(root.endsWith(sep) ? root : root + sep);
+}
+
+/** Split pinned local notation without normalizing dot or percent characters. */
+export function localComponents(locator: string): string[] | undefined {
+  if (!/^(?![A-Za-z]:)[^/\\\x00]+(?:\/[^/\\\x00]+)*\/?(?![\s\S])/u.test(locator)) return undefined;
+  return (locator.endsWith("/") ? locator.slice(0, -1) : locator).split("/");
+}
+
+/**
+ * Remove the already-authorized floor from an absolute native link target.
+ * Windows may spell that known prefix with drive casing or an 8.3 alias.
+ * Only probe a plausible equivalent prefix and prove its actual identity
+ * before walking any remaining components. Locator components below the
+ * floor still require exact directory evidence, regardless of host casing.
+ */
+function absoluteLinkSuffix(floor: string, target: string): string {
+  if (within(floor, target)) return target.slice(floor.length);
+  if (process.platform !== "win32") throw new InputError("outside");
+
+  const floorVolume = parse(floor).root;
+  const targetVolume = parse(target).root;
+  if (floorVolume.toLowerCase() !== targetVolume.toLowerCase()) throw new InputError("outside");
+  const wanted = floor.slice(floorVolume.length).split(sep).filter(Boolean);
+  const supplied = target.slice(targetVolume.length).split(sep);
+  const prefix = supplied.slice(0, wanted.length);
+  if (prefix.length !== wanted.length || !wanted.every((part, index) => {
+    const candidate = prefix[index]!;
+    return part.toLowerCase() === candidate.toLowerCase() || /^[^~.]{1,6}~[0-9]+(?:\.[^.]+)?$/u.test(candidate);
+  })) throw new InputError("outside");
+
+  const observed = realpathSync.native(targetVolume + prefix.join(sep));
+  if (observed !== floor) throw new InputError("outside");
+  return supplied.slice(wanted.length).join(sep);
+}
+
+export type ResolvedInput = { path: string; kind: "directory" | "file" | "other" };
+
+/**
+ * Walk path components from a canonical floor that the caller has authorized.
+ * `allow` enforces additional discovery or membership restrictions before
+ * descent. `listed` is the first exact name already obtained from enumeration.
+ * Absolute link targets must begin at this floor. Relative links are expanded
+ * into the remaining queue so '..' steps run after, and never over, a link.
+ */
+export function resolveLocal(
+  floor: string, anchor: string, components: string[], spend: () => void,
+  allow: (path: string, kind: ResolvedInput["kind"]) => void,
+  listed = false,
+): ResolvedInput {
+  return access(() => {
+    if (!within(floor, anchor)) throw new InputError("outside");
+    let path = anchor;
+    let kind: ResolvedInput["kind"] = "directory";
+    let remaining = [...components];
+    let hops = 0;
+    let steps = 0;
+    while (remaining.length) {
+      spend();
+      if (++steps > limits.pathComponents) throw new InputError("limit");
+      const part = remaining.shift()!;
+      if (kind !== "directory") throw new InputError("type");
+      if (part === ".") continue;
+      if (part === "..") {
+        if (path === floor) throw new InputError("outside");
+        path = dirname(path);
+        continue;
+      }
+      if (!(listed && steps === 1) && !hasExactEntry(path, part, spend)) {
+        throw new InputError(hops ? "dangling" : "absent");
+      }
+
+      const next = join(path, part);
+      // The name was already seen. If it vanishes now, that is observed
+      // change rather than reliable absence of a required route.
+      const observed = afterObservation(() => lstatSync(next, { bigint: true }));
+      if (observed.isSymbolicLink()) {
+        if (++hops > limits.linkHops) throw new InputError("loop");
+        let target = afterObservation(() => readlinkSync(next));
+        if (!sameSnapshot(observed, afterObservation(() => lstatSync(next, { bigint: true })))) {
+          throw new InputError("changed");
+        }
+        // Windows junctions can return a device-prefixed spelling. Convert
+        // that spelling only, keeping the link path's components in order.
+        if (process.platform === "win32") {
+          target = target.replace(/^\\\\\?\\UNC\\/iu, "\\\\").replace(/^\\\\\?\\/u, "");
+          target = target.replaceAll("/", sep);
+        }
+        if (isAbsolute(target)) {
+          target = absoluteLinkSuffix(floor, target);
+          path = floor;
+        } else if (process.platform === "win32" && /^[A-Za-z]:/u.test(target)) {
+          throw new InputError("unavailable");
+        }
+        const targetParts = target.split(sep).filter(Boolean);
+        if (target.endsWith(sep)) targetParts.push(".");
+        remaining = [...targetParts, ...remaining];
+        continue;
+      }
+
+      path = next;
+      kind = observed.isDirectory() ? "directory" : observed.isFile() ? "file" : "other";
+      allow(path, kind);
+    }
+    afterObservation(() => verifyPath(path, path));
+    return { path, kind };
   });
 }
 

@@ -10,4 +10,10 @@ export const limits = Object.freeze({
   yamlDepth: 64,
   yamlValues: 10_000,
   directoryEntries: 100_000,
+  // The total also pays for exact-name inspections and file probes. Bounds
+  // apply to the entire selected collection, including linked routes.
+  collectionSteps: 250_000,
+  collectionReads: 4_096,
+  pathComponents: 64,
+  linkHops: 32,
 });

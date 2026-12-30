@@ -118,3 +118,15 @@ test("finished normative work still requires evidence for a conformant summary",
     assert.equal(withViolation.exitCode, 2, reason);
   }
 });
+
+test("FAK identity preserves opaque Unicode and decodes only address components", async () => {
+  const { addressedUnit, identity } = await import("../dist/identity.js");
+  assert.equal(identity("descriptor.a.b%20"), "a.b%20");
+  assert.equal(identity("descriptor.É"), "É");
+  assert.notEqual(identity("descriptor.É"), identity("descriptor.E\u0301"));
+  assert.equal(identity("bad descriptor.test"), undefined);
+  assert.equal(identity("label.\uD800"), undefined);
+  assert.equal(addressedUnit("REGISTRY.r.a/BaSe.b.valid/UNIT.u.ops%2fitem%252F"), "ops/item%2F");
+  assert.equal(addressedUnit("base.b.invalid%FF/unit.u.ok"), undefined);
+  assert.equal(addressedUnit("base.b.valid/unit.u.trailing#"), undefined);
+});

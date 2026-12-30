@@ -1,10 +1,11 @@
 /**
- * Orchestrate the approved invocation-to-manifest slice. Selection and
- * bounded loading establish facts. Manifest checks consume those facts,
+ * Orchestrate manifest and selected-catalog assessment. Selection and
+ * bounded loading establish facts. Normative checks consume those facts,
  * then local policy is evaluated independently. Only this module declares
  * the outstanding FAK and OKF scope for this increment.
  */
 import { isAbsolute, resolve } from "node:path";
+import { assessCatalog } from "./catalog-assessment.js";
 import type { ErrorObject } from "ajv";
 import { contract, loadManifestValidator } from "./contract.js";
 import { type DiagnosticKey } from "./diagnostics.js";
@@ -176,13 +177,14 @@ function assessManifest(metadata: Mapping, evidence: Evidence): void {
  * embedded policy only after obtaining a usable mapping for a marked file.
  */
 function inspectManifest(root: string, evidence: Evidence): Mapping | undefined {
-  const frontmatter = readManifest(root, readFrontmatter);
-  if (!frontmatter) {
-    add(evidence, "missing", "The selected root has no exact knowledge.md entry. Check the filename or choose the intended root with --base-path.");
+  const inspected = readManifest(root, (fd, path) => ({ frontmatter: readFrontmatter(fd), path }));
+  if (!inspected) {
+    add(evidence, "manifestEntry", "The selected root has no exact knowledge.md entry. Check the filename or choose the intended root with --base-path.");
     return undefined;
   }
+  const { frontmatter, path: manifestPath } = inspected;
   if (frontmatter.kind === "unmarked") {
-    add(evidence, "missing", "knowledge.md must contain an x-fak-knowledge-base marker in its YAML frontmatter.");
+    add(evidence, "envelope", "knowledge.md must contain an x-fak-knowledge-base marker in its YAML frontmatter.");
     return undefined;
   }
   if (frontmatter.kind !== "yaml") {
@@ -196,7 +198,7 @@ function inspectManifest(root: string, evidence: Evidence): Mapping | undefined 
     if (parsed.syntaxInvalid || parsed.logicalInvalid || parsed.incomplete || !parsed.mapping) {
       add(evidence, "read", "The presence of the FAK manifest marker could not be established.");
     } else {
-      add(evidence, "missing", "knowledge.md must contain an x-fak-knowledge-base marker in its YAML frontmatter.");
+      add(evidence, "envelope", "knowledge.md must contain an x-fak-knowledge-base marker in its YAML frontmatter.");
     }
     return undefined;
   }
@@ -206,7 +208,15 @@ function inspectManifest(root: string, evidence: Evidence): Mapping | undefined 
   if (parsed.precisionUnconfirmed) {
     add(evidence, "precision", "A YAML number exceeds the available range or precision. Checks that need its exact value remain unconfirmed.");
   }
-  if (parsed.mapping) assessManifest(parsed.mapping, evidence);
+  if (parsed.mapping) {
+    assessManifest(parsed.mapping, evidence);
+    const declaration = parsed.mapping[marker];
+    if (isMapping(declaration) && evidence.specification?.contractVersion === contract.contractVersion) {
+      assessCatalog(root, manifestPath, declaration, evidence);
+    } else {
+      evidence.limitations.push({ capability: "FAK", reason: "Catalog assessment requires a supported manifest declaration." });
+    }
+  }
   return parsed.logicalInvalid ? undefined : parsed.mapping;
 }
 
@@ -265,7 +275,7 @@ function applyPolicy(invocation: Invocation, evidence: Evidence, metadata: Mappi
 /**
  * Assess exactly one operator selection. A failed manifest read does not
  * erase established root scope. Limitations disclose mandatory work that
- * remains beyond the first slice even on a successful manifest assessment.
+ * remains beyond Increment 02A even when forward assessment succeeds.
  */
 export function assess(invocation: Invocation, evidence: Evidence): void {
   const absolute = resolve(invocation.basePath ?? ".");
@@ -275,14 +285,15 @@ export function assess(invocation: Invocation, evidence: Evidence): void {
     const toDisplay = displayPath(invocation.basePath ?? ".");
     evidence.scope = {
       kind: "LOCAL_BASE",
-      description: "The selected local directory. Assessment is limited to manifest evidence.",
+      description: "The selected local base, its declared catalog and applicable local forward relationships.",
       ...(toDisplay && { basePath: toDisplay }),
     };
     metadata = inspectManifest(root, evidence);
   } catch (error) {
     if (!(error instanceof InputError)) throw error;
-    if (evidence.scope) add(evidence, "read", error.message);
-    else evidence.findings.push({ key: "root", message: error.message });
+    if (evidence.scope) {
+      add(evidence, error.kind === "manifestKind" ? "manifestEntry" : "read", error.message);
+    } else evidence.findings.push({ key: "root", message: error.message });
   }
 
   if (!evidence.scope) {
@@ -290,17 +301,20 @@ export function assess(invocation: Invocation, evidence: Evidence): void {
     return;
   }
   evidence.limitations.push(
-    { capability: "FAK", reason: "Required catalog, membership and relationship assessment remains unconfirmed." },
+    { capability: "FAK", reason: "Reverse managed-source ownership and orphan reconciliation remain unconfirmed." },
     { capability: "OKF", reason: "Applicable OKF assessment beyond the inspected representation remains unconfirmed." },
   );
-  const blocking = evidence.findings.find(({ key }) => ["missing", "read", "precision", "assets", "unsupported"].includes(key));
+  if (evidence.specification?.contractVersion !== contract.contractVersion) {
+    evidence.limitations.push({ capability: "FAK", reason: "Catalog and forward assessment need supported manifest evidence." });
+  }
+  const blocking = evidence.findings.find(({ key }) => ["manifestEntry", "read", "precision", "assets", "unsupported"].includes(key));
   if (blocking) {
     evidence.limitations.unshift(
       { capability: "FAK", reason: blocking.message, ...(blocking.location && { location: blocking.location }) },
     );
     // Asset availability and unsupported FAK versions do not undo observed
     // OKF representation facts. Missing or incomplete evidence affects both.
-    if (["missing", "read", "precision"].includes(blocking.key)) {
+    if (["manifestEntry", "read", "precision"].includes(blocking.key)) {
       evidence.limitations.unshift({ capability: "OKF", reason: blocking.message });
     }
   }
