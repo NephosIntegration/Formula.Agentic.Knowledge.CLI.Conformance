@@ -204,7 +204,21 @@ test("unexpected file type and observed file changes leave evidence unconfirmed"
   }), (error) => error instanceof InputError && error.kind === "changed");
 });
 
-/** Exercise real OS denial or record why the fixture could not provision it. */
+/**
+ * A normal suite can run on a host that cannot provision permission fixtures.
+ * Set FAK_REQUIRE_PERMISSION_DENIAL=1 when a skipped permission check must
+ * fail the evidence run. Other platform skips are independent.
+ */
+function permissionFixtureUnavailable(t, reason) {
+  assert.notEqual(process.env.FAK_REQUIRE_PERMISSION_DENIAL, "1", reason);
+  fixtureUnavailable(t, reason);
+}
+
+/**
+ * Provision a read denial on one newly created synthetic file and undo it
+ * even if assessment fails. A separate open from this process must show an
+ * OS permission error before the callback starts the CLI with the same token.
+ */
 function denyRead(t, candidate, verify) {
   if (windows) {
     // Deny the read-data right on this synthetic file for the well-known
@@ -212,14 +226,14 @@ function denyRead(t, candidate, verify) {
     // account reported by whoami and the token used to open the fixture.
     const systemRoot = process.env.SystemRoot;
     if (!systemRoot) {
-      fixtureUnavailable(t, "Windows runner did not expose its system directory for ACL tools.");
+      permissionFixtureUnavailable(t, "Windows runner did not expose its system directory for ACL tools.");
       return;
     }
     const aclTool = join(systemRoot, "System32", "icacls.exe");
     const everyone = "*S-1-1-0";
     const acl = spawnSync(aclTool, [candidate, "/deny", `${everyone}:(RD)`], { encoding: "utf8" });
     if (acl.status !== 0) {
-      fixtureUnavailable(t, `Windows runner could not provision a denied-read ACL (icacls status ${acl.status}).`);
+      permissionFixtureUnavailable(t, `Windows runner could not provision a denied-read ACL (icacls status ${acl.status}).`);
       return;
     }
     try {
@@ -233,7 +247,7 @@ function denyRead(t, candidate, verify) {
         deniedByHost = true;
       }
       if (!deniedByHost) {
-        fixtureUnavailable(t, "Windows runner retained read access after the fixture ACL change.");
+        permissionFixtureUnavailable(t, "Windows runner retained read access after the fixture ACL change.");
         return;
       }
       verify();
@@ -243,7 +257,7 @@ function denyRead(t, candidate, verify) {
     return;
   }
   if (process.getuid() === 0) {
-    fixtureUnavailable(t, "Privileged runner cannot verify mode-bit read denial.");
+    permissionFixtureUnavailable(t, "Privileged runner cannot verify mode-bit read denial.");
     return;
   }
   chmodSync(candidate, 0o000);
@@ -589,6 +603,31 @@ test("CAT-007: a denied boundary declaration prevents parent attribution", (t) =
     assert.deepEqual(paths(report, "catalogUnavailable"), ["child"]);
     assert.ok(!hasCode(report, "entryRecord"));
     assert.deepEqual(paths(report, "continuity"), ["known.md"]);
+  });
+});
+
+test("MSI-003 and RPT-001: a denied managed source leaves its identity unconfirmed", (t) => {
+  const cwd = fixture(t);
+  put(cwd, "knowledge.md", manifest());
+  put(cwd, "catalog/denied.md", managedEntry({ id: "unit.denied", location: "docs/denied.md" }));
+  put(cwd, "catalog/known.md", managedEntry({ id: "unit.known", location: "docs/known.md" }));
+  const denied = put(cwd, "docs/denied.md", managedSource());
+  put(cwd, "docs/known.md", managedSource("source.different"));
+
+  denyRead(t, denied, () => {
+    const report = json(cwd);
+    assert.deepEqual(paths(report, "sourceUnavailable"), ["catalog/denied.md"]);
+    assert.deepEqual(paths(report, "sourceMismatch"), ["catalog/known.md"]);
+    assert.ok(!hasCode(report, "sourceRecord"));
+    assert.ok(report.limitations.some(({ capability, location, reason }) =>
+      capability === "FAK" && location?.path === "catalog/denied.md" && /denied access/u.test(reason)));
+    assert.equal(report.summary.conformance, "NONCONFORMANT");
+
+    const terminal = invoke(cwd);
+    assert.equal(terminal.status, 2);
+    assert.match(terminal.stdout, /Assessment incomplete .* Policy did not pass .* Exit 2/u);
+    assert.match(terminal.stdout, /MANAGED_SOURCE_UNAVAILABLE \(catalog\/denied\.md\).*denied access/u);
+    assert.match(terminal.stdout, /MANAGED_SOURCE_ID_MISMATCH \(catalog\/known\.md\)/u);
   });
 });
 
