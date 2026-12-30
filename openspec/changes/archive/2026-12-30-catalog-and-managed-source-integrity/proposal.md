@@ -1,6 +1,6 @@
 ## Why
 
-Increment 02A verifies forward managed-source relationships. Increment 02B evaluates the reverse requirement for sources in the operator's asserted scope. [Issue #6](https://github.com/NephosIntegration/Formula.Agentic.Knowledge.CLI.Conformance/issues/6) · [Increment 02A](../archive/2026-12-30-implement-increment-02a-catalog-forward-integrity/proposal.md)
+Increment 02A verifies forward managed-source relationships. Increment 02B evaluates the reverse requirement for sources in the operator's asserted scope. [Issue #6](https://github.com/NephosIntegration/Formula.Agentic.Knowledge.CLI.Conformance/issues/6) · [Increment 02A](../2026-12-30-implement-increment-02a-catalog-forward-integrity/proposal.md)
 
 ## What Changes
 

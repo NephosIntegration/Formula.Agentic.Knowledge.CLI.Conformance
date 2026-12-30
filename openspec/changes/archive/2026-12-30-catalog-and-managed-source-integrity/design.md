@@ -1,6 +1,6 @@
 ## Context and specification compatibility
 
-Reuse Increment 02A's path resolution, boundary recognition, catalog facts and findings pipeline. [Increment 02A](../archive/2026-12-30-implement-increment-02a-catalog-forward-integrity/design.md) · [CLI-D007 and CLI-D036](../../../docs/decisions/decision-register.md)
+Reuse Increment 02A's path resolution, boundary recognition, catalog facts and findings pipeline. [Increment 02A](../2026-12-30-implement-increment-02a-catalog-forward-integrity/design.md) · [CLI-D007 and CLI-D036](../../../../docs/decisions/decision-register.md)
 
 [Pinned FAK §5.5](https://github.com/NephosIntegration/Formula.Agentic.Knowledge/blob/2f1719c4ef6b740ec09335633ca76e1d126ebd4a/specification/versions/0.1.0-draft.1/SPEC.md#55-base-membership-and-reverse-integrity) requires evidence of membership and absence of a qualifying designation. It leaves the method of establishing membership to the assessor and collection. The invocation contract makes the selected source scope the operator's affirmative ownership assertion about marked sources for this assessment. Invoking at the selected base uses its manifest directory unless the operator chooses a narrower directory. A pathname, marker or lack of a nested manifest provides no ownership assertion on its own. Reliable independent boundaries take precedence and inconsistent or unconfirmed boundary evidence limits the result. This is a CLI convention with disclosed scope, independent of any upstream artifact requirement.
 
@@ -33,8 +33,24 @@ The selected base is the sole target. CLI-D007 and CLI-D036 allow a narrowly aut
 
 The installed-package MSI-006 fixture supplies a valid manifest and declares the catalog. Invoking the CLI at that root applies the default ownership assertion. One marked source matches an eligible canonical entry and one marked source has no designation in the fully inspected catalog. The fixture includes an unmarked note and an independent nested base. Only the marked, owned, unmatched source produces an orphan. The packaged executable runs with the existing offline sentinel.
 
-The built CLI fixtures cover complete and incomplete inventory, a denied candidate, unresolved and competing relationships, path-relative override, independent or uncertain boundaries, limits, symlink deduplication and multiply linked files. Record permission setup skips apart from actual OS denial.
+The built CLI fixtures cover complete and incomplete inventory, a denied candidate, unresolved and competing relationships, path-relative override, independent or uncertain boundaries, limits, symlink deduplication and multiply linked files. MSI-020, MSI-021 and MSI-024 cover relationship and role eligibility. MSI-022, MSI-023, MSI-025 and MSI-026 cover reserved documents, hidden-source representation, and established or unresolved bundle boundaries.
 
 ## Observed verification
 
-On implementation revision `1c063f8`, hosted Linux and macOS each passed 38 tests and the installed-package check. Hosted Windows passed 33 tests and installed-package verification. Its five ACL fixtures skipped because the runner could still read the fixtures. Local Linux x64 with Node 24.22.3 and npm 11.12.1 passed all 38 tests with required real permission denial and passed the installed-package check. Both installed checks exercise the MSI-006 default-scope fixture. No local Windows permission-denial run was performed for Slice B. [Hosted matrix](https://github.com/NephosIntegration/Formula.Agentic.Knowledge.CLI.Conformance/actions/runs/52801894612)
+### Approved implementation revision
+
+Independent review and the founder-directed Windows verification completed on `00c4a90cef12bec203f20ea90610352aeed73e94`. The founder approved the implementation subject to final review of this synchronized and archived change. [PR #9](https://github.com/NephosIntegration/Formula.Agentic.Knowledge.CLI.Conformance/pull/9)
+
+| Environment at `00c4a90` | Test results | Installed-package verification |
+|---|---|---|
+| Local Linux x64, Node 24.22.3 | 47 passed, zero failed, zero skipped with `FAK_REQUIRE_PERMISSION_DENIAL=1`. | Passed. |
+| Hosted Linux, both Node jobs | 47 passed in each job, zero failed or skipped. | Passed in both jobs. |
+| Hosted macOS | 47 passed, zero failed or skipped. | Passed. |
+| Hosted Windows x64, Node 24.15.0 | 40 passed, zero failed, seven ACL setup skips. The runner retained read access after the fixture ACL change. | Passed. |
+| Founder local Windows x64 | 44 passed, zero failed, three file-symlink setup skips. Actual NTFS permission-denial fixtures ran and passed with `FAK_REQUIRE_PERMISSION_DENIAL=1`. | `npm run test:package` passed on Windows x64 with Node 24.15.0. |
+
+The founder's local run supplied effective NTFS denial evidence. Hosted Windows supplied complementary file-symlink coverage. Each run establishes behavior only for tests that executed in that environment. The hosted ACL provisioning limitation and the supported-platform matrix for release remain open. [Final hosted matrix](https://github.com/NephosIntegration/Formula.Agentic.Knowledge.CLI.Conformance/actions/runs/52844218515)
+
+### Earlier implementation baseline
+
+On implementation revision `1c063f8`, hosted Linux and macOS each passed 38 tests and the installed-package check. Hosted Windows passed 33 tests and installed-package verification. Its five ACL fixtures skipped because the runner could still read the fixtures. Local Linux x64 with Node 24.22.3 and npm 11.12.1 passed all 38 tests with required real permission denial and passed the installed-package check. Both installed checks exercise the MSI-006 default-scope fixture. The local Windows evidence above applies to the final approved revision. [Earlier hosted matrix](https://github.com/NephosIntegration/Formula.Agentic.Knowledge.CLI.Conformance/actions/runs/52801894612)

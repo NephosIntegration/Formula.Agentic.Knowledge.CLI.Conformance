@@ -10,7 +10,7 @@ tags:
 
 # fak-conform MVP implementation proposal
 
-**Review state.** Preparation for founder review. Implementation, publication and installation claims require separate authorization and evidence.
+**Review state.** The foundation and local collection increments have recorded implementation evidence. Increment 02B is prepared for final founder review. Further implementation, publishing and platform support claims require separate authorization and evidence.
 
 ## Supported specification baseline
 
@@ -36,16 +36,16 @@ The [bounded adoption inventory](https://github.com/NephosIntegration/Formula.Ag
 
 ## Reviewable increments
 
-The [OpenSpec foundation change](../../openspec/changes/archive/2026-12-29-establish-fak-conform-foundation/proposal.md) records the implementation and verification of increments 1 and 2. The [Increment 02A archive](../../openspec/changes/archive/2026-12-30-implement-increment-02a-catalog-forward-integrity/design.md) records completed catalog discovery, selected-base membership and forward managed-source integrity. [Slice B planning](../../openspec/changes/catalog-and-managed-source-integrity/proposal.md) carries the founder-approved local reverse reconciliation scope for Increment 02B.
+The [OpenSpec foundation change](../../openspec/changes/archive/2026-12-29-establish-fak-conform-foundation/proposal.md) records the implementation and verification of increments 1 and 2. The [Increment 02A archive](../../openspec/changes/archive/2026-12-30-implement-increment-02a-catalog-forward-integrity/design.md) records completed catalog discovery, selected-base membership and forward managed-source integrity. The [Increment 02B archive](../../openspec/changes/archive/2026-12-30-catalog-and-managed-source-integrity/design.md) records completed local reverse reconciliation within the operator-asserted scope, [verification at the approved revision](../../openspec/changes/archive/2026-12-30-catalog-and-managed-source-integrity/design.md#approved-implementation-revision), and deferred work.
 
 | Increment | Deliverable and evidence | Decisions due |
 |---|---|---|
 | 1. Engineering foundation | Establish reviewed development workflow, package and test conventions, local contract asset handling and CI. | Authorize the increment, choose exact dependency versions and initial Node/OS support policy. |
 | 2. Invocation-to-result slice | Exact-root selection, permitted local read, manifest projection and one representative rule through report and exit. Exercise complete, invalid and incomplete runs. | Report draft shape, initial operational limits, artifact reference privacy and Windows invocation strategy. |
-| 3. Normative coverage | Increment 02A completes bounded catalog discovery, membership and forward integrity. Increment 02B adds local reverse reconciliation within the operator-asserted scope. | Candidate-specific investigation of other bases is deferred. |
+| 3. Normative coverage | Increments 02A and 02B completed bounded catalog discovery, membership, forward integrity and local reverse reconciliation within the operator-asserted scope. | Whole-base assessment remains incomplete. Candidate-specific other-base inquiry, broader relationship resolution and applicable OKF coverage remain outstanding. |
 | 4. Policy and reporting | Embedded, explicit and strict policy, suppression, aggregates, stderr trace and stable JSON examples. | External config shape, suppression ID matching, report version and compatibility policy. |
 | 5. Native OKF and optional lint | Extend shared parser facts to the applicable OKF rules, add only reviewed lint checks. Use the optional Python comparator only on synthetic fixtures. | OKF edge interpretations, first lint inventory and gate details. |
 | 6. Diagnostic knowledge | Stabilize codes with registry metadata and generated FAK diagnostic knowledge. | Code catalog, identity generation and update policy. |
 | 7. Platform and release verification | Windows, Linux and macOS scope, case, filesystem and read-only tests, clean package install and bin invocation, clean-room dogfood and coordinated release review. | Exact supported matrix, rights and notices, package name, published version pair and release approval. |
 
-Keep [EC-040–043](../requirements/edge-cases.md#windows-follow-up-fixtures) and the [membership scenarios](../requirements/requirements.md#reverse-integrity-and-nested-bases-cli-d007-upstream-13) in the platform backlog. Verify established and uncertain boundaries, complete and incomplete reverse inspection, denied reads and indirection. The [Windows POC](../../research/poc-01-okf-windows/README.md) records blocked file-link tests and provisioning gaps. The [Linux POC](../../research/poc-01-okf/README.md) remains comparative research. Make the first authorized increment small and bring later decisions to review when evidence is available.
+Keep outstanding [EC-040–043](../requirements/edge-cases.md#windows-follow-up-fixtures) and [membership scenarios](../requirements/requirements.md#reverse-integrity-and-nested-bases-cli-d007-upstream-13) in the platform backlog. The 02B verification records exercised boundary, reverse inspection, denied-read and indirection cases, with Windows fixture setup skips identified by environment. The [Windows POC](../../research/poc-01-okf-windows/README.md) and [Linux POC](../../research/poc-01-okf/README.md) remain comparative research.
