@@ -11,13 +11,15 @@ import {
 import { dirname, isAbsolute, join, parse, sep } from "node:path";
 import { limits } from "./limits.js";
 
-type InputFailure = "manifestKind" | "absent" | "dangling" | "excluded" | "outside" | "type" | "changed" | "denied" | "loop" | "encoding" | "unavailable" | "limit";
+type InputFailure = "manifestKind" | "absent" | "dangling" | "excluded" | "bundleExcluded" | "bundleUnknown" | "outside" | "type" | "changed" | "denied" | "loop" | "encoding" | "unavailable" | "limit";
 
 const messages: Record<InputFailure, string> = {
   manifestKind: "The exact knowledge.md entry does not reach a regular file.",
   absent: "The required entry or its destination could not be found.",
   dangling: "An existing link has an unavailable destination.",
   excluded: "The route enters content excluded from this assessment.",
+  bundleExcluded: "The dot-prefixed route is outside the applicable OKF bundle.",
+  bundleUnknown: "Applicable OKF bundle evidence could not be established for the dot-prefixed route.",
   outside: "The resolved destination is outside the authorized assessment scope.",
   type: "The required input has an unexpected filesystem type.",
   changed: "The local input changed during inspection. Retry once the files are stable.",
@@ -105,7 +107,7 @@ function hasExactEntry(path: string, name: string, spend?: () => void): boolean 
  * detect straightforward changes before or during the read. The operator
  * and execution environment own isolation and consistency requirements.
  */
-function inRegularFile<T>(destination: string, read: (fd: number) => T): T {
+function inRegularFile<T>(destination: string, read: (fd: number, linkCount: bigint) => T): T {
   const expected = lstatSync(destination, { bigint: true });
   if (!expected.isFile()) throw new InputError("type");
   const fd = openSync(destination, "r");
@@ -113,7 +115,7 @@ function inRegularFile<T>(destination: string, read: (fd: number) => T): T {
     const before = fstatSync(fd, { bigint: true });
     if (!before.isFile()) throw new InputError("type");
     if (!sameSnapshot(expected, before)) throw new InputError("changed");
-    const result = read(fd);
+    const result = read(fd, before.nlink);
     if (!sameSnapshot(before, fstatSync(fd, { bigint: true })) ||
         !sameSnapshot(before, lstatSync(destination, { bigint: true }))) {
       throw new InputError("changed");
@@ -148,9 +150,11 @@ export function readManifest<T>(root: string, read: (fd: number, path: string) =
 /**
  * Read a verified actual file. Recheck canonical spelling before and after
  * reading to notice ordinary changes to the route, in addition to the
- * descriptor snapshot checks for the file itself.
+ * descriptor snapshot checks for the file itself. The callback can accept
+ * a link count from that same snapshot to recognize link ambiguity without
+ * comparing filesystem identities.
  */
-export function readResolvedFile<T>(path: string, read: (fd: number) => T): T {
+export function readResolvedFile<T>(path: string, read: (fd: number, linkCount: bigint) => T): T {
   return access(() => {
     verifyPath(path, path);
     const result = inRegularFile(path, read);
@@ -220,11 +224,13 @@ export type ResolvedInput = { path: string; kind: "directory" | "file" | "other"
  * descent. `listed` is the first exact name already obtained from enumeration.
  * Absolute link targets must begin at this floor. Relative links are expanded
  * into the remaining queue so '..' steps run after, and never over, a link.
+ * A caller can also check a link's own name before reading its target.
  */
 export function resolveLocal(
   floor: string, anchor: string, components: string[], spend: () => void,
   allow: (path: string, kind: ResolvedInput["kind"]) => void,
   listed = false,
+  allowLink?: (path: string) => void,
 ): ResolvedInput {
   return access(() => {
     if (!within(floor, anchor)) throw new InputError("outside");
@@ -253,6 +259,7 @@ export function resolveLocal(
       // change rather than reliable absence of a required route.
       const observed = afterObservation(() => lstatSync(next, { bigint: true }));
       if (observed.isSymbolicLink()) {
+        allowLink?.(next);
         if (++hops > limits.linkHops) throw new InputError("loop");
         let target = afterObservation(() => readlinkSync(next));
         if (!sameSnapshot(observed, afterObservation(() => lstatSync(next, { bigint: true })))) {

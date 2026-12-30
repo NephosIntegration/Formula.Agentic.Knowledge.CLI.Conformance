@@ -95,6 +95,28 @@ try {
   assert.equal(initial.specification.sourceRevision, "2f1719c4ef6b740ec09335633ca76e1d126ebd4a");
   assert.equal(initial.summary.conformance, "UNDETERMINED");
 
+  // MSI-006: invoke the installed CLI under the default ownership
+  // convention. Only the unmatched marked source belongs in orphan findings.
+  const orphanBase = join(scratch, "orphan-base");
+  const nested = join(orphanBase, "nested");
+  mkdirSync(join(orphanBase, "catalog"), { recursive: true });
+  mkdirSync(join(orphanBase, "docs"));
+  mkdirSync(nested);
+  writeFileSync(join(orphanBase, "knowledge.md"), manifest());
+  writeFileSync(join(orphanBase, "catalog", "card.md"), managedEntry());
+  writeFileSync(join(orphanBase, "docs", "source.md"), managedSource());
+  writeFileSync(join(orphanBase, "docs", "orphan.md"), managedSource("source.orphan"));
+  writeFileSync(join(orphanBase, "docs", "ordinary.md"), "An ordinary note.");
+  writeFileSync(join(nested, "knowledge.md"), manifest({ id: "base.independent" }));
+  writeFileSync(join(nested, "foreign.md"), managedSource("source.foreign"));
+  const orphanTree = readdirSync(orphanBase, { recursive: true }).sort();
+  const reverse = installedReport(shim, orphanBase);
+  assert.deepEqual(reverse.occurrences.map(({ code, location }) => [code, location?.path]),
+    [[diagnostics.orphan.code, "docs/orphan.md"]]);
+  assert.equal(reverse.summary.conformance, "NONCONFORMANT");
+  assert.deepEqual(readdirSync(orphanBase, { recursive: true }).sort(), orphanTree);
+  assert.equal(readFileSync(join(orphanBase, "docs", "orphan.md"), "utf8"), managedSource("source.orphan"));
+
   // Change only the destination identity, so the installed outcome proves
   // that it inspected the declared file and ran the new comparison.
   const changedSource = managedSource("source.different");
@@ -123,6 +145,18 @@ try {
   assert.ok(noManifestSchema.occurrences.some(({ code }) => code === diagnostics.sourceMismatch.code));
   writeFileSync(manifestAsset, manifestBytes);
   writeFileSync(source, managedSource());
+
+  // A matching path and ID cannot establish reverse eligibility if the
+  // installed contract for the canonical relationship is unavailable.
+  const catalogAsset = join(modules, "fak-conform", "assets", "fak", "catalog-entry.schema.json");
+  const catalogBytes = readFileSync(catalogAsset);
+  rmSync(catalogAsset);
+  const noRelationshipSchema = installedReport(shim, base);
+  assert.ok(noRelationshipSchema.occurrences.some(({ code }) => code === diagnostics.assets.code));
+  assert.ok(!noRelationshipSchema.occurrences.some(({ code }) => code === diagnostics.orphan.code));
+  assert.ok(noRelationshipSchema.limitations.some(({ location, reason }) =>
+    location?.path === "docs/source.md" && /absence/u.test(reason)));
+  writeFileSync(catalogAsset, catalogBytes);
 
   // A wrong-case entry may be openable on the host but cannot supply the
   // required manifest. Test with a separate directory to avoid case-only renames.

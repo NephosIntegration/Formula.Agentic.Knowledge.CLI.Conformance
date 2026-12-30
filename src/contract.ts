@@ -38,13 +38,15 @@ const manifest = "manifest.schema.json";
 const catalogEntry = "catalog-entry.schema.json";
 const managedSource = "managed-source.schema.json";
 type ArtifactSchema = typeof manifest | typeof catalogEntry | typeof managedSource;
+// These fragments are part of the verified catalog asset, not separate contracts.
+const canonicalSource = schemaBase + catalogEntry + "#/oneOf/0/properties/source/oneOf/";
 
 /**
  * Compile the requested local schemas with their shared dependency. The
  * installed manifest remains independently checkable if a catalog asset is
  * damaged. Ajv uses only these registered schemas, with no remote loader.
  */
-function loadValidators(names: readonly ArtifactSchema[], partial = false): Partial<Record<ArtifactSchema, ValidateFunction>> {
+function loadValidators(names: readonly ArtifactSchema[], partial = false) {
   verifiedBytes("LICENSE");
   const ajv = new Ajv2020({
     allErrors: true,
@@ -77,22 +79,32 @@ function loadValidators(names: readonly ArtifactSchema[], partial = false): Part
       // Preserve independent checks when only one installed asset is damaged.
     }
   }
-  return validators;
+  return { ajv, validators };
 }
 
 /** Load the manifest schema for the root assessment. */
 export function loadManifestValidator(): ValidateFunction {
-  const validate = loadValidators([manifest])[manifest];
+  const { validators } = loadValidators([manifest]);
+  const validate = validators[manifest];
   if (!validate) throw new Error("Missing manifest schema");
   return validate;
 }
 
-/** Load the projected catalog and managed source schemas for Slice A. */
+/** Validate canonical relationships separately so unrelated entry defects do not erase evidence. */
 export function loadCollectionValidators() {
-  const validators = loadValidators([catalogEntry, managedSource], true);
-  return { entry: validators[catalogEntry], source: validators[managedSource] };
+  const { ajv, validators } = loadValidators([catalogEntry, managedSource], true);
+  const entry = validators[catalogEntry];
+  return {
+    entry,
+    source: validators[managedSource],
+    managedRelationship: entry && ajv.getSchema(canonicalSource + "0"),
+    unmanagedRelationship: entry && ajv.getSchema(canonicalSource + "1"),
+  };
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
-  loadValidators([manifest, catalogEntry, managedSource]);
+  const { ajv } = loadValidators([manifest, catalogEntry, managedSource]);
+  if (!ajv.getSchema(canonicalSource + "0") || !ajv.getSchema(canonicalSource + "1")) {
+    throw new Error("Missing canonical source relationship schema");
+  }
 }
