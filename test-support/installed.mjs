@@ -146,6 +146,18 @@ try {
   writeFileSync(manifestAsset, manifestBytes);
   writeFileSync(source, managedSource());
 
+  // A matching path and ID cannot establish reverse eligibility if the
+  // installed contract for the canonical relationship is unavailable.
+  const catalogAsset = join(modules, "fak-conform", "assets", "fak", "catalog-entry.schema.json");
+  const catalogBytes = readFileSync(catalogAsset);
+  rmSync(catalogAsset);
+  const noRelationshipSchema = installedReport(shim, base);
+  assert.ok(noRelationshipSchema.occurrences.some(({ code }) => code === diagnostics.assets.code));
+  assert.ok(!noRelationshipSchema.occurrences.some(({ code }) => code === diagnostics.orphan.code));
+  assert.ok(noRelationshipSchema.limitations.some(({ location, reason }) =>
+    location?.path === "docs/source.md" && /absence/u.test(reason)));
+  writeFileSync(catalogAsset, catalogBytes);
+
   // A wrong-case entry may be openable on the host but cannot supply the
   // required manifest. Test with a separate directory to avoid case-only renames.
   const wrongCaseBase = join(scratch, "wrong-case");

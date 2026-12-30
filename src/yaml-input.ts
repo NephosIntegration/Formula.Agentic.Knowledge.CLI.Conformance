@@ -113,6 +113,8 @@ function exactDecimal(value: number): string {
 export interface ParsedYaml {
   marked: boolean;
   mapping?: Mapping;
+  /** Mappings with rejected keys that do not appear in their projection. */
+  rejectedKeys?: WeakSet<Mapping>;
   syntaxInvalid: boolean;
   logicalInvalid: boolean;
   incomplete: boolean;
@@ -221,6 +223,7 @@ export function parseBoundedYaml(text: string, marker = "x-fak-knowledge-base"):
           const field = project(key, depth + 1);
           if (typeof field !== "string") {
             invalid();
+            (result.rejectedKeys ??= new WeakSet()).add(record);
             continue;
           }
           if (Object.hasOwn(record, field)) {

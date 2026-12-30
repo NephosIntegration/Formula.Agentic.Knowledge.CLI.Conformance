@@ -100,6 +100,23 @@ type Designation = { expected: string; route: SourceRoute };
 type DesignationEvidence = { matchedPaths: Set<string>; questionablePaths: Set<string>; unresolved: boolean };
 
 /**
+ * Check the relationship itself against the pinned fragment. A parser
+ * placeholder cannot establish the field's validity. Other schema errors,
+ * including a known unexpected key or missing key, still rule out the mapping.
+ */
+function relationshipStatus(
+  source: Mapping, parsed: ParsedYaml, validate: Validators["managedRelationship"],
+): "valid" | "invalid" | "unverified" {
+  if (parsed.rejectedKeys?.has(source)) return "invalid";
+  if (!validate) return "unverified";
+  if (validate(source)) return "valid";
+  // The fragment's fields are scalar. Errors with no field path describe
+  // the mapping itself and do not depend on a placeholder's value.
+  return validate.errors?.some(({ instancePath }) =>
+    !instancePath || source[instancePath.slice(1)] !== unknownValue) ? "invalid" : "unverified";
+}
+
+/**
  * Index the independently usable facts by source identity. Conflicting
  * canonical claims for one unit are uncertain for the affected sources.
  * Multiple units, and identical claims at one resolved path, can designate
@@ -278,7 +295,9 @@ export function assessCatalog(
     return;
   }
 
-  let validators: Validators = { entry: undefined, source: undefined };
+  let validators: Validators = {
+    entry: undefined, source: undefined, managedRelationship: undefined, unmanagedRelationship: undefined,
+  };
   try {
     validators = loadCollectionValidators();
   } catch {
@@ -286,10 +305,11 @@ export function assessCatalog(
     // bounded discovery and independently reliable relationship facts remain.
   }
 
-  if (!validators.entry || !validators.source) {
+  if (!validators.entry || !validators.source || !validators.managedRelationship || !validators.unmanagedRelationship) {
     gap(evidence, "assets", "An installed catalog or source schema could not be verified or loaded.", manifestLocation);
   }
   let complete = validators.entry !== undefined;
+  let unknownDesignations = false;
   let unresolvedTargets = false;
   const eligible = new Set<string>();
   const observed = new Map<string, (Artifact | undefined)[]>();
@@ -347,6 +367,7 @@ export function assessCatalog(
     const record = metadata[entryMarker];
     if (!isMapping(record)) {
       if (record !== unknownValue) finding(evidence, "entryRecord", "The catalog entry marker must be a mapping.", artifact);
+      else unknownDesignations = true;
       return;
     }
     const projected: Mapping = Object.assign(Object.create(null), record);
@@ -363,7 +384,8 @@ export function assessCatalog(
       if (metadata[field] !== undefined) projected[field] = metadata[field];
     }
     const structural = validators.entry?.(projected);
-    if (structural === false && !parsed.logicalInvalid && !parsed.incomplete && !parsed.precisionUnconfirmed) {
+    const reportedStructuralFailure = structural === false && !parsed.logicalInvalid && !parsed.incomplete && !parsed.precisionUnconfirmed;
+    if (reportedStructuralFailure) {
       finding(evidence, "entryRecord", "The projected record violates the pinned catalog-entry schema.", artifact);
     }
 
@@ -389,27 +411,40 @@ export function assessCatalog(
     }
     const claims = id && record.type === "canonical" ? designations.get(id) ?? [] : undefined;
     if (id && claims) designations.set(id, claims);
-    if (record.type === "canonical" && isMapping(record.source) && record.source.type === "managed") {
-      const expected = identity(record.source.id);
+    const source = record.source;
+    const canonical = record.type === "canonical";
+    if (record.type === unknownValue || (canonical &&
+        (source === unknownValue || (isMapping(source) && source.type === unknownValue)))) {
+      unknownDesignations = true;
+    }
+    if (canonical && isMapping(source) && source.type === "managed") {
+      const status = relationshipStatus(source, parsed, validators.managedRelationship);
+      if (status === "invalid" && !reportedStructuralFailure) {
+        finding(evidence, "entryRecord", "The managed relationship violates the pinned catalog-entry schema.", artifact);
+      }
+      const expected = identity(source.id);
       if (expected !== undefined && expected === id) {
         relationship = false;
         finding(evidence, "sourceRecord", "A managed source identity must be distinct from its unit identity.", artifact);
       }
-      // Identity and locator evidence are independent of entry title, other
-      // presentation defects and the source's possible ownership.
+      // Retain independently established forward facts. Reverse eligibility
+      // additionally requires validation of the relationship mapping itself.
       if (relationship && !Object.hasOwn(record, "target") && expected !== undefined &&
-          typeof record.source.location === "string" && record.source.location.length) {
-        const route = assessSource(record.source, expected, root, validators, evidence, artifact, spend, spendRead,
+          typeof source.location === "string" && source.location.length) {
+        const route = assessSource(source, expected, root, validators, evidence, artifact, spend, spendRead,
           allowDirectory, forwardMetadata);
-        claims?.push({ expected, route });
+        if (status !== "invalid") claims?.push({ expected, route: status === "valid" || route === null ? route : undefined });
       } else {
         evidence.limitations.push({ capability: "FAK", reason: "The managed designation lacks usable source identity or locator evidence.",
           ...(artifact && { location: artifact }) });
       }
+      if (status !== "invalid" && relationship && !Object.hasOwn(record, "target")) {
+        if (source.id === unknownValue || record.id === unknownValue) unknownDesignations = true;
+        else if (expected && source.location === unknownValue) claims?.push({ expected, route: undefined });
+      }
     }
-    if (claims && isMapping(record.source) && record.source.type === "unmanaged" &&
-        !Object.hasOwn(record.source, "id") && !Object.hasOwn(record, "target") &&
-        typeof record.source.location === "string" && record.source.location.length) claims.push(null);
+    if (claims && isMapping(source) && source.type === "unmanaged" && !Object.hasOwn(record, "target") &&
+        relationshipStatus(source, parsed, validators.unmanagedRelationship) !== "invalid") claims.push(null);
     if (id && envelope && structural && relationship && (record.type === "canonical" || record.type === "reference")) {
       eligible.add(id);
     }
@@ -570,7 +605,7 @@ export function assessCatalog(
       reverseUnverified("A multiply linked source has no verified designation at this path.", path);
       return;
     }
-    if (!complete || possible?.unresolved || possible?.questionablePaths.has(path)) {
+    if (!complete || unknownDesignations || possible?.unresolved || possible?.questionablePaths.has(path)) {
       reverseUnverified("The available catalog evidence cannot establish the absence of an eligible designation.", path);
       return;
     }

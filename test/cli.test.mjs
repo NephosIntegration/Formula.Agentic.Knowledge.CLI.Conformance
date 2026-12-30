@@ -879,6 +879,45 @@ test("MSI-017: reliable relationship facts survive unrelated defects and noncomp
     location?.path === "docs/main.md" && /absence/u.test(reason)));
 });
 
+test("MSI-020: reverse eligibility requires a closed, structurally valid relationship", (t) => {
+  const cwd = fixture(t);
+  put(cwd, "knowledge.md", manifest());
+  put(cwd, "docs/source.md", managedSource());
+  const canonical = managedEntry();
+  for (const invalidField of ["true: invalid key", "attributes: { adopter: true }", "selection: false"]) {
+    put(cwd, "catalog/invalid.md", canonical.replace("\n---", `\n    ${invalidField}\n---`));
+    const report = json(cwd);
+    assert.deepEqual(paths(report, "entryRecord"), ["catalog/invalid.md"], invalidField);
+    assert.deepEqual(paths(report, "orphan"), ["docs/source.md"], invalidField);
+  }
+
+  // A separate eligible designation still counts, even for the same unit.
+  // Catalog attributes and native metadata are outside the closed source mapping.
+  put(cwd, "catalog/valid.md", canonical.replace("x-fak-catalog-entry:", "adopter: example\nx-fak-catalog-entry:")
+    .replace("  source:", "  attributes: { adopter: example }\n  source:"));
+  put(cwd, "policy.yml", `validate: { suppress: [${diagnostics.entryRecord.code}] }`);
+  const report = json(cwd, "--config", "policy.yml");
+  assert.deepEqual(paths(report, "entryRecord"), ["catalog/invalid.md"]);
+  assert.ok(report.occurrences.find(({ code }) => code === diagnostics.entryRecord.code)?.suppressed);
+  assert.ok(!hasCode(report, "orphan"));
+  assert.ok(!report.limitations.some(({ location, reason }) => location?.path === "docs/source.md" && /absence/u.test(reason)));
+  assert.equal(report.summary.conformance, "NONCONFORMANT");
+});
+
+test("MSI-021: uncertain relationship eligibility does not establish absence", (t) => {
+  const cwd = fixture(t);
+  put(cwd, "knowledge.md", manifest());
+  put(cwd, "docs/source.md", managedSource());
+  // The alias repeats a scalar key after projection. Neither value wins.
+  const uncertain = managedEntry().replace("x-fak-catalog-entry:", "key: &selection selection\nx-fak-catalog-entry:")
+    .replace("\n---", "\n    selection: first\n    *selection : second\n---");
+  put(cwd, "catalog/uncertain.md", uncertain);
+  const report = json(cwd);
+  assert.deepEqual(paths(report, "catalogYaml"), ["catalog/uncertain.md"]);
+  assert.ok(!hasCode(report, "orphan"));
+  assert.ok(report.limitations.some(({ location, reason }) => location?.path === "docs/source.md" && /absence/u.test(reason)));
+});
+
 test("MSI-018: source-root narrows discovery without changing manifest-relative forward checks", (t) => {
   const cwd = fixture(t);
   const base = join(cwd, "base");

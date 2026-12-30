@@ -74,7 +74,7 @@ The CLI SHALL use the operator's scope assertion and reliable boundary evidence 
 
 ### Requirement: Reliable canonical designation evidence
 
-The CLI SHALL evaluate eligibility from reliable canonical managed relationship facts and compare resolved destinations and exact source identities. It SHALL retain independent representation and identity-collision findings. It SHALL leave materially uncertain relationships or destination equivalence unverified.
+The CLI SHALL require a canonical managed relationship that satisfies the pinned closed source mapping and SHALL compare resolved destinations and exact source identities. It SHALL retain independent representation and identity-collision findings. It SHALL leave materially uncertain relationships or destination equivalence unverified.
 
 #### Scenario: MSI-017 Independent relationship evidence survives unrelated defects
 
@@ -89,3 +89,17 @@ The CLI SHALL evaluate eligibility from reliable canonical managed relationship 
 - **WHEN** reverse discovery processes them
 - **THEN** it assesses the source once and accepts a qualifying match through any of those routes
 - **AND** a multiply linked source without a verified match at its resolved path remains unverified
+
+#### Scenario: MSI-020 Structurally invalid relationship cannot designate an owned source
+
+- **GIVEN** an owned source's actual destination and identity match a canonical entry whose managed source mapping contains an unknown property or an invalid optional value
+- **WHEN** the CLI assesses the relationship
+- **THEN** it retains the structural validation failure and rules out that designation
+- **AND** reports an orphan only if it has ruled out every eligible alternative
+- **AND** an absent optional property alone does not invalidate a designation
+
+#### Scenario: MSI-021 Relationship eligibility cannot be established
+
+- **GIVEN** an owned source has a plausible matching canonical relationship, but the applicable schema or necessary relationship evidence is unavailable
+- **WHEN** no other eligible match is established
+- **THEN** the CLI leaves reverse integrity unverified without an orphan finding and retains any independently established failure
