@@ -23,3 +23,11 @@ Slice B remains separately gated and is outside these tasks.
 - [x] Integrate M-01 local Windows evidence without requiring hosted fixture provisioning.
 - [x] Add M-02 boundary coverage and L-01 alias cases. Document the L-02 ceilings and correct the YAML projection limit outcome.
 - [x] Record current Linux and hosted Windows evidence and prepare the final local Windows required-denial rerun.
+
+## 5. Founder approval and completion
+
+- [x] Record the final local Windows required-denial verification at the approved implementation revision.
+- [x] Confirm completion of independent implementation review and disposition of all remediation findings.
+- [x] Synchronize the approved deltas into the maintained specifications and archive this change.
+
+The founder approved Increment 02A on December 30, 2026 at `8ab2b5b0fafa256485a67819a555fea05d92f7b4`. The final boundary-identification concern was withdrawn after clarification that lightweight recognition requires the exact entry, reliably recognized FAK declaration and valid distinct base identity. Native OKF type conformance is separate. The approved implementation and tests remain unchanged. Slice B still requires separate authorization.

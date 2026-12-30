@@ -1,6 +1,6 @@
 ## Why
 
-The manifest foundation can establish root and version evidence. Increment 02A moves the same invocation through the declared catalog and forward managed-source relationships. The founder authorized Slice A after the [approved planning merge](https://github.com/NephosIntegration/Formula.Agentic.Knowledge.CLI.Conformance/commit/05d829fda5992992a892c598a95dcf85e1add0f7). [Planning baseline](../catalog-and-managed-source-integrity/proposal.md)
+The manifest foundation can establish root and version evidence. Increment 02A moves the same invocation through the declared catalog and forward managed-source relationships. The founder authorized Slice A after the [approved planning merge](https://github.com/NephosIntegration/Formula.Agentic.Knowledge.CLI.Conformance/commit/05d829fda5992992a892c598a95dcf85e1add0f7). [Remaining Slice B plan](../../catalog-and-managed-source-integrity/proposal.md)
 
 ## What Changes
 

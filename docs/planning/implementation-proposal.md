@@ -36,13 +36,13 @@ The [bounded adoption inventory](https://github.com/NephosIntegration/Formula.Ag
 
 ## Reviewable increments
 
-The [OpenSpec foundation change](../../openspec/changes/archive/2026-12-29-establish-fak-conform-foundation/proposal.md) records the implementation and verification of increments 1 and 2.
+The [OpenSpec foundation change](../../openspec/changes/archive/2026-12-29-establish-fak-conform-foundation/proposal.md) records the implementation and verification of increments 1 and 2. The [Increment 02A archive](../../openspec/changes/archive/2026-12-30-implement-increment-02a-catalog-forward-integrity/design.md) records completed catalog discovery, selected-base membership and forward managed-source integrity. [Slice B planning](../../openspec/changes/catalog-and-managed-source-integrity/proposal.md) covers reverse reconciliation and requires separate authorization.
 
 | Increment | Deliverable and evidence | Decisions due |
 |---|---|---|
 | 1. Engineering foundation | Establish reviewed development workflow, package and test conventions, local contract asset handling and CI. | Authorize the increment, choose exact dependency versions and initial Node/OS support policy. |
 | 2. Invocation-to-result slice | Exact-root selection, permitted local read, manifest projection and one representative rule through report and exit. Exercise complete, invalid and incomplete runs. | Report draft shape, initial operational limits, artifact reference privacy and Windows invocation strategy. |
-| 3. Normative coverage | Discovery, memberships, identity and forward/reverse reconciliation with consistent incomplete outcomes. | Rule inventory and resource limits as corresponding rules land. Capture denied reads, indirection and races. |
+| 3. Normative coverage | Increment 02A completes bounded catalog discovery, membership and forward integrity. Reverse reconciliation remains proposed in Slice B. | Founder approval of Slice B ownership evidence, designation eligibility and inquiry scope. |
 | 4. Policy and reporting | Embedded, explicit and strict policy, suppression, aggregates, stderr trace and stable JSON examples. | External config shape, suppression ID matching, report version and compatibility policy. |
 | 5. Native OKF and optional lint | Extend shared parser facts to the applicable OKF rules, add only reviewed lint checks. Use the optional Python comparator only on synthetic fixtures. | OKF edge interpretations, first lint inventory and gate details. |
 | 6. Diagnostic knowledge | Stabilize codes with registry metadata and generated FAK diagnostic knowledge. | Code catalog, identity generation and update policy. |
