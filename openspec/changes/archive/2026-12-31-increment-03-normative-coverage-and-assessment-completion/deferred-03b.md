@@ -1,3 +1,29 @@
+# Increment 03B — Approved deferred handoff
+
+Increment 03A is complete and its specifications are synchronized on archival. The original two-PR strategy remains approved. This handoff preserves the unimplemented completion requirements, scenarios and verification tasks from the combined plan; it is not a maintained behavior specification or authorization to begin the second implementation PR. Founder approval remains required after PR #13 is reviewed and merged. No new increment or implementation scope is introduced.
+
+03A retains conservative incomplete reporting. Empty diagnostics do not establish completeness. Preserve CLI-D030 and CLI-D033–037, suppression, independent findings and the existing report contract. The [design](design.md#evidence-and-reporting) outcome table describes the pending second slice. The accepted timestamp occurrence-verification limitation is outside MVP; do not introduce authoritative leap-second calendar verification. Preserve unavailable required evidence without turning it into a normative violation or resolving it by suppression.
+
+The following original verification tasks cover the combined completion goal. 03A-specific verification is recorded in [tasks](tasks.md) and [closure evidence](closure.md); these remaining acceptance obligations must be reviewed for the second PR rather than inferred from 03A results.
+
+## 3. Second implementation PR — Evidence-derived completion
+
+- [ ] 3.1 Trace all early exits and incomplete prerequisites. Record completion separately for FAK and native OKF, using only evidence required under CLI-D033–034. Replace unconditional limits with specific required evidence gaps. Keep informational scope exclusions outside the completion gate.
+- [ ] 3.2 Exercise all design outcome rows through the built CLI and validate JSON against the existing schema. Assert process exit and terminal/JSON agreement. Include invalid effective policy, narrowed source scope, denied mandatory evidence, complete suppressed violation and mixed incomplete/violation cases.
+- [ ] 3.3 Verify exact input scope, no writes, no network, and no embedded execution. Confirm installed-package behavior and update affected guidance, maintained requirements and report examples at implementation review.
+
+## 4. Verification and handoff
+
+- [ ] 4.1 Map the proposed scenarios and every inventory disposition to focused unit/CLI fixtures and upstream cases where applicable. Test FAK malformed versus unavailable evidence, supported versus unsupported declarations, native UTF-8, conditional metadata, reserved context, and no role crossover.
+- [ ] 4.2 Run locked `npm ci`, `npm test` and `npm run test:package` through the existing Linux, macOS and Windows workflow with Node 24.15.0/npm 11.12.1 and the existing Linux Node 24.x job. Record exact revision, runtimes, passes, failures and skipped setup.
+- [ ] 4.3 Use LF and CRLF, exact filename and mixed case, non-ASCII/percent paths, symlinks and Windows junctions, no-write diff of the assessed tree, actual non-elevated permission denials and existing concurrent-change fixtures. On Windows exercise local NTFS with `FAK_REQUIRE_PERMISSION_DENIAL=1` and verify file alias capability separately. Treat any inability to exercise those cases as unverified.
+- [ ] 4.4 Exercise an installed executable with a simple valid local base and with opaque selections. Verify CONFORMANT, complete=true, policyPassed=true and process exit 0 for each. Exercise programmatic read-only/offline checks and compare JSON with terminal on the same inputs and policy.
+- [ ] 4.5 Repeat founder dogfooding without treating zero findings as coverage. Compare purpose-built fixtures, optional pinned comparator evidence and observed CLI results separately. No upstream validator is needed at runtime.
+- [ ] 4.6 Run strict OpenSpec validation, verify doc links and scenario IDs, and record the final verification limits for founder review before any lifecycle transition.
+
+
+## Deferred assessment-reporting delta
+
 # Assessment reporting delta
 
 ## MODIFIED Requirements
@@ -93,3 +119,28 @@ The CLI SHALL establish that required normative work and effective policy are co
 - **WHEN** the CLI runs in terminal and JSON modes under the same policy on each platform
 - **THEN** the summary, occurrence counts and process exit agree across modes and equivalent platform evidence
 - **AND** no assessed file or directory contents change and no network, unauthorized reads or embedded execution occur
+
+## Deferred managed-source completion delta
+
+# Managed-source integrity delta
+
+## ADDED Requirements
+
+### Requirement: Completion evidence from bounded reverse reconciliation
+
+The CLI SHALL treat established positive matches and established orphans as concluded reverse checks. It SHALL identify evidence gaps that affect required discovery, ownership, destination equivalence or designation eligibility. A known exclusion SHALL block completion only where required checks remain unresolved.
+
+#### Scenario: MSI-027 Established local orphan with otherwise complete evidence
+
+- **GIVEN** an owned managed concept lacks an eligible canonical designation and all evidence needed to establish ownership and absence is available
+- **WHEN** the CLI assesses its local base
+- **THEN** it counts the orphan as a confirmed normative violation
+- **AND** the completed orphan check supplies no coverage limitation of its own
+
+#### Scenario: MSI-028 Preserve a positive match without inferring an unrelated orphan
+
+- **GIVEN** an established owned source has a matching designation at its actual destination
+- **AND** another candidate might be designated by unreadable catalog evidence
+- **WHEN** reverse reconciliation runs
+- **THEN** the positive match remains established and the unmatched candidate's reverse check remains unconfirmed
+- **AND** no orphan is inferred from the unreadable catalog evidence

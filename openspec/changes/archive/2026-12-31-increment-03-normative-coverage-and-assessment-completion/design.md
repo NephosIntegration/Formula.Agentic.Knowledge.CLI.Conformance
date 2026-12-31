@@ -61,7 +61,7 @@ No material interpretation blocks this planning review. Reopen a settled decisio
 
 ## Delivery sequence
 
-Use two independently reviewable implementation PRs under this one OpenSpec change. First land selection and coverage corrections with bounded positive and negative fixtures. Keep the existing incomplete default until the applicable rules are covered. Then land evidence-derived reporting, documentation and the full executable and installed-package acceptance matrix. Use small cohesive functions, the existing invocation state and local infrastructure under PEP, PND, SOLID and CLI-D035–037. Record approval and observed evidence before synchronizing the maintained specs. The draft PR is the final planning review gate before production implementation.
+Preserve the approved two-PR implementation strategy. PR #13 implements 03A selection and normative coverage with bounded fixtures and conservative incomplete reporting. The founder authorized final synchronization and archival of this completed slice while retaining the [approved 03B handoff](deferred-03b.md). The evidence-derived completion design above and its full acceptance matrix remain outstanding; they are not synchronized into maintained requirements by this archival. Keep the existing invocation state and local infrastructure under PEP, PND, SOLID and CLI-D035–037. PR #13 must pass founder review and be merged before separately authorized 03B work begins. No production behavior changes in final cleanup.
 
 
 ## Founder exception review FR-01–FR-03

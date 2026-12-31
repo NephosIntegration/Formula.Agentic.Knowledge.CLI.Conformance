@@ -1,6 +1,10 @@
-# OKF representation delta
+# okf-representation Specification
 
-## ADDED Requirements
+## Purpose
+
+Define applicable native OKF document representation and bounded reserved-file assessment within the selected FAK knowledge base, without claiming standalone or whole-bundle conformance.
+
+## Requirements
 
 ### Requirement: Native OKF document representation
 
@@ -145,7 +149,7 @@ The CLI SHALL discover exact `index.md` candidates in the bounded, authorized as
 #### Scenario: OKF-019 FRV-01 Plausible leap-second placement
 
 - **GIVEN** a native timestamp uses second 60 at a local time corresponding to UTC month-end 23:59
-- **WHEN** authoritative leap-second occurrence evidence is unavailable
+- **WHEN** authoritative leap-second occurrence verification is outside the founder-approved MVP scope
 - **THEN** the CLI retains a specific OKF occurrence-verification limitation
 - **AND** it emits no normative violation solely from that unavailable evidence
 - **AND** independently established field violations remain reportable

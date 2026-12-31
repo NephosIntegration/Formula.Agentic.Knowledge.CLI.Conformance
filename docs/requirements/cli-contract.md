@@ -99,7 +99,7 @@ Each value must be a positive safe integer through `Number.MAX_SAFE_INTEGER` (90
 
 Only the explicit operator file supplies resource overrides. Embedded `attributes.fak-conform.limits` has no effect. Explicit policy wholly replaces embedded suppression, and omitted resource fields use built-in defaults. `--strict` ignores embedded policy and remains mutually exclusive with `--config`. Unknown sections or limit keys, zero, negative, fractional, unsafe or nonnumeric byte counts invalidate the explicit configuration. The CLI then blocks dedicated body reads and body analysis while continuing independent bounded metadata checks. No effective policy is invented.
 
-Large valid values increase the available work allowance. V8 string length, available heap, Markdown token growth and lexer recursion remain intrinsic constraints. Detectable allocation or processing limits leave affected evidence unconfirmed. [Resource rationale and residual risks](../../openspec/changes/increment-03-normative-coverage-and-assessment-completion/coverage.md#fr-02-resource-configuration-finding)
+Large valid values increase the available work allowance. V8 string length, available heap, Markdown token growth and lexer recursion remain intrinsic constraints. Detectable allocation or processing limits leave affected evidence unconfirmed. [Resource rationale and residual risks](../../openspec/changes/archive/2026-12-31-increment-03-normative-coverage-and-assessment-completion/coverage.md#fr-02-resource-configuration-finding)
 
 ## Diagnostic identity and occurrence
 

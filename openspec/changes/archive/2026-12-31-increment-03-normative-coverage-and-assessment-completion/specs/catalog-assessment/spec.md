@@ -8,11 +8,12 @@ The CLI SHALL validate an optional `source.selection` under the applicable pinne
 
 #### Scenario: SEL-001 Opaque managed and unmanaged selections
 
-- **GIVEN** a fully assessed valid local base contains a local managed source with a matching identity and an unmanaged declaration with no applicable source-identity check
+- **GIVEN** a valid local base contains a local managed source with a matching identity and an unmanaged declaration with no applicable source-identity check
 - **AND** both declarations contain nonempty strings with source-specific selections
 - **WHEN** the CLI assesses the base
 - **THEN** the declarations pass the selection structure check and passage verification is disclosed as outside scope
-- **AND** both terminal and JSON disclose the unverified passage scope once and report CONFORMANT, complete true, policy passed and exit 0
+- **AND** both terminal and JSON disclose the unverified passage scope once without a selection-interpretation evidence gap
+- **AND** 03A preserves conservative incomplete reporting; the final completion target remains deferred to 03B
 - **AND** it neither reads a body for the selection nor claims the passage was found
 
 #### Scenario: SEL-002 Invalid selection structure
