@@ -30,7 +30,7 @@ The CLI SHALL assess the pinned OKF document requirements imposed by FAK for eac
 
 ### Requirement: Independent reserved-file and bundle context
 
-The CLI SHALL apply relevant reserved filename and bundle-boundary rules to FAK subjects within authorized scope. It SHALL evaluate applicable reserved-file content requirements in established relevant bundle context and keep document, reserved-file and whole-bundle claims distinct.
+The CLI SHALL discover exact `index.md` candidates in the bounded, authorized assessment scope and distinguish bundle-root evidence from ordinary directory indexes. It SHALL apply the pinned reserved filename and bundle-boundary requirements to applicable FAK subjects. It SHALL evaluate applicable reserved-file content requirements in established relevant bundle context and keep document, reserved-file and whole-bundle claims distinct.
 
 #### Scenario: OKF-004 Known relevant bundle and reserved artifacts
 
@@ -54,3 +54,26 @@ The CLI SHALL apply relevant reserved filename and bundle-boundary rules to FAK 
 - **WHEN** the CLI cannot establish the relevant bundle boundary from available evidence
 - **THEN** it discloses the affected unconfirmed work
 - **AND** it keeps independent findings and issues no whole-bundle claim
+
+#### Scenario: OKF-007 Discover exact indexes and accept ordinary directory indexes
+
+- **GIVEN** authorized discovery encounters an exact bundle-root index with identifying frontmatter, a nested ordinary `index.md` without frontmatter and a differently spelled `Index.md`
+- **WHEN** the CLI classifies potential bundle evidence within the selected assessment
+- **THEN** it recognizes the exact root evidence and treats the ordinary nested index according to its reserved role
+- **AND** the ordinary index's lack of frontmatter creates neither a violation nor a coverage gap
+- **AND** the differently spelled name does not substitute for an exact `index.md` candidate
+
+#### Scenario: OKF-008 Optional bundle metadata is absent
+
+- **GIVEN** other evidence identifies the root of a bundle and an applicable root index omits optional frontmatter
+- **WHEN** the CLI applies the pinned reserved-file rules
+- **THEN** it accepts the absent frontmatter when the remaining index representation satisfies §8
+- **AND** a recommendation to declare bundle metadata creates no normative violation
+
+#### Scenario: OKF-009 Representation syntax without destination traversal
+
+- **GIVEN** an assessed document declares an applicable native path field with provably malformed URI-reference syntax
+- **AND** a separate recognized Markdown link has valid syntax and points to an unavailable destination
+- **WHEN** the CLI assesses applicable OKF representation
+- **THEN** it reports the established syntax violation
+- **AND** an unavailable link destination alone creates neither a violation nor incomplete normative coverage

@@ -1,22 +1,22 @@
 # Tasks
 
-## 1. Founder approval
+## 1. Final planning review
 
-- [ ] 1.1 Resolve the interpretations in [design](design.md#founder-decisions), including §3.5 disclosure, applicable OKF bundle context and conditional producer clauses.
-- [ ] 1.2 Confirm local FAK target and unmanaged locator obligations against the pin. Update the inventory, affected deltas and fixtures with the approved decisions before implementing.
-- [ ] 1.3 Approve two implementation PRs under this one change and stop the planning workflow at that gate.
+- [x] 1.1 Record the founder's D1–D5 refinements in the design, inventory and delta scenarios.
+- [x] 1.2 Document [candidate lint rules](lint-candidates.md) and existing policy for the follow-on increment.
+- [ ] 1.3 Complete the final planning review before starting the two implementation PRs.
 
 ## 2. First implementation PR — Selection and applicable validation
 
 - [ ] 2.1 Remove opaque selector limitations from managed-source evidence and add the approved scope disclosure for both source types. Exercise schema-valid opaque text, absent text and invalid values.
 - [ ] 2.2 Exercise valid/invalid selection together with missing source evidence and with known mismatch. Preserve MSI-020 eligibility and CLI-D030 location/context.
-- [ ] 2.3 Close the local FAK gaps in the inventory, including decisive malformed required metadata, route-level applicability and any approved same-base checks. Keep explicit limitations where mandatory dependencies remain unavailable.
-- [ ] 2.4 Implement applicable OKF document and reserved/bundle-context checks using shared YAML, budgets and verified resolved paths. Add positive and negative fixtures for all approved clauses, including conditional families and explicit OKF version disagreement. Keep scope, producer requirements and consumer tolerances traceable to the pin.
+- [ ] 2.3 Close the local FAK gaps in the inventory, including decisive malformed required metadata, role-specific declaration, locator and identity applicability. Keep explicit limitations where mandatory dependencies remain unavailable.
+- [ ] 2.4 Implement applicable OKF document and reserved/bundle-context checks using shared YAML, budgets and verified resolved paths. Add positive and negative fixtures for all approved clauses, including exact index discovery, ordinary and identified bundle contexts, conditional families and explicit OKF version disagreement. Keep scope, producer requirements and consumer tolerances traceable to the pin.
 - [ ] 2.5 Preserve partial reporting while any mandatory coverage remains outstanding. Verify baseline CAT, MSI, NAME and RPT regressions.
 
 ## 3. Second implementation PR — Evidence-derived completion
 
-- [ ] 3.1 Trace all early exits and incomplete prerequisites. Record completion separately for FAK and native OKF and replace unconditional limits with specific required evidence gaps. Keep informational scope exclusions outside the completion gate.
+- [ ] 3.1 Trace all early exits and incomplete prerequisites. Record completion separately for FAK and native OKF, using only evidence required under CLI-D033–034. Replace unconditional limits with specific required evidence gaps. Keep informational scope exclusions outside the completion gate.
 - [ ] 3.2 Exercise all design outcome rows through the built CLI and validate JSON against the existing schema. Assert process exit and terminal/JSON agreement. Include invalid effective policy, narrowed source scope, denied mandatory evidence, complete suppressed violation and mixed incomplete/violation cases.
 - [ ] 3.3 Verify exact input scope, no writes, no network, and no embedded execution. Confirm installed-package behavior and update affected guidance, maintained requirements and report examples at implementation review.
 

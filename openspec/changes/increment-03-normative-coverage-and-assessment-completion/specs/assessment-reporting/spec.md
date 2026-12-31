@@ -55,7 +55,7 @@ The CLI SHALL report catalog and managed-source findings and scope limitations t
 
 ### Requirement: Complete selected-base assessment
 
-The CLI SHALL establish that required normative work and effective policy are complete before issuing a successful assessment under CLI-D012. It SHALL use affirmative stage evidence and SHALL NOT infer completeness from diagnostic counts. It SHALL render one evaluated result in terminal and JSON, preserving existing counting, policy, suppression and CLI-D030 attribution.
+The CLI SHALL establish that required normative work and effective policy are complete before issuing a successful assessment under CLI-D012. It SHALL use affirmative stage evidence under CLI-D033–034 and SHALL NOT infer completeness from diagnostic counts. Rule outcomes and diagnostic occurrences SHALL remain distinct. It SHALL render one evaluated result in terminal and JSON, preserving existing counting, policy, suppression and CLI-D030 attribution.
 
 #### Scenario: INC03-001 Fully assessed conformant local base
 

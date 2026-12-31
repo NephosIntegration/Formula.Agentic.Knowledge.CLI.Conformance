@@ -12,7 +12,7 @@ The CLI SHALL validate an optional `source.selection` under the applicable pinne
 - **AND** both declarations contain nonempty strings with source-specific selections
 - **WHEN** the CLI assesses the base
 - **THEN** the declarations pass the selection structure check and passage verification is disclosed as outside scope
-- **AND** the report establishes CONFORMANT, complete true, policy passed and exit 0
+- **AND** both terminal and JSON disclose the unverified passage scope once and report CONFORMANT, complete true, policy passed and exit 0
 - **AND** it neither reads a body for the selection nor claims the passage was found
 
 #### Scenario: SEL-002 Invalid selection structure
@@ -47,3 +47,18 @@ The CLI SHALL distinguish confirmed declaration violations, applicable local evi
 - **GIVEN** one address is malformed and the catalog still supplies reliable evidence for a separate advertised membership or managed relationship
 - **WHEN** the CLI assesses both
 - **THEN** it reports the malformed address and retains the independent local result
+
+#### Scenario: CAT-015 Same-base address with a direct hint
+
+- **GIVEN** a redirect declares a valid non-registry-qualified address naming the selected base and preserving the entry's unit identity
+- **AND** the operator has not requested target resolution
+- **WHEN** the CLI assesses the entry and any established local manifest-file hint
+- **THEN** it checks continuity and the applicable declaration and locator rules
+- **AND** a matching declaration does not establish destination verification or require a separate target-existence scan
+
+#### Scenario: CAT-016 Unmanaged declaration has no managed identity obligation
+
+- **GIVEN** a canonical unmanaged entry uses a provider-native location and omits the managed source ID
+- **WHEN** the CLI assesses the declaration
+- **THEN** it checks the unmanaged schema without guessing a local path or retrieving the resource
+- **AND** it requires neither managed identity nor OKF representation at the destination
