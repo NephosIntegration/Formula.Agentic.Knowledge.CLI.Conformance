@@ -130,3 +130,98 @@ test("FAK identity preserves opaque Unicode and decodes only address components"
   assert.equal(addressedUnit("base.b.invalid%FF/unit.u.ok"), undefined);
   assert.equal(addressedUnit("base.b.valid/unit.u.trailing#"), undefined);
 });
+
+test("Markdown aggregate budget exhaustion keeps independent native findings without a false violation", async (t) => {
+  const { mkdtempSync, writeFileSync, openSync, closeSync, rmSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const { readMarkdownBody, assessOkfConcept } = await import("../dist/okf-assessment.js");
+  const directory = mkdtempSync(join(tmpdir(), "fak-markdown-budget-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const path = join(directory, "body.md");
+  writeFileSync(path, "Some body");
+  const fd = openSync(path, "r");
+  try {
+    const body = readMarkdownBody(fd, 0, { remainingBytes: 0, structureBytes: 1024 });
+    const evidence = { findings: [], limitations: [] };
+    assessOkfConcept({ type: "Procedure" }, body, evidence);
+    assert.equal(evidence.findings.length, 0);
+    assert.equal(evidence.limitations.length, 1);
+    assessOkfConcept({ type: "Procedure", resource: "bad%zz" }, body, evidence);
+    assert.equal(evidence.findings.length, 1);
+    assert.equal(evidence.findings[0].key, "okfUri");
+  } finally {
+    closeSync(fd);
+  }
+});
+
+test("FR-02 exact byte budgets preserve UTF-8 boundaries without reading beyond the aggregate allowance", async (t) => {
+  const { mkdtempSync, writeFileSync, openSync, closeSync, rmSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const { markdownBudget, readMarkdownBody } = await import("../dist/okf-assessment.js");
+  const directory = mkdtempSync(join(tmpdir(), "fak-markdown-exact-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const path = join(directory, "body.md");
+  writeFileSync(path, "é");
+  const fd = openSync(path, "r");
+  try {
+    const budget = markdownBudget({ markdownStructureBytes: 2, collectionMarkdownBytes: 2 });
+    assert.deepEqual(readMarkdownBody(fd, 0, budget), { kind: "decoded", text: "é" });
+    assert.equal(budget.remainingBytes, 0);
+    assert.deepEqual(readMarkdownBody(fd, 0, budget), { kind: "limited" });
+    assert.deepEqual(readMarkdownBody(fd, 0,
+      markdownBudget({ markdownStructureBytes: 2, collectionMarkdownBytes: 1 })), { kind: "limited" });
+    assert.deepEqual(readMarkdownBody(fd, 0,
+      markdownBudget({ markdownStructureBytes: 1, collectionMarkdownBytes: 2 })), { kind: "decoded" });
+  } finally {
+    closeSync(fd);
+  }
+});
+
+test("FR-02 explicit configuration is loaded once before dependent reads and reused for policy", async (t) => {
+  const { default: fs } = await import("node:fs");
+  const { syncBuiltinESMExports } = await import("node:module");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const { assess } = await import("../dist/assessment.js");
+  const { manifest } = await import("../test-support/fixture.mjs");
+  const directory = fs.realpathSync.native(fs.mkdtempSync(join(tmpdir(), "fak-operator-once-")));
+  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  fs.mkdirSync(join(directory, "catalog"));
+  const candidate = join(directory, "knowledge.md");
+  const config = join(directory, "operator.yml");
+  fs.writeFileSync(candidate, manifest({ body: "A body with [bad](bad%zz)" }));
+  fs.writeFileSync(config, `limits: {markdownStructureBytes: 1}
+validate: {suppress: [${diagnostics.okfUri.code}]}`);
+  // Production opens resolved native paths. Windows may expand a temporary
+  // directory's short spelling, so compare the same observed destinations.
+  const configDestination = fs.realpathSync.native(config);
+  const candidateDestination = fs.realpathSync.native(candidate);
+  const open = fs.openSync;
+  let configReads = 0;
+  let changed = false;
+  t.mock.method(fs, "openSync", (path, ...args) => {
+    if (path === configDestination) configReads++;
+    if (path === candidateDestination && !changed) {
+      assert.equal(configReads, 1);
+      fs.writeFileSync(config, "limits: {markdownStructureBytes: 99999999}");
+      changed = true;
+    }
+    return open(path, ...args);
+  });
+  syncBuiltinESMExports();
+  try {
+    const evidence = { findings: [], limitations: [], lintRequested: false };
+    assess({ basePath: directory, config }, evidence);
+    assert.equal(configReads, 1);
+    assert.equal(changed, true);
+    assert.equal(evidence.policy.mode, "EXPLICIT");
+    assert.ok(evidence.policy.suppressedCodes.has(diagnostics.okfUri.code));
+    assert.ok(evidence.limitations.some(({ capability }) => capability === "OKF"));
+    assert.equal(evidence.findings.length, 0);
+  } finally {
+    t.mock.restoreAll();
+    syncBuiltinESMExports();
+  }
+});

@@ -3,11 +3,11 @@ graph [rankdir=TB,bgcolor="white",pad=.35,ranksep=.7,nodesep=.4,labelloc=t,fonts
 graph [label="C4 · Component | Logical responsibility view"];
 subgraph cluster_cli {label="fak-conform · single application";color="#55728c";style=dashed;
 cli [label="CLI adapter\nArguments / scope option / exit",fillcolor="#23639a",fontcolor=white];
-orchestration [label="Application orchestration\nScope · discovery-first lifecycle · failure containment"];
+orchestration [label="Application orchestration\nOperator configuration · scope · lifecycle · failure containment"];
 discovery [label="Scoped discovery / resolution\nResolved destinations · membership boundaries\nInventory and reliable relationship facts"];
 analysis [label="Unified rule analysis\nApplicability · prerequisites · outcomes\nNormative FAK + native OKF validation / eligible advisory lint"];
-facts [label="Invocation state and bounded artifact access\nShared parsed YAML facts · inspection state · demand-driven loading"];
-adapters [label="Infrastructure adapters\nRead-only Node.js filesystem · YAML · schema"];
+facts [label="Invocation state and bounded artifact access\nShared YAML facts · bounded Markdown evidence · inspection state"];
+adapters [label="Infrastructure adapters\nRead-only Node.js filesystem · YAML · schema · Markdown lexer"];
 collector [label="Diagnostic collector / definition registry\nRaw occurrences, authoritative code metadata"];
 policy [label="Policy, aggregation and outcome\nEffective policy · conformance · completeness · exit"];
 render [label="Final report renderers\nstdout: terminal or JSON"];

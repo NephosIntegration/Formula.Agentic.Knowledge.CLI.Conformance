@@ -12,7 +12,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import { diagnostics } from "../dist/diagnostics.js";
-import { managedEntry, managedSource, manifest } from "./fixture.mjs";
+import { managedEntry, managedSource, manifest, markdown } from "./fixture.mjs";
 
 const npm = process.env.npm_execpath;
 assert.ok(npm, "launch this check through npm run test:package");
@@ -48,8 +48,8 @@ function binResult(shim, cwd, ...args) {
 }
 
 /** Assert report shape and partial exit from the actual installed executable. */
-function installedReport(shim, cwd) {
-  const result = binResult(shim, cwd, "--json");
+function installedReport(shim, cwd, ...args) {
+  const result = binResult(shim, cwd, ...args, "--json");
   assert.equal(result.status, 2, result.stdout);
   const report = JSON.parse(result.stdout);
   assert.ok(validate(report), JSON.stringify(validate.errors));
@@ -85,7 +85,7 @@ try {
   writeFileSync(file, original);
   const entry = join(base, "catalog", "entry.md");
   const source = join(base, "docs", "source.md");
-  const entryText = managedEntry();
+  const entryText = managedEntry().replace("\n---\n", "\n    selection: A source-specific passage\n---\n");
   writeFileSync(entry, entryText);
   writeFileSync(source, managedSource("label.manual"));
   const tree = readdirSync(base, { recursive: true }).sort();
@@ -94,6 +94,43 @@ try {
   assert.equal(initial.specification.contractVersion, "0.1.0-draft.1");
   assert.equal(initial.specification.sourceRevision, "2f1719c4ef6b740ec09335633ca76e1d126ebd4a");
   assert.equal(initial.summary.conformance, "UNDETERMINED");
+  assert.match(initial.scope.description, /Passage verification/u);
+  assert.equal(initial.limitations.length, 2);
+
+  // The installed shim loads the lexer with network access explicitly
+  // disabled. Markdown syntax and managed identity remain independent.
+  writeFileSync(source, markdown(["type: Procedure", "x-fak-source-id: label.manual"],
+    "[invalid destination](<space here.md>) [missing but valid](missing.md)"));
+  const native = installedReport(shim, base);
+  assert.deepEqual(native.occurrences.map(({ code, location }) => [code, location?.path]),
+    [[diagnostics.okfUri.code, "docs/source.md"]]);
+  writeFileSync(source, markdown(["type: Attested Computation", "runtime: example",
+    "x-fak-source-id: label.manual", "computation: https://invalid.example/never-run.sql",
+    "sources: [{resource: './references/report%zz.md'}, {resource: '100%'}]"]));
+  assert.equal(installedReport(shim, base).occurrences.length, 0);
+  const operatorConfig = join(base, "operator.yml");
+  writeFileSync(operatorConfig, "limits: {markdownStructureBytes: 1, collectionMarkdownBytes: 1024}");
+  writeFileSync(source, managedSource("label.manual", "A body longer than one byte"));
+  const bounded = installedReport(shim, base, "--config", "operator.yml");
+  assert.equal(bounded.occurrences.length, 0);
+  assert.equal(bounded.policy.mode, "EXPLICIT");
+  assert.ok(bounded.limitations.some(({ capability, location }) =>
+    capability === "OKF" && location?.path === "docs/source.md"));
+  rmSync(operatorConfig);
+  writeFileSync(source, managedSource("label.manual"));
+  const bundleIndex = join(base, "index.md");
+  writeFileSync(bundleIndex, markdown(["okf_version: 0.3"], "# Entries"));
+  const typedBundle = installedReport(shim, base);
+  assert.deepEqual(typedBundle.occurrences.map(({ code, location }) => [code, location?.path]),
+    [[diagnostics.okfBundleMetadata.code, "index.md"]]);
+  writeFileSync(source, markdown(["type: Procedure", "x-fak-source-id: label.manual",
+    "stale_after: '1990-12-31T23:59:60Z'"]));
+  const leap = installedReport(shim, base);
+  assert.ok(!leap.occurrences.some(({ code }) => code === diagnostics.okfTimestamp.code));
+  assert.ok(leap.limitations.some(({ reason }) => /actual occurrence remains unverified/u.test(reason)));
+  assert.ok(leap.occurrences.some(({ code }) => code === diagnostics.okfBundleMetadata.code));
+  rmSync(bundleIndex);
+  writeFileSync(source, managedSource("label.manual"));
 
   // MSI-006: invoke the installed CLI under the default ownership
   // convention. Only the unmatched marked source belongs in orphan findings.

@@ -10,10 +10,12 @@ import type { ErrorObject } from "ajv";
 import { contract, loadManifestValidator } from "./contract.js";
 import { type DiagnosticKey } from "./diagnostics.js";
 import { InputError, readConfigBytes, readManifest, selectDirectory } from "./local-input.js";
-import { selectPolicy } from "./policy.js";
+import { assessOkfConcept, markdownBudget, readConcept } from "./okf-assessment.js";
+import { limits, type MarkdownLimits } from "./limits.js";
+import { selectPolicy, type Policy } from "./policy.js";
 import type { Evidence } from "./report.js";
 import {
-  decodeConfig, isMapping, parseBoundedYaml, readFrontmatter, unavailableNumber, unknownValue,
+  decodeConfig, isMapping, parseBoundedYaml, unavailableNumber, unknownValue,
   type Mapping, type Value,
 } from "./yaml-input.js";
 
@@ -177,23 +179,27 @@ function assessManifest(metadata: Mapping, evidence: Evidence): void {
  * Read and assess only the declared root candidate. Return metadata for
  * embedded policy only after obtaining a usable mapping for a marked file.
  */
-function inspectManifest(root: string, sourceRoot: string | undefined, evidence: Evidence): Mapping | undefined {
-  const inspected = readManifest(root, (fd, path) => ({ frontmatter: readFrontmatter(fd), path }));
+function inspectManifest(root: string, sourceRoot: string | undefined, evidence: Evidence, configured: MarkdownLimits): Mapping | undefined {
+  const budget = markdownBudget(configured);
+  const inspected = readManifest(root, (fd, path) => ({
+    ...readConcept(fd, marker, budget, "required"), path,
+  }));
   if (!inspected) {
     add(evidence, "manifestEntry", "The selected root has no exact knowledge.md entry. Check the filename or choose the intended root with --base-path.");
     return undefined;
   }
-  const { frontmatter, path: manifestPath } = inspected;
+  const { frontmatter, parsed, marked, body, path: manifestPath } = inspected;
   if (frontmatter.kind === "unmarked") {
     add(evidence, "envelope", "knowledge.md must contain an x-fak-knowledge-base marker in its YAML frontmatter.");
     return undefined;
   }
-  if (frontmatter.kind !== "yaml") {
-    add(evidence, "read", "The manifest frontmatter is incomplete. Check the opening and closing --- lines in knowledge.md.");
+  if (frontmatter.kind === "unfinished") {
+    add(evidence, "yaml", "The manifest frontmatter has no closing --- line.");
+    add(evidence, "read", "Required manifest record evidence is unavailable without the closing delimiter.");
     return undefined;
   }
-  const parsed = parseBoundedYaml(frontmatter.text);
-  const marked = parsed.marked || (parsed.mapping !== undefined && Object.hasOwn(parsed.mapping, marker));
+  if (!parsed) return undefined;
+  assessOkfConcept(parsed.mapping, body, evidence, manifestLocation);
   if (parsed.incomplete) add(evidence, "read", "YAML inspection reached a local processing limit.");
   if (!marked) {
     if (parsed.syntaxInvalid || parsed.logicalInvalid || parsed.incomplete || !parsed.mapping) {
@@ -213,7 +219,7 @@ function inspectManifest(root: string, sourceRoot: string | undefined, evidence:
     assessManifest(parsed.mapping, evidence);
     const declaration = parsed.mapping[marker];
     if (isMapping(declaration) && evidence.specification?.contractVersion === contract.contractVersion) {
-      assessCatalog(root, manifestPath, declaration, evidence, sourceRoot);
+      assessCatalog(root, manifestPath, declaration, evidence, budget, sourceRoot);
     } else {
       evidence.limitations.push({ capability: "FAK", reason: "Catalog assessment requires a supported manifest declaration." });
     }
@@ -232,30 +238,80 @@ function embeddedPolicy(metadata: Mapping): Value | undefined {
 }
 
 /**
- * Establish policy after normative facts so bad operator config cannot erase
- * a reliably observed manifest violation. Explicit YAML replaces embedded
- * policy wholly, while strict does not inspect embedded tool settings.
+ * Read and validate explicit configuration once before dependent assessment.
+ * Its resource namespace is operator-only. A rejected file leaves its policy
+ * unavailable and blocks body reads while permitting independently bounded
+ * metadata assessment.
  */
-function applyPolicy(invocation: Invocation, evidence: Evidence, metadata: Mapping | undefined): void {
+interface OperatorConfiguration {
+  policy?: Policy;
+  markdown: MarkdownLimits;
+  reason?: string;
+}
+
+/** Prepare one atomic operator configuration, including its resource and policy namespaces. */
+function loadOperatorConfiguration(path: string, gate: boolean, evidence: Evidence): OperatorConfiguration {
+  const blockedMarkdown: MarkdownLimits = {
+    markdownStructureBytes: limits.markdownStructureBytes,
+    collectionMarkdownBytes: 0,
+  };
+  try {
+    const parsed = parseBoundedYaml(decodeConfig(readConfigBytes(resolve(path))));
+    const data = parsed.mapping;
+    if (!data || parsed.syntaxInvalid || parsed.logicalInvalid || parsed.incomplete || parsed.precisionUnconfirmed) {
+      return { markdown: blockedMarkdown, reason: "The operator configuration must be a readable YAML 1.2 mapping within processing limits." };
+    }
+    if (Object.keys(data).some((key) => !["common", "validate", "limits"].includes(key))) {
+      return { markdown: blockedMarkdown, reason: "Operator configuration permits only common, validate and limits sections." };
+    }
+    const configured = data.limits;
+    const markdown: MarkdownLimits = {
+      markdownStructureBytes: limits.markdownStructureBytes,
+      collectionMarkdownBytes: limits.collectionMarkdownBytes,
+    };
+    if (configured !== undefined) {
+      if (!isMapping(configured) || Object.keys(configured).some((key) =>
+        key !== "markdownStructureBytes" && key !== "collectionMarkdownBytes")) {
+        return { markdown: blockedMarkdown, reason: "Operator limits must contain only markdownStructureBytes and collectionMarkdownBytes." };
+      }
+      for (const key of ["markdownStructureBytes", "collectionMarkdownBytes"] as const) {
+        const value = configured[key];
+        if (value === undefined) continue;
+        if (typeof value !== "number" || !Number.isSafeInteger(value) || value <= 0) {
+          return { markdown: blockedMarkdown, reason: "Operator Markdown limits must be positive safe-integer byte counts." };
+        }
+        markdown[key] = value;
+      }
+    }
+    // Keep resource selection out of suppression policy. The same parsed
+    // mapping supplies both namespaces, and policy is evaluated only once.
+    const policyData: Mapping = Object.create(null);
+    for (const key of ["common", "validate"]) {
+      if (data[key] !== undefined) policyData[key] = data[key];
+    }
+    const policy = selectPolicy("EXPLICIT", gate, policyData, evidence.findings);
+    return policy ? { markdown, policy } :
+      { markdown: blockedMarkdown, reason: "Check the operator configuration's common.suppress and validate.suppress lists." };
+  } catch (error) {
+    if (error instanceof InputError) return { markdown: blockedMarkdown, reason: `Operator configuration. ${error.message}` };
+    if (error instanceof TypeError && (error as NodeJS.ErrnoException).code === "ERR_ENCODING_INVALID_ENCODED_DATA") {
+      return { markdown: blockedMarkdown, reason: "Save the operator configuration as UTF-8 and retry." };
+    }
+    throw error;
+  }
+}
+
+/** Apply prepared explicit policy or select embedded policy after collecting facts. */
+function applyPolicy(
+  invocation: Invocation, evidence: Evidence, metadata: Mapping | undefined, operator?: OperatorConfiguration,
+): void {
   const gate = invocation.failOnWarnings ?? false;
   let failureReason: string | undefined;
   if (invocation.strict) {
     evidence.policy = selectPolicy("STRICT", gate, undefined, evidence.findings);
-  } else if (invocation.config !== undefined) {
-    try {
-      const parsed = parseBoundedYaml(decodeConfig(readConfigBytes(resolve(invocation.config))));
-      if (parsed.mapping && !parsed.syntaxInvalid && !parsed.logicalInvalid &&
-          !parsed.incomplete && !parsed.precisionUnconfirmed) {
-        evidence.policy = selectPolicy("EXPLICIT", gate, parsed.mapping, evidence.findings);
-      } else {
-        failureReason = "The operator configuration must be a readable YAML 1.2 mapping within processing limits.";
-      }
-    } catch (error) {
-      if (error instanceof InputError) failureReason = `Operator configuration. ${error.message}`;
-      else if (error instanceof TypeError && (error as NodeJS.ErrnoException).code === "ERR_ENCODING_INVALID_ENCODED_DATA") {
-        failureReason = "Save the operator configuration as UTF-8 and retry.";
-      } else throw error;
-    }
+  } else if (operator) {
+    evidence.policy = operator.policy;
+    failureReason = operator.reason;
   } else if (metadata) {
     evidence.policy = selectPolicy("EMBEDDED", gate, embeddedPolicy(metadata), evidence.findings);
   }
@@ -276,34 +332,42 @@ function applyPolicy(invocation: Invocation, evidence: Evidence, metadata: Mappi
 /**
  * Assess exactly one operator selection. A failed manifest read does not
  * erase established root scope. Limitations disclose mandatory work that
- * remains beyond Increment 02B even when local relationship checks succeed.
+ * remains unconfirmed until assessment completion is connected in the next
+ * implementation slice.
  */
 export function assess(invocation: Invocation, evidence: Evidence): void {
   const absolute = resolve(invocation.basePath ?? ".");
   let metadata: Mapping | undefined;
+  const operator = invocation.config !== undefined ?
+    loadOperatorConfiguration(invocation.config, invocation.failOnWarnings ?? false, evidence) : undefined;
   try {
     const root = selectDirectory(absolute);
     const toDisplay = displayPath(invocation.basePath ?? ".");
     evidence.scope = {
       kind: "LOCAL_BASE",
-      description: "The selected local base, its declared catalog and applicable local forward and reverse managed-source relationships.",
+      description: "The selected local base, its declared catalog, and applicable managed-source relationships. Reference and redirect target resolution is outside scope.",
       ...(toDisplay && { basePath: toDisplay }),
     };
-    metadata = inspectManifest(root, invocation.sourceRoot, evidence);
+    metadata = inspectManifest(root, invocation.sourceRoot, evidence, operator?.markdown ?? limits);
   } catch (error) {
     if (!(error instanceof InputError)) throw error;
     if (evidence.scope) {
+      if (error.kind === "encoding") add(evidence, "yaml", "The manifest has invalid UTF-8.");
       add(evidence, error.kind === "manifestKind" ? "manifestEntry" : "read", error.message);
     } else evidence.findings.push({ key: "root", message: error.message });
   }
 
   if (!evidence.scope) {
+    if (operator?.reason) {
+      evidence.findings.push({ key: "config", message: operator.reason });
+      evidence.limitations.push({ capability: "INVOCATION", reason: operator.reason });
+    }
     evidence.limitations.push({ capability: "INVOCATION", reason: "The selected local base could not be established." });
     return;
   }
   evidence.limitations.push(
-    { capability: "FAK", reason: "Whole-base FAK coverage remains incomplete, including applicable checks requiring broader resolution." },
-    { capability: "OKF", reason: "Applicable OKF assessment beyond the inspected representation remains unconfirmed." },
+    { capability: "FAK", reason: "Selected-base FAK completion is not yet derived from the assessed evidence." },
+    { capability: "OKF", reason: "Applicable OKF completion is not yet derived from the assessed evidence." },
   );
   if (evidence.specification?.contractVersion !== contract.contractVersion) {
     evidence.limitations.push({ capability: "FAK", reason: "Catalog and managed-source assessment need supported manifest evidence." });
@@ -321,5 +385,5 @@ export function assess(invocation: Invocation, evidence: Evidence): void {
   }
   // An absent manifest supplies no default policy. An explicit policy or
   // strict can still be established independently after root selection.
-  applyPolicy(invocation, evidence, metadata);
+  applyPolicy(invocation, evidence, metadata, operator);
 }

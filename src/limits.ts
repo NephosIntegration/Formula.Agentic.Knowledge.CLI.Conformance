@@ -1,11 +1,15 @@
 /**
  * Resource ceilings shared by file readers and YAML processing. They bound
- * evidence collection, so exhaustion has an operational outcome. Keep these
- * defaults in one place. Future approved overrides can supply an equivalent
- * policy at invocation time without changing readers or introducing globals.
+ * evidence collection, so exhaustion leaves affected work unconfirmed. Keep
+ * defaults in one place. Only explicit operator configuration can override the two Markdown
+ * budgets. Assessed knowledge has no resource authority.
  */
 export const limits = Object.freeze({
   frontmatterBytes: 256 * 1024,
+  // Decode large applicable Markdown incrementally. The lexer only receives
+  // a complete body within the smaller structural-analysis bound.
+  markdownStructureBytes: 512 * 1024,
+  collectionMarkdownBytes: 64 * 1024 * 1024,
   configBytes: 64 * 1024,
   yamlDepth: 64,
   yamlValues: 10_000,
@@ -17,3 +21,9 @@ export const limits = Object.freeze({
   pathComponents: 64,
   linkHops: 32,
 });
+
+/** Byte budgets for the two Markdown operations that retain a useful ceiling. */
+export interface MarkdownLimits {
+  markdownStructureBytes: number;
+  collectionMarkdownBytes: number;
+}
