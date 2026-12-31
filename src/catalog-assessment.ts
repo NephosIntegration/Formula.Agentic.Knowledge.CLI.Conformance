@@ -39,9 +39,12 @@ function location(root: string, path: string, artifactType: string): Artifact | 
   return { path: name, artifactType };
 }
 
-/** Record an established result, or pair an operational occurrence with its coverage impact. */
-function finding(evidence: Evidence, key: DiagnosticKey, message: string, location?: Artifact): void {
-  evidence.findings.push({ key, message, ...(location && { location }) });
+/**
+ * Record the affected artifact and, when known and relevant, the artifact that
+ * declared the relationship. Keep the references separate for report consumers.
+ */
+function finding(evidence: Evidence, key: DiagnosticKey, message: string, location?: Artifact, context?: Artifact): void {
+  evidence.findings.push({ key, message, ...(location && { location }), ...(context && { context }) });
 }
 
 function gap(
@@ -206,7 +209,8 @@ function assessSourceMetadata(
 /**
  * Inspect one explicitly designated document, separate from source
  * ownership. A usable source identity can be compared even if other source
- * metadata is invalid. Entry location supplies the relationship context.
+ * metadata is invalid. The resolved document is the mismatch location, and
+ * the entry reference identifies which declaration was compared.
  */
 function assessSource(
   source: Mapping, expected: string, root: string, validators: Validators,
@@ -257,7 +261,11 @@ function assessSource(
     } else {
       route.observedId = actual;
       if (actual !== expected) {
-        finding(evidence, "sourceMismatch", "The managed source identity does not match the catalog designation at its actual destination.", entry);
+        // Use the verified destination so distinct locators to the same source
+        // share one display path. The existing formatter omits unsafe paths.
+        const sourceArtifact = location(root, destination.path, "MANAGED_SOURCE");
+        finding(evidence, "sourceMismatch", "The managed source identity does not match the catalog designation at its actual destination.",
+          sourceArtifact, entry);
       }
     }
   } catch (error) {

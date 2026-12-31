@@ -71,12 +71,18 @@ export const diagnostics = Object.freeze({
 });
 
 export type DiagnosticKey = keyof typeof diagnostics;
+/** Generic reference to an artifact whose path is safe to include in a report. */
 export type Artifact = { path: string; artifactType?: string };
 
+/**
+ * A finding locates the affected artifact and can separately identify the
+ * declaration that made the check relevant. Both references are report data.
+ */
 export interface Finding {
   key: DiagnosticKey;
   message: string;
   location?: Artifact;
+  context?: Artifact;
 }
 
 export const definitionsByCode = new Map<string, (typeof diagnostics)[DiagnosticKey]>(Object.values(diagnostics).map((entry) => [entry.code, entry]));

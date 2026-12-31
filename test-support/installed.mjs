@@ -122,7 +122,12 @@ try {
   const changedSource = managedSource("source.different");
   writeFileSync(source, changedSource);
   const mismatch = installedReport(shim, base);
-  assert.ok(mismatch.occurrences.some(({ code }) => code === diagnostics.sourceMismatch.code));
+  // Verify that the packaged executable preserves both generic references
+  // after serializing the mismatch to schema-valid JSON.
+  const mismatches = mismatch.occurrences.filter(({ code }) => code === diagnostics.sourceMismatch.code);
+  assert.equal(mismatches.length, 1);
+  assert.deepEqual(mismatches[0].location, { path: "docs/source.md", artifactType: "MANAGED_SOURCE" });
+  assert.deepEqual(mismatches[0].context, { path: "catalog/entry.md", artifactType: "CATALOG_ENTRY" });
   assert.equal(mismatch.summary.conformance, "NONCONFORMANT");
   assert.equal(readFileSync(entry, "utf8"), entryText);
   assert.equal(readFileSync(source, "utf8"), changedSource);
