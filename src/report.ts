@@ -1,6 +1,7 @@
 /**
  * Evaluate one final assessment report for terminal and JSON. Renderers
  * consume that report without recalculating suppression, status or counts.
+ * Artifact references are carried into JSON even for suppressed occurrences.
  * See docs/requirements/report/README.md for the versioned contract.
  */
 import { diagnostics, type Artifact, type Finding } from "./diagnostics.js";
@@ -30,6 +31,7 @@ export function evaluate(evidence: Evidence, toolVersion: string, normativeCompl
       code, type, category, severity, message: finding.message,
       suppressed: suppressed(finding, evidence.policy),
       ...(finding.location && { location: finding.location }),
+      ...(finding.context && { context: finding.context }),
     };
   });
   const total = newCounts();
@@ -88,7 +90,10 @@ export function evaluate(evidence: Evidence, toolVersion: string, normativeCompl
   };
 }
 
-/** Render the evaluated summary and all limitations, omitting suppressed detail. */
+/**
+ * Render evaluated findings and limitations. Show a relationship's declaring
+ * artifact after its location, and omit suppressed occurrence details entirely.
+ */
 export function terminal(report: ReturnType<typeof evaluate>): string {
   const { summary } = report;
   const counts = summary.total;
@@ -99,8 +104,9 @@ export function terminal(report: ReturnType<typeof evaluate>): string {
   ];
   for (const item of report.occurrences) {
     if (item.suppressed) continue;
-    const location = item.location ? ` (${item.location.path})` : "";
-    lines.push(`${item.severity} ${item.code}${location} — ${item.message}`);
+    const references = [item.location?.path, item.context && `via ${item.context.path}`].filter(Boolean).join(" ");
+    const attribution = references ? ` (${references})` : "";
+    lines.push(`${item.severity} ${item.code}${attribution} — ${item.message}`);
   }
   for (const item of report.limitations) lines.push(`${item.capability} — ${item.reason}`);
   return lines.join("\n");

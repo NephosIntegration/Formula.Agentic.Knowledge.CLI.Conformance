@@ -423,11 +423,86 @@ function targetEntry(id, address, role = "reference") {
     "  target:", `    address: ${JSON.stringify(address)}`]);
 }
 
-/** Assert per-artifact evidence without making test order depend on traversal order. */
-function paths(report, key) {
+/** Collect the chosen artifact role without relying on filesystem traversal order. */
+function paths(report, key, reference = "location") {
   return report.occurrences.filter(({ code }) => code === diagnostics[key].code)
-    .map(({ location }) => location?.path).sort();
+    .map((occurrence) => occurrence[reference]?.path).sort();
 }
+
+/**
+ * RPT-004 resolves two spellings of one source path. The location follows
+ * the inspected document, while each catalog context identifies one comparison.
+ */
+test("CLI-D030 / RPT-004: shared mismatches identify one source and two catalog contexts", (t) => {
+  const cwd = fixture(t);
+  put(cwd, "knowledge.md", manifest());
+  put(cwd, "docs/source.md", managedSource("source.changed"));
+  put(cwd, "catalog/first.md", managedEntry({ id: "unit.first" }));
+  put(cwd, "catalog/second.md", managedEntry({ id: "unit.second", location: "docs/./source.md" }));
+  // This continuity finding is independent of the source and must survive.
+  put(cwd, "catalog/redirect.md", targetEntry("unit.redirect", "base.base.example/unit.unit.changed", "redirect"));
+
+  const report = json(cwd);
+  const mismatches = report.occurrences.filter(({ code }) => code === diagnostics.sourceMismatch.code);
+  assert.equal(mismatches.length, 2);
+  assert.deepEqual(paths(report, "sourceMismatch", "context"), ["catalog/first.md", "catalog/second.md"]);
+  assert.deepEqual(paths(report, "continuity"), ["catalog/redirect.md"]);
+  assert.deepEqual(paths(report, "orphan"), ["docs/source.md"]);
+  assert.deepEqual(report.summary.total, { detected: 4, suppressed: 0, reported: 4 });
+  assert.equal(report.summary.conformance, "NONCONFORMANT");
+
+  const terminal = invoke(cwd);
+  assert.equal(terminal.status, report.summary.exitCode);
+  assert.match(terminal.stdout, /FAK conformance NONCONFORMANT/u);
+  assert.match(terminal.stdout, /Assessment incomplete .* Policy did not pass .* Exit 2/u);
+  assert.match(terminal.stdout, /Diagnostics 4 detected, 0 suppressed, 4 reported/u);
+  const details = terminal.stdout.split(/\r?\n/u).filter((line) => line.includes(diagnostics.sourceMismatch.code));
+  assert.equal(details.length, mismatches.length);
+  for (const occurrence of mismatches) {
+    const { code, context, location, message, severity, type, category, suppressed } = occurrence;
+    assert.deepEqual(location, { path: "docs/source.md", artifactType: "MANAGED_SOURCE" });
+    assert.equal(context.artifactType, "CATALOG_ENTRY");
+    assert.deepEqual({ severity, type, category, suppressed },
+      { severity: "ERROR", type: "VALIDATE", category: "NORMATIVE", suppressed: false });
+    assert.ok(details.includes(severity + " " + code + " (" + location.path + " via " + context.path + ") — " + message));
+  }
+});
+
+/**
+ * RPT-005 compares one relationship with and without explicit suppression.
+ * The configured filter changes visibility, while JSON keeps the same evidence.
+ */
+test("CLI-D030 / RPT-005: a single mismatch keeps its attribution when suppressed", (t) => {
+  const cwd = fixture(t);
+  const code = diagnostics.sourceMismatch.code;
+  put(cwd, "knowledge.md", manifest());
+  put(cwd, "catalog/entry.md", managedEntry());
+  put(cwd, "docs/source.md", managedSource("source.changed"));
+  put(cwd, "policy.yml", "validate: { suppress: [" + code + "] }");
+
+  const original = json(cwd);
+  const matches = original.occurrences.filter((item) => item.code === code);
+  assert.equal(matches.length, 1);
+  const [mismatch] = matches;
+  assert.deepEqual(mismatch.location, { path: "docs/source.md", artifactType: "MANAGED_SOURCE" });
+  assert.deepEqual(mismatch.context, { path: "catalog/entry.md", artifactType: "CATALOG_ENTRY" });
+  assert.equal(mismatch.suppressed, false);
+
+  const args = ["--config", "policy.yml"];
+  const report = json(cwd, ...args);
+  assert.deepEqual(report.occurrences.filter((item) => item.code === code), [{ ...mismatch, suppressed: true }]);
+  assert.deepEqual(paths(report, "orphan"), paths(original, "orphan"));
+  assert.equal(report.summary.conformance, original.summary.conformance);
+  assert.deepEqual(report.summary.total, { detected: 2, suppressed: 1, reported: 1 });
+
+  const terminal = invoke(cwd, ...args);
+  assert.equal(terminal.status, report.summary.exitCode);
+  assert.ok(terminal.stdout.includes("FAK conformance " + report.summary.conformance));
+  assert.ok(!terminal.stdout.includes(code));
+  assert.ok(!terminal.stdout.includes(mismatch.context.path));
+  assert.match(terminal.stdout, /ORPHANED_MANAGED_SOURCE \(docs\/source\.md\)/u);
+  assert.match(terminal.stdout, /Diagnostics 2 detected, 1 suppressed, 1 reported/u);
+});
 
 test("CAT-001 and MSI-001: all layouts resolve literal manifest-relative sources and read only metadata", (t) => {
   for (const catalog of [".", "catalog/", "metadata/deep/catalog"]) {
@@ -582,7 +657,7 @@ test("MSI-002–003: actual destination matters, missing evidence stays unconfir
     put(cwd, `catalog/${name}.md`, managedEntry({ id: `unit.${name}`, location }));
   }
   const report = json(cwd);
-  assert.deepEqual(paths(report, "sourceMismatch"), ["catalog/independent.md", "catalog/wrong.md"]);
+  assert.deepEqual(paths(report, "sourceMismatch", "context"), ["catalog/independent.md", "catalog/wrong.md"]);
   assert.deepEqual(paths(report, "sourceUnavailable"),
     ["catalog/case.md", "catalog/escape.md", "catalog/external.md", "catalog/missing.md"], JSON.stringify(report.occurrences));
   for (const path of ["catalog/unmarked.md", "catalog/invalid.md", "catalog/independent.md"]) {
@@ -632,7 +707,7 @@ test("MSI-003 and RPT-001: a denied managed source leaves its identity unconfirm
   denyRead(t, denied, () => {
     const report = json(cwd);
     assert.deepEqual(paths(report, "sourceUnavailable"), ["catalog/denied.md"]);
-    assert.deepEqual(paths(report, "sourceMismatch"), ["catalog/known.md"]);
+    assert.deepEqual(paths(report, "sourceMismatch", "context"), ["catalog/known.md"]);
     assert.ok(!hasCode(report, "sourceRecord"));
     assert.ok(report.limitations.some(({ capability, location, reason }) =>
       capability === "FAK" && location?.path === "catalog/denied.md" && /denied access/u.test(reason)));
@@ -642,7 +717,7 @@ test("MSI-003 and RPT-001: a denied managed source leaves its identity unconfirm
     assert.equal(terminal.status, 2);
     assert.match(terminal.stdout, /Assessment incomplete .* Policy did not pass .* Exit 2/u);
     assert.match(terminal.stdout, /MANAGED_SOURCE_UNAVAILABLE \(catalog\/denied\.md\).*denied access/u);
-    assert.match(terminal.stdout, /MANAGED_SOURCE_ID_MISMATCH \(catalog\/known\.md\)/u);
+    assert.match(terminal.stdout, /MANAGED_SOURCE_ID_MISMATCH \(docs\/known\.md via catalog\/known\.md\)/u);
   });
 });
 
@@ -763,7 +838,8 @@ test("MSI-001: hard-linked source files are each assessed at their designated pa
   }));
   // Physical equivalence cannot suppress the second designation's check.
   const report = json(cwd);
-  assert.deepEqual(paths(report, "sourceMismatch"), ["catalog/second.md"]);
+  assert.deepEqual(paths(report, "sourceMismatch"), ["docs/hard-link.md"]);
+  assert.deepEqual(paths(report, "sourceMismatch", "context"), ["catalog/second.md"]);
   assert.ok(!hasCode(report, "orphan"));
   assert.ok(report.limitations.some(({ reason, location }) =>
     location?.path === "docs/hard-link.md" && /multiply linked source/u.test(reason)));
@@ -827,7 +903,7 @@ test("MSI-007: a denied catalog candidate blocks absence while preserving a matc
   const denied = put(cwd, "catalog/denied.md", managedEntry({ id: "unit.denied", location: "docs/owned.md", sourceId: "source.owned" }));
   denyRead(t, denied, () => {
     const report = json(cwd);
-    assert.deepEqual(paths(report, "sourceMismatch"), ["catalog/mismatch.md"]);
+    assert.deepEqual(paths(report, "sourceMismatch", "context"), ["catalog/mismatch.md"]);
     assert.ok(!hasCode(report, "orphan"));
     assert.ok(report.limitations.some(({ location, reason }) => location?.path === "docs/owned.md" && /absence/u.test(reason)));
     assert.ok(!report.limitations.some(({ location, reason }) => location?.path === "docs/cataloged.md" && /absence/u.test(reason)));
@@ -849,7 +925,7 @@ test("MSI-008 and MSI-010: exact destination matters and only plausible unresolv
   ]));
   const established = json(cwd);
   assert.deepEqual(paths(established, "orphan"), ["docs/owned.md"]);
-  assert.deepEqual(paths(established, "sourceMismatch"), ["catalog/wrong.md"]);
+  assert.deepEqual(paths(established, "sourceMismatch", "context"), ["catalog/wrong.md"]);
 
   put(cwd, "catalog/remote.md", managedEntry({ id: "unit.remote", location: "https://invalid.example/source" }));
   const uncertain = json(cwd);
@@ -930,12 +1006,12 @@ test("MSI-018: source-root narrows discovery without changing manifest-relative 
   const report = json(cwd, "--base-path", "base", "--source-root", "owned");
   assert.equal(report.scope.basePath, "base");
   assert.deepEqual(paths(report, "orphan"), ["owned/orphan.md"]);
-  assert.deepEqual(paths(report, "sourceMismatch"), ["catalog/forward.md"]);
+  assert.deepEqual(paths(report, "sourceMismatch", "context"), ["catalog/forward.md"]);
   assert.ok(report.limitations.some(({ reason }) => /outside it remains unverified/u.test(reason)));
 
   const rejected = json(cwd, "--base-path", "base", "--source-root", "../sibling");
   assert.deepEqual(paths(rejected, "orphan"), []);
-  assert.deepEqual(paths(rejected, "sourceMismatch"), ["catalog/forward.md"]);
+  assert.deepEqual(paths(rejected, "sourceMismatch", "context"), ["catalog/forward.md"]);
   assert.ok(rejected.limitations.some(({ reason }) => /Reverse source scope could not be established/u.test(reason)));
 });
 
