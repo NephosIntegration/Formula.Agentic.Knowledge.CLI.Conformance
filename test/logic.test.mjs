@@ -186,7 +186,7 @@ test("FR-02 explicit configuration is loaded once before dependent reads and reu
   const { join } = await import("node:path");
   const { assess } = await import("../dist/assessment.js");
   const { manifest } = await import("../test-support/fixture.mjs");
-  const directory = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), "fak-operator-once-")));
+  const directory = fs.realpathSync.native(fs.mkdtempSync(join(tmpdir(), "fak-operator-once-")));
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
   fs.mkdirSync(join(directory, "catalog"));
   const candidate = join(directory, "knowledge.md");
@@ -194,12 +194,16 @@ test("FR-02 explicit configuration is loaded once before dependent reads and reu
   fs.writeFileSync(candidate, manifest({ body: "A body with [bad](bad%zz)" }));
   fs.writeFileSync(config, `limits: {markdownStructureBytes: 1}
 validate: {suppress: [${diagnostics.okfUri.code}]}`);
+  // Production opens resolved native paths. Windows may expand a temporary
+  // directory's short spelling, so compare the same observed destinations.
+  const configDestination = fs.realpathSync.native(config);
+  const candidateDestination = fs.realpathSync.native(candidate);
   const open = fs.openSync;
   let configReads = 0;
   let changed = false;
   t.mock.method(fs, "openSync", (path, ...args) => {
-    if (path === config) configReads++;
-    if (path === candidate && !changed) {
+    if (path === configDestination) configReads++;
+    if (path === candidateDestination && !changed) {
       assert.equal(configReads, 1);
       fs.writeFileSync(config, "limits: {markdownStructureBytes: 99999999}");
       changed = true;
