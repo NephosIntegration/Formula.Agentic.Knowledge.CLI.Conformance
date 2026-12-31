@@ -14,7 +14,7 @@ npm run build
 node dist/cli.js --base-path ./knowledge-base --json
 ```
 
-The CLI inspects the exact `knowledge.md` in the selected root, the eligible entries in its declared catalog, and supported local managed-source designations in both directions. Checks use the pinned FAK draft, its locally packaged schemas, and applicable native OKF representation. Source selections are opaque and disclosed as outside passage verification. An independently identified nested base is outside the selected assessment. Use `--help` for the supported options.
+The CLI inspects the exact `knowledge.md` in the selected root, the eligible entries in its declared catalog, and supported local managed-source designations in both directions. Checks use the pinned FAK draft, its locally packaged schemas, and applicable native OKF representation. Source selections are opaque and disclosed as outside passage verification. An independently identified nested base is outside the selected assessment. Use `--help` for the supported options. An explicit `--config` file can set [Markdown work budgets](docs/requirements/cli-contract.md#explicit-operator-resource-budgets).
 
 For reverse assessment, selecting a base asserts ownership of its marked managed sources within the selected root, subject to independent-base boundaries and conflicting evidence. Use `--source-root <path>` to narrow that assertion to a directory relative to the base. Catalog and forward source locators still resolve from the manifest directory.
 

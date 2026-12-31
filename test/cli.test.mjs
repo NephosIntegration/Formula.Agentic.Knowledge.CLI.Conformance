@@ -1517,8 +1517,8 @@ test("Index sections can omit entries while entries require grouping", (t) => {
 test("FR-02: content cannot override Markdown ceilings through embedded policy", (t) => {
   const cwd = fixture(t);
   put(cwd, "knowledge.md", manifest({
-    extra: "  attributes: {fak-conform: {limits: {markdownBytes: 999999999}}}",
-    body: "x".repeat(limits.markdownBytes + 1),
+    extra: "  attributes: {fak-conform: {limits: {markdownStructureBytes: 999999999}}}",
+    body: "x".repeat(limits.markdownStructureBytes + 1),
   }));
   const report = json(cwd);
   assert.equal(report.occurrences.length, 0);
@@ -1540,4 +1540,86 @@ test("Unresolved enclosing index does not invent a nested bundle or subordinate 
     assert.ok(report.limitations.some(({ capability, location, reason }) =>
       capability === "OKF" && location?.path === path && /bundle role could not be established/u.test(reason)));
   }
+});
+
+test("FR-02 explicit budgets raise and lower structural evidence independently of embedded policy", (t) => {
+  const cwd = fixture(t);
+  const candidate = put(cwd, "knowledge.md", manifest({
+    extra: `  attributes: {fak-conform: {limits: {markdownStructureBytes: 1}, validate: {suppress: [${diagnostics.okfUri.code}]}}}`,
+    body: "Text with no links.\n".repeat(30000),
+  }));
+  const baseText = readFileSync(candidate, "utf8");
+  assert.equal(json(cwd).occurrences.length, 0);
+  assert.ok(json(cwd).limitations.some(({ reason }) => /processing limit/u.test(reason)));
+  put(cwd, "operator.yml", "limits: {markdownStructureBytes: 700000}");
+  const raised = json(cwd, "--config", "operator.yml");
+  assert.equal(raised.occurrences.length, 0);
+  assert.equal(raised.policy.mode, "EXPLICIT");
+  assert.equal(raised.limitations.length, 2);
+  writeFileSync(candidate, manifest({ body: "A complete small body." }));
+  put(cwd, "operator.yml", "limits: {markdownStructureBytes: 1}");
+  const lower = json(cwd, "--config", "operator.yml");
+  assert.equal(lower.occurrences.length, 0);
+  assert.ok(lower.limitations.some(({ reason }) => /processing limit/u.test(reason)));
+  assert.equal(json(cwd, "--strict").limitations.length, 2);
+  writeFileSync(candidate, baseText);
+  assert.ok(json(cwd, "--strict", "--config", "operator.yml").occurrences.some(({ code }) =>
+    code === diagnostics.invocation.code));
+
+  // No secondary byte maximum prevents accepting a large operator budget.
+  // The test keeps its actual input small to verify the configuration only.
+  writeFileSync(candidate, manifest());
+  put(cwd, "operator.yml", "limits: {markdownStructureBytes: 9007199254740991, collectionMarkdownBytes: 9007199254740991}");
+  assert.equal(json(cwd, "--config", "operator.yml").occurrences.length, 0);
+});
+
+test("FR-02 invalid operator values leave policy unavailable and preserve independent findings", (t) => {
+  const cwd = fixture(t);
+  put(cwd, "knowledge.md", manifest({ id: "invalid ID", body: "A body that must remain unread" }));
+  for (const limitsText of [
+    "null", "[]", "{unknown: 1}", "{markdownBytes: 1}",
+    "{markdownStructureBytes: 0}", "{markdownStructureBytes: -1}",
+    "{markdownStructureBytes: 1.5}", "{markdownStructureBytes: true}",
+    "{collectionMarkdownBytes: '1024'}", "{collectionMarkdownBytes: null}",
+    "{collectionMarkdownBytes: 9007199254740992}",
+  ]) {
+    put(cwd, "operator.yml", `limits: ${limitsText}`);
+    const report = json(cwd, "--config", "operator.yml");
+    assert.ok(hasCode(report, "config"), limitsText);
+    assert.ok(hasCode(report, "structure"), limitsText);
+    assert.equal(report.policy, undefined, limitsText);
+    assert.ok(report.limitations.some(({ capability, location }) =>
+      capability === "OKF" && location?.path === "knowledge.md"), limitsText);
+  }
+});
+
+test("FR-02 aggregate exhaustion keeps metadata and suppression cannot recover missing evidence", (t) => {
+  const cwd = fixture(t);
+  put(cwd, "knowledge.md", manifest({ body: "A sufficiently long body" }));
+  put(cwd, "catalog/entry.md", managedEntry());
+  put(cwd, "docs/source.md", markdown(["type: Procedure", "x-fak-source-id: source.manual", "resource: bad%zz"], "More body"));
+  put(cwd, "operator.yml", `limits: {collectionMarkdownBytes: 1}
+validate: {suppress: [${diagnostics.okfUri.code}]}`);
+  const report = json(cwd, "--config", "operator.yml");
+  assert.ok(report.limitations.some(({ capability, location }) =>
+    capability === "OKF" && location?.path === "knowledge.md"));
+  assert.ok(report.limitations.some(({ capability, location }) =>
+    capability === "OKF" && location?.path === "docs/source.md"));
+  assert.equal(report.occurrences.length, 1);
+  assert.equal(report.occurrences[0].code, diagnostics.okfUri.code);
+  assert.equal(report.occurrences[0].suppressed, true);
+  assert.equal(report.summary.conformance, "NONCONFORMANT");
+  assert.equal(report.summary.complete, false);
+  assert.equal(report.summary.policyPassed, false);
+});
+
+test("FR-02 streaming UTF-8 continues beyond the removed document ceiling", (t) => {
+  const cwd = fixture(t);
+  put(cwd, "knowledge.md", manifest({
+    body: "x".repeat(4 * 1024 * 1024 + 1),
+  }));
+  // UTF-8 validation must reach the final byte despite structural text
+  // already exceeding its separate lexer budget.
+  appendFileSync(join(cwd, "knowledge.md"), Buffer.from([0xff]));
+  assert.deepEqual(paths(json(cwd), "okfUtf8"), ["knowledge.md"]);
 });

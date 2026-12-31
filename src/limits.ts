@@ -1,14 +1,13 @@
 /**
  * Resource ceilings shared by file readers and YAML processing. They bound
- * evidence collection, so exhaustion has an operational outcome. Keep these
- * defaults in one place. FR-02 records operator overrides as a configuration-contract review.
- * These defaults are fixed and cannot be changed by assessed knowledge.
+ * evidence collection, so exhaustion leaves affected work unconfirmed. Keep
+ * defaults in one place. Only explicit operator configuration can override the two Markdown
+ * budgets. Assessed knowledge has no resource authority.
  */
 export const limits = Object.freeze({
   frontmatterBytes: 256 * 1024,
   // Decode large applicable Markdown incrementally. The lexer only receives
   // a complete body within the smaller structural-analysis bound.
-  markdownBytes: 4 * 1024 * 1024,
   markdownStructureBytes: 512 * 1024,
   collectionMarkdownBytes: 64 * 1024 * 1024,
   configBytes: 64 * 1024,
@@ -22,3 +21,9 @@ export const limits = Object.freeze({
   pathComponents: 64,
   linkHops: 32,
 });
+
+/** Byte budgets for the two Markdown operations that retain a useful ceiling. */
+export interface MarkdownLimits {
+  markdownStructureBytes: number;
+  collectionMarkdownBytes: number;
+}

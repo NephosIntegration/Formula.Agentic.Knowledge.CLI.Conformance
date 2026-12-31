@@ -48,8 +48,8 @@ function binResult(shim, cwd, ...args) {
 }
 
 /** Assert report shape and partial exit from the actual installed executable. */
-function installedReport(shim, cwd) {
-  const result = binResult(shim, cwd, "--json");
+function installedReport(shim, cwd, ...args) {
+  const result = binResult(shim, cwd, ...args, "--json");
   assert.equal(result.status, 2, result.stdout);
   const report = JSON.parse(result.stdout);
   assert.ok(validate(report), JSON.stringify(validate.errors));
@@ -108,6 +108,15 @@ try {
     "x-fak-source-id: label.manual", "computation: https://invalid.example/never-run.sql",
     "sources: [{resource: './references/report%zz.md'}, {resource: '100%'}]"]));
   assert.equal(installedReport(shim, base).occurrences.length, 0);
+  const operatorConfig = join(base, "operator.yml");
+  writeFileSync(operatorConfig, "limits: {markdownStructureBytes: 1, collectionMarkdownBytes: 1024}");
+  writeFileSync(source, managedSource("label.manual", "A body longer than one byte"));
+  const bounded = installedReport(shim, base, "--config", "operator.yml");
+  assert.equal(bounded.occurrences.length, 0);
+  assert.equal(bounded.policy.mode, "EXPLICIT");
+  assert.ok(bounded.limitations.some(({ capability, location }) =>
+    capability === "OKF" && location?.path === "docs/source.md"));
+  rmSync(operatorConfig);
   writeFileSync(source, managedSource("label.manual"));
 
   // MSI-006: invoke the installed CLI under the default ownership

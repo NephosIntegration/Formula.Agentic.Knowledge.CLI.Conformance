@@ -13,7 +13,7 @@ import {
   InputError, directoryEntries, localComponents, readManifest, readResolvedFile, resolveLocal, type ResolvedInput,
 } from "./local-input.js";
 import { inspectBundles } from "./okf-bundle.js";
-import { assessOkfConcept, readConcept, selectionDisclosure } from "./okf-assessment.js";
+import { assessOkfConcept, readConcept, selectionDisclosure, type MarkdownBudget } from "./okf-assessment.js";
 import type { Evidence } from "./report.js";
 import { isMapping, parseBoundedYaml, readFrontmatter, unknownValue, type Mapping, type ParsedYaml } from "./yaml-input.js";
 
@@ -196,7 +196,7 @@ function assessSource(
   source: Mapping, expected: string, root: string, validators: Validators,
   evidence: Evidence, entry: Artifact | undefined, spend: () => void, spendRead: () => void,
   allowSourcePath: (path: string, kind: ResolvedInput["kind"]) => void, checkHiddenPath: (path: string) => void,
-  inspected: { forward: Set<string>; native: Set<string> }, spendBytes: (count: number) => boolean,
+  inspected: { forward: Set<string>; native: Set<string> }, budget: MarkdownBudget,
 ): SourceRoute {
   const locator = source.location;
   const parts = typeof locator === "string" && !/^[A-Za-z][A-Za-z0-9+.-]*:/u.test(locator)
@@ -222,7 +222,7 @@ function assessSource(
     spendRead();
     const first = !inspected.native.has(destination.path);
     const document = readResolvedFile(destination.path, (fd) =>
-      readConcept(fd, sourceMarker, spendBytes, first ? "required" : "metadata"));
+      readConcept(fd, sourceMarker, budget, first ? "required" : "metadata"));
     const { frontmatter, parsed, body } = document;
     if (frontmatter.kind !== "yaml" || !parsed) {
       finding(evidence, "sourceRecord", "The managed document requires delimited YAML frontmatter and its source marker.", entry);
@@ -280,7 +280,7 @@ function assessSource(
  */
 export function assessCatalog(
   root: string, manifestPath: string, manifest: Mapping, evidence: Evidence,
-  spendBytes: (count: number) => boolean, sourceRoot?: string,
+  budget: MarkdownBudget, sourceRoot?: string,
 ): void {
   let remaining = limits.collectionSteps;
   let reads = limits.collectionReads;
@@ -290,7 +290,7 @@ export function assessCatalog(
   // FAK source facts can be checked per designation. Native document
   // findings are shared even when a file participates in several roles.
   const inspected = { forward: new Set<string>(), native: new Set([manifestPath]) };
-  const inspectBundleDirectory = inspectBundles(root, evidence, spend, spendRead, spendBytes,
+  const inspectBundleDirectory = inspectBundles(root, evidence, spend, spendRead, budget,
     (path) => location(root, path, "OKF_RESERVED"));
   inspectBundleDirectory(root);
   const locator = typeof manifest.catalog === "string" ? localComponents(manifest.catalog) : undefined;
@@ -387,7 +387,7 @@ export function assessCatalog(
   function inspect(path: string): void {
     spendRead();
     const artifact = location(root, path, "CATALOG_ENTRY");
-    const document = readResolvedFile(path, (fd) => readConcept(fd, entryMarker, spendBytes,
+    const document = readResolvedFile(path, (fd) => readConcept(fd, entryMarker, budget,
       inspected.native.has(path) ? "metadata" : "applicable"));
     if (document.frontmatter.kind === "unmarked") return;
     if (document.frontmatter.kind === "unfinished") {
@@ -507,7 +507,7 @@ export function assessCatalog(
       if (!Object.hasOwn(record, "target") && expected !== undefined &&
           typeof source.location === "string" && source.location.length) {
         const route = assessSource(source, expected, root, validators, evidence, artifact, spend, spendRead,
-          allowSourcePath, checkHiddenPath, inspected, spendBytes);
+          allowSourcePath, checkHiddenPath, inspected, budget);
         if (relationship && status !== "invalid") {
           claims?.push({ expected, route: (catalogRole && status === "valid") || route === null ? route : undefined });
         }
@@ -687,7 +687,7 @@ export function assessCatalog(
     try {
       const needsBody = !reservedDocument(basename(displayPath)) && !inspected.native.has(path);
       document = readResolvedFile(path, (fd, linkCount) => ({
-        ...readConcept(fd, sourceMarker, spendBytes, needsBody ? "applicable" : "metadata"), linkCount,
+        ...readConcept(fd, sourceMarker, budget, needsBody ? "applicable" : "metadata"), linkCount,
       }));
     } catch (error) {
       if (!(error instanceof InputError)) throw error;

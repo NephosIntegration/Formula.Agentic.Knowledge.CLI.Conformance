@@ -44,7 +44,7 @@ function command(): Command {
     .version(toolVersion, "--version", "display the executable version")
     .option("--base-path <path>", "select this exact local directory instead of cwd")
     .option("--source-root <path>", "assert source ownership in this base-relative directory (default: selected base root)")
-    .option("--config <path>", "use explicit local operator policy")
+    .option("--config <path>", "use explicit local operator configuration")
     .option("--strict", "ignore embedded tool policy")
     .option("--fail-on-warnings", "apply the warning gate to otherwise complete assessment")
     .option("--json", "emit a single JSON assessment report")

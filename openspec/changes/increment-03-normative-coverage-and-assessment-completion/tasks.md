@@ -41,7 +41,15 @@
 
 - [x] 6.1 Apply FR-01 provenance interpretation and add all five founder regression examples.
 - [x] 6.2 Verify the fixed Markdown ceilings, rejection of explicit unsupported override keys, and absence of resource authority in embedded content. Document the material configuration-contract proposal under FR-02.
-- [ ] 6.3 Founder review of explicit-operator-only Markdown limit configuration and its earlier loading order. Implementation awaits that contract disposition.
+- [x] 6.3 Founder approved explicit operator resource configuration. Validate and load it once before dependent reads, reuse prepared policy, remove the redundant document ceiling and retain justified invocation and structural budgets.
 - [x] 6.4 Apply FR-03 diagnostic granularity, replace the two new broad identifiers, and exercise targeted suppression independently of normative results.
 - [x] 6.5 Verify native actor, parameter, index, computation, version, boundary and warning-policy behavior against the pins.
 - [x] 6.6 Reconcile deferred lint candidates and require their disposition and preservation in future lint planning and archival work.
+
+
+## 7. FR-02 operator resource configuration
+
+- [x] 7.1 Record actual streaming, JavaScript offset, string, lexer and heap constraints and justify retained defaults.
+- [x] 7.2 Accept explicit structural and aggregate byte budgets without arbitrary secondary maxima. Embedded content has no resource authority.
+- [x] 7.3 Load and validate the explicit file once and reuse the result for policy. Preserve bounded independent metadata checks after invalid configuration while disabling body reads.
+- [x] 7.4 Exercise exact aggregate exhaustion, UTF-8 chunk boundaries, lowered and raised budgets, rejected values, removed document ceiling, targeted suppression and one-time configuration loading.

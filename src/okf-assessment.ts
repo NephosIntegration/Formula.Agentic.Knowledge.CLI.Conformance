@@ -3,29 +3,29 @@
  * established fields and Markdown tokens. The lexer receives bounded text
  * and never renders HTML, follows links or loads code or remote resources.
  */
-import { readSync } from "node:fs";
+import { fstatSync, readSync } from "node:fs";
+import { constants } from "node:buffer";
 import { isIP } from "node:net";
 import { marked, type Token, type Tokens } from "marked";
 import type { Artifact, DiagnosticKey } from "./diagnostics.js";
 import { InputError } from "./local-input.js";
-import { limits } from "./limits.js";
+import { limits, type MarkdownLimits } from "./limits.js";
 import type { Evidence } from "./report.js";
 import { isMapping, parseBoundedYaml, readFrontmatter, unavailableNumber, unknownValue, type Mapping } from "./yaml-input.js";
 
-type SpendBytes = (bytes: number) => boolean;
+/** Shared invocation state for Markdown reads and the per-document lexer bound. */
+export interface MarkdownBudget {
+  remainingBytes: number;
+  structureBytes: number;
+}
 type Body = { kind: "invalid" | "limited" | "unavailable" } | { kind: "decoded"; text?: string };
 
 export const selectionDisclosure =
   "Source selections were not interpreted. Passage verification was outside scope. Source integrity evidence applies to the source as a whole.";
 
 /** Share one byte ceiling between manifest, catalog, source and bundle reads. */
-export function markdownBudget(): SpendBytes {
-  let remaining = limits.collectionMarkdownBytes;
-  return (bytes) => {
-    if (bytes > remaining) return false;
-    remaining -= bytes;
-    return true;
-  };
+export function markdownBudget(configured: MarkdownLimits = limits): MarkdownBudget {
+  return { remainingBytes: configured.collectionMarkdownBytes, structureBytes: configured.markdownStructureBytes };
 }
 
 /**
@@ -34,22 +34,43 @@ export function markdownBudget(): SpendBytes {
  * retains UTF-8 sequences that straddle chunks. The caller uses the same
  * verified file descriptor and snapshot for both observations.
  */
-export function readMarkdownBody(fd: number, offset: number, spendBytes: SpendBytes): Body {
+export function readMarkdownBody(fd: number, offset: number, budget: MarkdownBudget): Body {
   const buffer = Buffer.alloc(16 * 1024);
   const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
   const chunks: string[] = [];
   let size = 0;
+  let characters = 0;
+  let retainText = true;
   try {
-    while (size <= limits.markdownBytes) {
-      const count = readSync(fd, buffer, 0, Math.min(buffer.length, limits.markdownBytes + 1 - size), offset + size);
-      if (!count) {
-        const tail = decoder.decode();
-        return { kind: "decoded", ...(size <= limits.markdownStructureBytes && { text: chunks.join("") + tail }) };
-      }
-      if (!spendBytes(count) || size + count > limits.markdownBytes) return { kind: "limited" };
+    // Snapshot-checked callers validate the same descriptor before and after
+    // this read. Its observed size lets an exactly spent budget still finish
+    // a document without an extra EOF probe beyond the aggregate allowance.
+    const end = fstatSync(fd).size;
+    if (!Number.isSafeInteger(end) || offset > end) return { kind: "limited" };
+    while (offset + size < end) {
+      const requested = Math.min(buffer.length, end - offset - size, budget.remainingBytes);
+      if (!requested) return { kind: "limited" };
+      const count = readSync(fd, buffer, 0, requested, offset + size);
+      if (!count) return { kind: "unavailable" };
+      budget.remainingBytes -= count;
       size += count;
       const chunk = decoder.decode(buffer.subarray(0, count), { stream: true });
-      if (size <= limits.markdownStructureBytes) chunks.push(chunk);
+      characters += chunk.length;
+      if (retainText && (size > budget.structureBytes || characters > constants.MAX_STRING_LENGTH)) {
+        retainText = false;
+        chunks.length = 0;
+      }
+      if (retainText) chunks.push(chunk);
+    }
+    const tail = decoder.decode();
+    if (!retainText || characters + tail.length > constants.MAX_STRING_LENGTH) return { kind: "decoded" };
+    // Allocation or lexer stack limits can still be reached below the
+    // intrinsic string maximum. Preserve completed UTF-8 decoding evidence.
+    try {
+      return { kind: "decoded", text: chunks.join("") + tail };
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error;
+      return { kind: "decoded" };
     }
   } catch (error) {
     const code = (error as NodeJS.ErrnoException)?.code;
@@ -57,12 +78,11 @@ export function readMarkdownBody(fd: number, offset: number, spendBytes: SpendBy
     if (code === "EACCES" || code === "EPERM" || code === "EIO" || code === "ESTALE") return { kind: "unavailable" };
     throw error;
   }
-  return { kind: "limited" };
 }
 
 /** Read Markdown body evidence only after its role is established or explicitly requested. */
 export function readConcept(
-  fd: number, marker: string, spendBytes: SpendBytes, bodyMode: "applicable" | "required" | "metadata",
+  fd: number, marker: string, budget: MarkdownBudget, bodyMode: "applicable" | "required" | "metadata",
 ) {
   const frontmatter = readFrontmatter(fd);
   let parsed;
@@ -77,7 +97,7 @@ export function readConcept(
   }
   const marked = !!parsed && (parsed.marked || (!!parsed.mapping && Object.hasOwn(parsed.mapping, marker)));
   const body = frontmatter.kind === "yaml" && bodyMode !== "metadata" && (bodyMode === "required" || marked) ?
-    readMarkdownBody(fd, frontmatter.bodyOffset, spendBytes) : undefined;
+    readMarkdownBody(fd, frontmatter.bodyOffset, budget) : undefined;
   return { frontmatter, parsed, marked, body };
 }
 

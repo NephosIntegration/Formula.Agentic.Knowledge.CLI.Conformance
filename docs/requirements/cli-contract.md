@@ -83,7 +83,23 @@ The general namespace and suppression vocabulary are accepted direction. The lat
 - Known nonsuppressible operational identifiers in effective suppression config are configuration errors even if never encountered.
 - Unknown identifiers are suppressible COMMON advisory warnings (CLI-D016); default nonblocking, fail under explicit warning gate if unsuppressed. Avoid recursive evaluation.
 
-The current explicit configuration supports suppression only. Markdown body, structure and aggregate byte ceilings are fixed defaults. Embedded knowledge cannot override them. FR-02 proposes explicit operator overrides for separate founder review because they change the configuration contract and its loading order. [FR-02 finding](../../openspec/changes/increment-03-normative-coverage-and-assessment-completion/coverage.md#fr-02-resource-configuration-finding)
+### Explicit operator resource budgets
+
+`--config operator.yml` loads and validates one operator file before dependent assessment. Its optional `limits` mapping supports these byte budgets. Omitted fields use the defaults shown.
+
+```yaml
+limits:
+  markdownStructureBytes: 524288
+  collectionMarkdownBytes: 67108864
+validate:
+  suppress: []
+```
+
+Each value must be a positive safe integer through `Number.MAX_SAFE_INTEGER` (9007199254740991). The structure budget bounds complete text passed to the Markdown lexer. The aggregate budget bounds actual body bytes read across the invocation, including manifest, source and applicable reserved-file reads. UTF-8 decoding streams fixed-size chunks and has no separate per-document body ceiling. Crossing either budget leaves the affected work unconfirmed, while independently established findings remain reportable.
+
+Only the explicit operator file supplies resource overrides. Embedded `attributes.fak-conform.limits` has no effect. Explicit policy wholly replaces embedded suppression, and omitted resource fields use built-in defaults. `--strict` ignores embedded policy and remains mutually exclusive with `--config`. Unknown sections or limit keys, zero, negative, fractional, unsafe or nonnumeric byte counts invalidate the explicit configuration. The CLI then blocks body reads while continuing independent bounded metadata checks. No effective policy is invented.
+
+Large valid values increase the available work allowance. V8 string length, available heap, Markdown token growth and lexer recursion remain intrinsic constraints. Detectable allocation or processing limits leave affected evidence unconfirmed. [Resource rationale and residual risks](../../openspec/changes/increment-03-normative-coverage-and-assessment-completion/coverage.md#fr-02-resource-configuration-finding)
 
 ## Diagnostic identity and occurrence
 

@@ -13,7 +13,7 @@ Merged Increment 02A and 02B assess catalog and managed-source integrity. The CL
 
 ## Capabilities
 
-- Modified `manifest-assessment`, `catalog-assessment`, `managed-source-integrity`, and `assessment-reporting`.
+- Modified `cli-invocation`, `manifest-assessment`, `catalog-assessment`, `managed-source-integrity`, and `assessment-reporting`.
 - Added `okf-representation` for the OKF document and conditional bundle-context obligations imposed by FAK.
 
 ## Impact and approval

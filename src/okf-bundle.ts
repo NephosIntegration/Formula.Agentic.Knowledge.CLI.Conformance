@@ -6,7 +6,7 @@
 import { basename, dirname, join } from "node:path";
 import type { Artifact, DiagnosticKey } from "./diagnostics.js";
 import { InputError, readResolvedFile, resolveLocal } from "./local-input.js";
-import { assessReservedBody, okfGap, readMarkdownBody } from "./okf-assessment.js";
+import { assessReservedBody, okfGap, readMarkdownBody, type MarkdownBudget } from "./okf-assessment.js";
 import type { Evidence } from "./report.js";
 import { parseBoundedYaml, readFrontmatter, unknownValue, unavailableNumber, type ParsedYaml } from "./yaml-input.js";
 
@@ -34,7 +34,7 @@ type Context = { bundle: boolean; uncertain: boolean; excluded?: boolean };
  */
 export function inspectBundles(
   root: string, evidence: Evidence, spend: () => void, spendRead: () => void,
-  spendBytes: (bytes: number) => boolean, location: (path: string) => Artifact | undefined,
+  budget: MarkdownBudget, location: (path: string) => Artifact | undefined,
 ) {
   const contexts = new Map<string, Context>();
   function findReserved(directory: string, name: string): string {
@@ -56,7 +56,7 @@ export function inspectBundles(
       spendRead();
       const body = readResolvedFile(log, (fd) => {
         const frontmatter = readFrontmatter(fd);
-        return frontmatter.kind === "unmarked" ? readMarkdownBody(fd, 0, spendBytes) : undefined;
+        return frontmatter.kind === "unmarked" ? readMarkdownBody(fd, 0, budget) : undefined;
       });
       if (body) assessReservedBody(body, "log", evidence, artifact);
       else invalid("okfLog", "An OKF log must not contain frontmatter.", artifact);
@@ -82,7 +82,7 @@ export function inspectBundles(
         const isRoot = index === candidate && !!parsed && identifiesRoot(parsed) && !enclosing.bundle && !enclosing.uncertain;
         const offset = frontmatter.kind === "yaml" ? frontmatter.bodyOffset : 0;
         const body = (isRoot || enclosing.bundle) && frontmatter.kind !== "unfinished"
-          ? readMarkdownBody(fd, offset, spendBytes) : undefined;
+          ? readMarkdownBody(fd, offset, budget) : undefined;
         return { kind: frontmatter.kind, parsed, body, isRoot };
       });
       if (enclosing.bundle && result.kind !== "unmarked") {
