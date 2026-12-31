@@ -20,15 +20,15 @@ This roadmap tracks review gates for the established conformance repository. Pro
 | A02 Principles | Founder-directed ENG-DOC-01, PEP/PND/PIE, SOLID and read-only guardrails recorded. |
 | A03 Capability boundaries | Local conformance assessment with optional advisory lint. Sibling tools are deferred. |
 | A04 Logical architecture | CLI-D023–037 direction is recorded in the architecture and C4 views. |
-| A05 Technology selection | Founder accepted the MVP technology families. Targeted Ajv evidence and POC-01 research are recorded. Exact production pins, the Node floor and supported platform verification remain open. |
-| A06 Contract/versioning | Independent report versioning is approved. The report schema and examples are proposed. Formal releases and compatibility claims remain pending. |
+| A05 Technology selection | Founder accepted the MVP technology families. Targeted Ajv evidence and POC-01 research are recorded. The foundation pins Commander, yaml and Ajv and establishes Node 24.15.0 as the tested floor. Further supported-platform and release claims remain subject to verification. |
+| A06 Contract/versioning | The CLI emits the independently versioned draft report shape. Formal release and compatibility commitments remain pending. |
 | A07 Discovery/resolution | Exact root and local scope approved. FAK §5.5 resolves the specification gap in issue #13. CLI-D007 defines the assessment direction. [Increment 02A](../../openspec/changes/archive/2026-12-30-implement-increment-02a-catalog-forward-integrity/design.md) completed bounded catalog discovery, selected-base membership and forward integrity. [Increment 02B](../../openspec/changes/archive/2026-12-30-catalog-and-managed-source-integrity/design.md) completed local reverse reconciliation within the operator-asserted scope. Other-base catalog inquiry and broader resolution remain deferred. |
-| A08 Validation | Define a specification-backed FAK/OKF rule inventory, regression fixtures and parsing bounds. Verify on supported platforms. |
+| A08 Validation | The foundation and 02A/02B provide bounded metadata and selected local integrity checks. [Increment 03](../../openspec/changes/increment-03-normative-coverage-and-assessment-completion/proposal.md) proposes the remaining applicable FAK and OKF coverage and evidence-derived completion. |
 | A09 Lint | Additive advisory; choose practical artifact-level vs whole-base gate; first lint inventory pending. |
-| A10 Diagnostics/exit | Core approved semantics; category/severity/code inventory, exact JSON/schema and config shapes pending. |
+| A10 Diagnostics/exit | The CLI emits classified occurrences, evaluates effective policy and renders one summary. CLI-D030 mismatch location and context are merged. Overall normative completion remains pending under Increment 03. |
 | A11 Filesystem assessment | Increments 02A and 02B exercised read-only, bounded filesystem assessment. [02B verification](../../openspec/changes/archive/2026-12-30-catalog-and-managed-source-integrity/design.md#approved-implementation-revision) records actual local NTFS denial evidence and remaining fixture setup limits. |
 | A12 Distribution | npm bin packaging is selected. Clean installed-package checks passed for 02B on Linux, macOS and Windows. Registry name, release runtime floor and supported platform matrix remain open. |
-| A13 Testing/dogfooding | Local assessment regressions through 02B have recorded coverage. Broader platform scenarios, clean-room dogfooding and generated diagnostic knowledge design remain pending. |
+| A13 Testing/dogfooding | Local regressions through 02B and CLI-D030 have recorded coverage. Increment 03 tracks the founder-reported Windows dogfooding and new portability and completion scenarios. Diagnostic knowledge generation remains deferred. |
 | A14 MVP boundary | Reconcile traceability and material risks; independent review and founder authorization before implementing. |
 
 ## Ordered next milestones
@@ -37,7 +37,7 @@ The seed and POC research are recorded in [seed review](seed-review.md) and [tec
 
 1. **Confirm the implementation baseline.** The [adoption record](implementation-proposal.md#post-merge-adoption) distinguishes the approved PR #18 merge pin from PR #19's OpenSpec archive and records the issue #13 outcome. Use that pin when reviewing the first increment's local asset plan.
 2. **Review the implemented foundation.** See the [OpenSpec foundation change](../../openspec/changes/archive/2026-12-29-establish-fak-conform-foundation/proposal.md) for platform and dependency choices, assessment scope, test conventions and implementation evidence.
-3. **Review Increment 02B and authorize further work separately.** The [increment archive](../../openspec/changes/archive/2026-12-30-catalog-and-managed-source-integrity/design.md) records the implemented reverse scope. The [implementation proposal](implementation-proposal.md#reviewable-increments) lists remaining rule coverage, policy, diagnostics and cross-platform checks.
+3. **Review and approve Increment 03 separately.** The [02B archive](../../openspec/changes/archive/2026-12-30-catalog-and-managed-source-integrity/design.md) records local reverse scope. The [CLI-D030 archive](../../openspec/changes/archive/2026-12-30-fix-cli-d030-mismatch-attribution/design.md) records the merged attribution fix. Review the [coverage inventory and approval decisions](../../openspec/changes/increment-03-normative-coverage-and-assessment-completion/design.md#founder-decisions) before authorizing implementation.
 4. **Review release readiness.** Confirm supported runtime and OS versions, clean installations, report contract, compatible specification snapshot, licensing and notices before coordinated release.
 
 ## Production verification planning
