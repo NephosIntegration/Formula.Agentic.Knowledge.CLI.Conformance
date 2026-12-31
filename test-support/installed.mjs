@@ -118,6 +118,19 @@ try {
     capability === "OKF" && location?.path === "docs/source.md"));
   rmSync(operatorConfig);
   writeFileSync(source, managedSource("label.manual"));
+  const bundleIndex = join(base, "index.md");
+  writeFileSync(bundleIndex, markdown(["okf_version: 0.3"], "# Entries"));
+  const typedBundle = installedReport(shim, base);
+  assert.deepEqual(typedBundle.occurrences.map(({ code, location }) => [code, location?.path]),
+    [[diagnostics.okfBundleMetadata.code, "index.md"]]);
+  writeFileSync(source, markdown(["type: Procedure", "x-fak-source-id: label.manual",
+    "stale_after: '1990-12-31T23:59:60Z'"]));
+  const leap = installedReport(shim, base);
+  assert.ok(!leap.occurrences.some(({ code }) => code === diagnostics.okfTimestamp.code));
+  assert.ok(leap.limitations.some(({ reason }) => /actual occurrence remains unverified/u.test(reason)));
+  assert.ok(leap.occurrences.some(({ code }) => code === diagnostics.okfBundleMetadata.code));
+  rmSync(bundleIndex);
+  writeFileSync(source, managedSource("label.manual"));
 
   // MSI-006: invoke the installed CLI under the default ownership
   // convention. Only the unmatched marked source belongs in orphan findings.

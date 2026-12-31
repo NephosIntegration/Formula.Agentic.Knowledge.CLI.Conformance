@@ -137,11 +137,28 @@ function dateOnly(value: string): boolean {
   return day > 0 && day <= (days[month - 1] ?? 0);
 }
 
-/** YAML Core leaves ISO-shaped timestamps as strings. Accept date-only and offset date-time forms. */
-function timestamp(value: string): boolean {
-  if (dateOnly(value)) return true;
-  const time = /^(\d{4}-\d{2}-\d{2})[Tt](?:[01]\d|2[0-3]):[0-5]\d:(?:[0-5]\d|60)(?:\.\d+)?(?:[Zz]|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/u.exec(value);
-  return !!time && dateOnly(time[1]!);
+/**
+ * YAML Core leaves ISO-shaped timestamps as strings. Validate ordinary RFC
+ * 3339 forms and impossible leap-second placement without a leap calendar.
+ * A plausible insertion remains unconfirmed: §5.7 requires an actual
+ * announced occurrence, which syntax and UTC arithmetic cannot establish.
+ */
+function timestamp(value: string): "valid" | "invalid" | "unconfirmed" {
+  if (dateOnly(value)) return "valid";
+  const time = /^(\d{4}-\d{2}-\d{2})[Tt]([01]\d|2[0-3]):([0-5]\d):([0-5]\d|60)(?:\.\d+)?([Zz]|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/u.exec(value);
+  if (!time || !dateOnly(time[1]!)) return "invalid";
+  if (time[4] !== "60") return "valid";
+
+  // Parse the preceding ordinary second. Date's fixed-offset conversion
+  // handles day/month/year rollover without accepting or normalizing :60.
+  // RFC 3339 §5.7 permits insertion at UTC month end; June/December are
+  // historical examples, not a closed month vocabulary (see Appendix D).
+  const preceding = new Date(`${time[1]}T${time[2]}:${time[3]}:59${time[5]!.toUpperCase()}`);
+  const following = new Date(preceding.getTime() + 1000);
+  if (preceding.getUTCHours() !== 23 || preceding.getUTCMinutes() !== 59 || following.getUTCDate() !== 1) {
+    return "invalid";
+  }
+  return "unconfirmed";
 }
 
 const optional = (value: unknown): boolean =>
@@ -164,8 +181,12 @@ function reportMetadata(record: Mapping, evidence: Evidence, location?: Artifact
     }
   }
   function checkTimestamp(value: unknown, field: string): void {
-    if (knownPresent(value) && (typeof value !== "string" || !timestamp(value))) {
+    if (!knownPresent(value)) return;
+    const result = typeof value === "string" ? timestamp(value) : "invalid";
+    if (result === "invalid") {
       violation(evidence, "okfTimestamp", `OKF ${field} must be an RFC 3339 date or date-time.`, location);
+    } else if (result === "unconfirmed") {
+      okfGap(evidence, `OKF ${field} has plausible leap-second placement, but its actual occurrence remains unverified.`, location);
     }
   }
   function checkActor(value: unknown, field: string): void {

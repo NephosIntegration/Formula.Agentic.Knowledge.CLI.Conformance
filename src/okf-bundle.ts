@@ -8,7 +8,7 @@ import type { Artifact, DiagnosticKey } from "./diagnostics.js";
 import { InputError, readResolvedFile, resolveLocal } from "./local-input.js";
 import { assessReservedBody, okfGap, readMarkdownBody, type MarkdownBudget } from "./okf-assessment.js";
 import type { Evidence } from "./report.js";
-import { parseBoundedYaml, readFrontmatter, unknownValue, unavailableNumber, type ParsedYaml } from "./yaml-input.js";
+import { parseBoundedYaml, readFrontmatter, unknownValue, type ParsedYaml } from "./yaml-input.js";
 
 const bundleFields = ["okf_version", "title", "description", "license"];
 const conceptFields = new Set([
@@ -16,10 +16,20 @@ const conceptFields = new Set([
   "status", "superseded_by", "stale_after", "runtime", "parameters", "computation", "executor", "attester",
 ]);
 
+/**
+ * Role evidence is independent of field type validity. §11.2 empty optional
+ * forms are absent; an unavailable value cannot establish presence. A known
+ * numeric placeholder still proves a non-absent, wrong-typed field.
+ */
+function hasBundleValue(value: unknown): boolean {
+  return value !== undefined && value !== null && value !== "" && value !== unknownValue &&
+    !(Array.isArray(value) && value.length === 0);
+}
+
 function identifiesRoot(parsed: ParsedYaml): boolean {
   const record = parsed.mapping;
   if (!record) return false;
-  if (bundleFields.some((field) => typeof record[field] === "string" && record[field].length > 0)) return true;
+  if (bundleFields.some((field) => hasBundleValue(record[field]))) return true;
   const keys = Object.keys(record);
   return keys.length > 0 && keys.every((field) => !conceptFields.has(field)) &&
     !parsed.logicalInvalid && !parsed.incomplete && !parsed.precisionUnconfirmed;
@@ -29,7 +39,7 @@ type Context = { bundle: boolean; uncertain: boolean; excluded?: boolean };
 
 /**
  * Keep enclosing context explicit. An index in an established bundle is
- * a subdirectory index. Elsewhere well-formed bundle metadata can identify
+ * a subdirectory index. Elsewhere a non-absent defined bundle metadata field can identify
  * a root. Unknown index evidence matters only when applicability depends on it.
  */
 export function inspectBundles(
@@ -94,8 +104,7 @@ export function inspectBundles(
         if (mapping) {
           for (const field of bundleFields) {
             const value = mapping[field];
-            if (value !== undefined && value !== unknownValue && value !== unavailableNumber &&
-                typeof value !== "string") invalid("okfBundleMetadata", `OKF index ${field} must be text.`, artifact);
+            if (hasBundleValue(value) && typeof value !== "string") invalid("okfBundleMetadata", `OKF index ${field} must be text.`, artifact);
           }
           if (typeof mapping.okf_version === "string" && mapping.okf_version.length &&
               mapping.okf_version !== "0.3") {

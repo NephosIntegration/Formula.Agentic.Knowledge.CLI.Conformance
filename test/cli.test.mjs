@@ -1182,7 +1182,7 @@ test("MSI-026: ambiguous index evidence cannot grant hidden source eligibility",
   put(cwd, "docs/.matched.md", managedSource());
   put(cwd, "docs/.unmatched.md", managedSource("source.unmatched"));
 
-  for (const fields of [["type: Procedure"], ["title: false"], ["title: ["]]) {
+  for (const fields of [["type: Procedure"], ["title: null"], ["title: ["]]) {
     put(cwd, "docs/index.md", markdown(fields));
     const report = json(cwd);
     assert.deepEqual(paths(report, "sourceUnavailable"), ["catalog/entry.md"], fields.join(", "));
@@ -1622,4 +1622,111 @@ test("FR-02 streaming UTF-8 continues beyond the removed document ceiling", (t) 
   // already exceeding its separate lexer budget.
   appendFileSync(join(cwd, "knowledge.md"), Buffer.from([0xff]));
   assert.deepEqual(paths(json(cwd), "okfUtf8"), ["knowledge.md"]);
+});
+
+test("FRV-02: defined bundle fields establish role before their original YAML types are validated", (t) => {
+  const cwd = fixture(t);
+  put(cwd, "knowledge.md", manifest());
+  const index = put(cwd, "index.md", "");
+  for (const [field, declaration] of [
+    ["okf_version", "okf_version: 0.3"],
+    ["title", "title: false"],
+    ["description", "description: [not, text]"],
+    ["license", "license: {value: MIT}"],
+    ["okf_version", "okf_version: 9007199254740993"],
+  ]) {
+    writeFileSync(index, markdown([declaration], "# Entries"));
+    const report = json(cwd);
+    assert.deepEqual(paths(report, "okfBundleMetadata"), ["index.md"], declaration);
+    assert.match(report.occurrences[0].message, new RegExp(field), declaration);
+    assert.ok(!report.limitations.some(({ reason }) => /bundle role could not be established/u.test(reason)), declaration);
+    assert.ok(!report.limitations.some(({ reason }) => /declared OKF version differs/u.test(reason)), declaration);
+  }
+  writeFileSync(index, markdown([
+    "okf_version: '0.3'", "title: Bundle", "description: Optional text", "license: MIT",
+  ], "# Entries"));
+  assert.equal(json(cwd).occurrences.length, 0);
+  writeFileSync(index, markdown([
+    "title: Bundle", "okf_version: ''", "description: null", "license: []",
+  ], "# Entries"));
+  assert.equal(json(cwd).occurrences.length, 0);
+
+  for (const declaration of ["type: Procedure", "title: null", "title: ''", "title: []", "title: ["]) {
+    writeFileSync(index, markdown([declaration], "# Entries"));
+    const ambiguous = json(cwd);
+    assert.equal(ambiguous.occurrences.length, 0, declaration);
+    assert.ok(ambiguous.limitations.some(({ location, reason }) =>
+      location?.path === "index.md" && /bundle role could not be established/u.test(reason)), declaration);
+  }
+  writeFileSync(index, "# Ordinary directory listing");
+  assert.equal(json(cwd).limitations.length, 2);
+});
+
+test("FRV-02: malformed bundle metadata still establishes applicable hidden-path boundaries", (t) => {
+  const cwd = fixture(t);
+  put(cwd, "knowledge.md", manifest());
+  put(cwd, "index.md", markdown(["okf_version: 0.3"], "# Entries"));
+  put(cwd, ".source.md", managedSource());
+  put(cwd, "catalog/entry.md", managedEntry({ location: ".source.md" }));
+  const report = json(cwd);
+  assert.deepEqual(paths(report, "okfBundleMetadata"), ["index.md"]);
+  assert.deepEqual(paths(report, "sourceUnavailable"), ["catalog/entry.md"]);
+  assert.ok(report.occurrences.some(({ code, message }) =>
+    code === diagnostics.sourceUnavailable.code && /outside the applicable OKF bundle/u.test(message)));
+  assert.ok(!hasCode(report, "orphan"));
+});
+
+test("FRV-01: offset-aware leap-second placement rejects impossible timestamps and preserves occurrence uncertainty", (t) => {
+  const cwd = fixture(t);
+  put(cwd, "knowledge.md", manifest());
+  put(cwd, "catalog/entry.md", managedEntry());
+  const source = put(cwd, "docs/source.md", managedSource());
+  for (const value of [
+    "1990-12-31T23:59:60Z",
+    "1990-12-31T15:59:60-08:00",
+    "1991-01-01T00:59:60+01:00",
+    "2016-12-31t23:59:60.5z",
+    "2017-01-01T00:00:60+00:01",
+    "2025-03-31T23:59:60Z",
+  ]) {
+    writeFileSync(source, markdown([
+      "type: Procedure", "x-fak-source-id: source.manual", `stale_after: '${value}'`,
+    ]));
+    const possible = json(cwd);
+    assert.equal(possible.occurrences.length, 0, value);
+    assert.ok(possible.limitations.some(({ capability, location, reason }) =>
+      capability === "OKF" && location?.path === "docs/source.md" && /actual occurrence remains unverified/u.test(reason)), value);
+  }
+  for (const value of [
+    "2016-12-31T12:59:60Z",
+    "2016-12-31T23:58:60Z",
+    "2016-12-30T23:59:60Z",
+    "2017-01-01T00:00:60Z",
+    "2017-01-01T00:59:60-01:00",
+    "2016-12-31T23:59:60+00:01",
+    "2016-12-31T23:59:61Z",
+    "2016-12-31T24:00:60Z",
+    "2016-02-30T23:59:60Z",
+  ]) {
+    writeFileSync(source, markdown([
+      "type: Procedure", "x-fak-source-id: source.manual", `stale_after: '${value}'`,
+    ]));
+    const invalid = json(cwd);
+    assert.deepEqual(paths(invalid, "okfTimestamp"), ["docs/source.md"], value);
+    assert.ok(!invalid.limitations.some(({ reason }) => /actual occurrence remains unverified/u.test(reason)), value);
+  }
+  writeFileSync(source, markdown([
+    "type: Procedure", "x-fak-source-id: source.manual", "stale_after: '2016-12-31T23:59:59Z'",
+  ]));
+  assert.equal(json(cwd).limitations.length, 2);
+
+  // Leap occurrence uncertainty cannot erase an independent field violation.
+  writeFileSync(source, markdown([
+    "type: Procedure", "x-fak-source-id: source.manual",
+    "stale_after: '1990-12-31T23:59:60Z'", "resource: bad%zz",
+  ]));
+  const partial = json(cwd);
+  assert.deepEqual(paths(partial, "okfUri"), ["docs/source.md"]);
+  assert.equal(partial.summary.conformance, "NONCONFORMANT");
+  assert.ok(partial.limitations.some(({ reason }) => /actual occurrence remains unverified/u.test(reason)));
 });

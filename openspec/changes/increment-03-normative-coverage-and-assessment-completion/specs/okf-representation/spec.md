@@ -121,3 +121,31 @@ The CLI SHALL discover exact `index.md` candidates in the bounded, authorized as
 - **WHEN** the CLI assesses the representation
 - **THEN** it reports the conflicting computation forms
 - **AND** it neither retrieves the file nor executes the inline block
+
+#### Scenario: OKF-016 FRV-02 Role evidence precedes metadata validation
+
+- **GIVEN** an exact index has a known non-absent defined bundle metadata field with a wrong-typed YAML value
+- **WHEN** the CLI identifies its applicable bundle role
+- **THEN** it preserves the original YAML type and reports the independent metadata type violation
+- **AND** the malformed field alone does not make intended bundle-role evidence unconfirmed
+
+#### Scenario: OKF-017 FRV-02 Optional metadata and genuine uncertainty
+
+- **GIVEN** one root index has valid optional metadata and another has only absent metadata or genuinely unclassifiable role evidence
+- **WHEN** bundle assessment runs
+- **THEN** valid supplied metadata is accepted and absent optional values establish no violation
+- **AND** genuinely unresolved role evidence retains a specific limitation without inventing a bundle boundary
+
+#### Scenario: OKF-018 FRV-01 Impossible leap-second placement
+
+- **GIVEN** a native timestamp uses second 60 at a local time that does not correspond to UTC month-end 23:59
+- **WHEN** the CLI applies the RFC 3339 component and offset rules
+- **THEN** it reports the specific timestamp violation without consulting an external leap-second calendar
+
+#### Scenario: OKF-019 FRV-01 Plausible leap-second placement
+
+- **GIVEN** a native timestamp uses second 60 at a local time corresponding to UTC month-end 23:59
+- **WHEN** authoritative leap-second occurrence evidence is unavailable
+- **THEN** the CLI retains a specific OKF occurrence-verification limitation
+- **AND** it emits no normative violation solely from that unavailable evidence
+- **AND** independently established field violations remain reportable

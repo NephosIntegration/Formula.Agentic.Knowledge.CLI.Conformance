@@ -53,3 +53,11 @@
 - [x] 7.2 Accept explicit structural and aggregate byte budgets without arbitrary secondary maxima. Embedded content has no resource authority.
 - [x] 7.3 Load and validate the explicit file once and reuse the result for policy. Preserve bounded independent metadata checks after invalid configuration while disabling body reads.
 - [x] 7.4 Exercise exact aggregate exhaustion, UTF-8 chunk boundaries, lowered and raised budgets, rejected values, removed document ceiling, targeted suppression and one-time configuration loading.
+
+## 8. Focused founder verification FRV-01 and FRV-02
+
+- [x] 8.1 Separate non-absent bundle-field role evidence from independent original-YAML-type validation, including numeric values and valid optional metadata.
+- [x] 8.2 Exercise genuine index uncertainty and wrong-typed bundle metadata with applicable hidden-path boundaries.
+- [x] 8.3 Apply a bounded RFC 3339 offset-aware second-60 placement correction and preserve occurrence uncertainty with independent findings.
+- [ ] 8.4 Founder disposition of authoritative leap-second occurrence data, supported period and update policy before claiming full insertion/deletion calendar validation.
+- [x] 8.5 Reconcile the assessment matrix with implemented 03A behavior and leave 03B completion outstanding. Preserve every deferred lint candidate.
