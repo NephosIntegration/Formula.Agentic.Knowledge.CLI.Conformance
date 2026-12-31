@@ -12,6 +12,8 @@ import { limits } from "./limits.js";
 import {
   InputError, directoryEntries, localComponents, readManifest, readResolvedFile, resolveLocal, type ResolvedInput,
 } from "./local-input.js";
+import { inspectBundles } from "./okf-bundle.js";
+import { assessOkfConcept, readConcept, selectionDisclosure } from "./okf-assessment.js";
 import type { Evidence } from "./report.js";
 import { isMapping, parseBoundedYaml, readFrontmatter, unknownValue, type Mapping, type ParsedYaml } from "./yaml-input.js";
 
@@ -79,41 +81,19 @@ function identifyBoundary(
 }
 
 /**
- * Probe only an exact, local index on an authorized ancestor of a hidden
- * route. OKF §§2 and 8.1 allow extension-only frontmatter to identify
- * a bundle root. That boundary evidence is independent of conformance
- * findings about the index itself or any of its extensions.
+ * Dot-relative notation can identify a local declaration without a read.
+ * Other malformed strings could be opaque provider locators. A recognized
+ * local Markdown manifest hint retains the exact final-component rule.
  */
-function identifyBundle(path: string, spend: () => void, spendRead: () => void): "bundle" | "ordinary" | "unknown" {
-  try {
-    const index = resolveLocal(path, path, ["index.md"], spend, (destination, kind) => {
-      if (kind === "directory" || dirname(destination) !== path) throw new InputError("outside");
-    });
-    if (index.kind !== "file" || index.path !== join(path, "index.md")) return "unknown";
-    spendRead();
-    const metadata = readResolvedFile(index.path, readFrontmatter);
-    if (metadata.kind === "unmarked") return "ordinary";
-    if (metadata.kind !== "yaml") return "unknown";
-    const parsed = parseBoundedYaml(metadata.text, sourceMarker);
-    if (!parsed.mapping) return "unknown";
-    const record = parsed.mapping;
-    const bundleFields = ["okf_version", "title", "description", "license"];
-    // A reliably read bundle field still identifies the boundary when a
-    // separate value in the index is invalid or unavailable.
-    if (bundleFields.some((field) => typeof record[field] === "string" && record[field].length > 0)) return "bundle";
-    if (parsed.logicalInvalid || parsed.incomplete || parsed.precisionUnconfirmed) return "unknown";
-    // Defined OKF fields are not extension keys (§§4.1, 5 and 10.2).
-    // Without positive bundle metadata, they cannot establish a root
-    // through the extension-only case. FAK markers are OKF extensions.
-    const conceptFields = [
-      "type", "resource", "tags", "sources", "usage_window", "generated", "verified",
-      "status", "superseded_by", "stale_after", "runtime", "parameters", "computation", "executor", "attester",
-    ];
-    return [...bundleFields, ...conceptFields].some((field) => Object.hasOwn(record, field)) ? "unknown" : "bundle";
-  } catch (error) {
-    if (!(error instanceof InputError) || error.kind === "limit") throw error;
-    return error.kind === "absent" ? "ordinary" : "unknown";
-  }
+function invalidExplicitLocalPath(locator: string): boolean {
+  return /^\.{1,2}\//u.test(locator) && !localComponents(locator);
+}
+
+function invalidLocalHint(locator: string): boolean {
+  if (invalidExplicitLocalPath(locator)) return true;
+  if (/^[A-Za-z][A-Za-z0-9+.-]*:/u.test(locator) || locator.endsWith("/")) return false;
+  const last = localComponents(locator)?.at(-1);
+  return !!last && /\.md$/iu.test(last) && last !== "knowledge.md";
 }
 
 /** Check manifest advertisements from reliable catalogs without following references. */
@@ -216,12 +196,15 @@ function assessSource(
   source: Mapping, expected: string, root: string, validators: Validators,
   evidence: Evidence, entry: Artifact | undefined, spend: () => void, spendRead: () => void,
   allowSourcePath: (path: string, kind: ResolvedInput["kind"]) => void, checkHiddenPath: (path: string) => void,
-  forwardMetadata: Set<string>,
+  inspected: { forward: Set<string>; native: Set<string> }, spendBytes: (count: number) => boolean,
 ): SourceRoute {
   const locator = source.location;
   const parts = typeof locator === "string" && !/^[A-Za-z][A-Za-z0-9+.-]*:/u.test(locator)
     ? localComponents(locator) : undefined;
   if (!parts || typeof locator !== "string") {
+    if (typeof locator === "string" && invalidExplicitLocalPath(locator)) {
+      finding(evidence, "entryRecord", "The declared managed local locator is not a portable relative path.", entry);
+    }
     gap(evidence, "sourceUnavailable", "The managed source locator has no supported local interpretation.", entry);
     return undefined;
   }
@@ -237,14 +220,20 @@ function assessSource(
     }
     route = { path: destination.path };
     spendRead();
-    const frontmatter = readResolvedFile(destination.path, readFrontmatter);
-    if (frontmatter.kind !== "yaml") {
+    const first = !inspected.native.has(destination.path);
+    const document = readResolvedFile(destination.path, (fd) =>
+      readConcept(fd, sourceMarker, spendBytes, first ? "required" : "metadata"));
+    const { frontmatter, parsed, body } = document;
+    if (frontmatter.kind !== "yaml" || !parsed) {
       finding(evidence, "sourceRecord", "The managed document requires delimited YAML frontmatter and its source marker.", entry);
       return route;
     }
-    const parsed = parseBoundedYaml(frontmatter.text, sourceMarker);
-    forwardMetadata.add(destination.path);
+    if (first) {
+      assessOkfConcept(parsed.mapping, body, evidence, location(root, destination.path, "MANAGED_SOURCE"));
+      inspected.native.add(destination.path);
+    }
     assessSourceMetadata(parsed, validators, evidence, entry);
+    inspected.forward.add(destination.path);
     if (parsed.incomplete || parsed.precisionUnconfirmed) {
       gap(evidence, "sourceUnavailable", "Managed-source representation evidence reached a local processing limit.", entry);
       if (!parsed.mapping) return route;
@@ -278,10 +267,6 @@ function assessSource(
     // match. An unresolved link or uncertain bundle boundary still might.
     if (error.kind === "bundleExcluded" || (!route && error.kind === "absent")) return null;
   }
-  if (typeof source.selection === "string" && source.selection.length) {
-    evidence.limitations.push({ capability: "FAK", reason: "The requested source selection was not interpreted.",
-      ...(entry && { location: entry }) });
-  }
   return route;
 }
 
@@ -294,14 +279,20 @@ function assessSource(
  * to the foundation's fatal-assessment handler.
  */
 export function assessCatalog(
-  root: string, manifestPath: string, manifest: Mapping, evidence: Evidence, sourceRoot?: string,
+  root: string, manifestPath: string, manifest: Mapping, evidence: Evidence,
+  spendBytes: (count: number) => boolean, sourceRoot?: string,
 ): void {
   let remaining = limits.collectionSteps;
   let reads = limits.collectionReads;
   const spend = () => { if (--remaining < 0) throw new InputError("limit"); };
   const spendRead = () => { if (--reads < 0) throw new InputError("limit"); };
   const designations = new Map<string, (Designation | null)[]>();
-  const forwardMetadata = new Set<string>();
+  // FAK source facts can be checked per designation. Native document
+  // findings are shared even when a file participates in several roles.
+  const inspected = { forward: new Set<string>(), native: new Set([manifestPath]) };
+  const inspectBundleDirectory = inspectBundles(root, evidence, spend, spendRead, spendBytes,
+    (path) => location(root, path, "OKF_RESERVED"));
+  inspectBundleDirectory(root);
   const locator = typeof manifest.catalog === "string" ? localComponents(manifest.catalog) : undefined;
   if (!locator) {
     evidence.limitations.push({ capability: "FAK", reason: "The manifest does not provide a usable catalog locator for catalog and reverse assessment.", location: manifestLocation });
@@ -322,27 +313,12 @@ export function assessCatalog(
     if (boundary === "unknown") throw new InputError("unavailable");
   }
 
-  const bundleEvidence = new Map<string, ReturnType<typeof identifyBundle>>();
-  /**
-   * Authorization permits document evidence in hidden paths. It cannot
-   * bring a dot-prefixed descendant into an identified enclosing bundle.
-   * Look only at ancestors already in the selected base, and only when
-   * resolving a hidden component. Never look for bundle roots elsewhere.
-   */
+  /** A dot-prefixed descendant is excluded only by an established bundle. */
   function hiddenComponentRestriction(path: string): BundleRestriction | undefined {
     if (!basename(path).startsWith(".")) return;
-    let unknown = false;
-    for (let ancestor = dirname(path); ; ancestor = dirname(ancestor)) {
-      let status = bundleEvidence.get(ancestor);
-      if (!status) {
-        status = identifyBundle(ancestor, spend, spendRead);
-        bundleEvidence.set(ancestor, status);
-      }
-      if (status === "bundle") return "bundleExcluded";
-      if (status === "unknown") unknown = true;
-      if (ancestor === root) break;
-    }
-    if (unknown) return "bundleUnknown";
+    const context = inspectBundleDirectory(dirname(path));
+    if (context.bundle) return "bundleExcluded";
+    if (context.uncertain) return "bundleUnknown";
   }
 
   /** Apply bundle eligibility to each hop of a forward designation. */
@@ -394,13 +370,12 @@ export function assessCatalog(
   }
   let complete = validators.entry !== undefined;
   let unknownDesignations = false;
-  let unresolvedTargets = false;
   const eligible = new Set<string>();
   const observed = new Map<string, (Artifact | undefined)[]>();
   const registryRoutes = new Set<string>();
   // A same-directory registry alias may be listed after its target. Hold
   // only marked registry-role candidates whose eligible route is unresolved.
-  const pendingRegistry = new Map<string, ParsedYaml>();
+  const pendingRegistry = new Map<string, ReturnType<typeof readConcept>>();
 
   /** An unknown record or boundary can hide a qualifying catalog member. */
   function incomplete(reason: string, artifact?: Artifact): void {
@@ -412,33 +387,38 @@ export function assessCatalog(
   function inspect(path: string): void {
     spendRead();
     const artifact = location(root, path, "CATALOG_ENTRY");
-    const frontmatter = readResolvedFile(path, readFrontmatter);
-    if (frontmatter.kind === "unmarked") return;
-    if (frontmatter.kind !== "yaml") {
+    const document = readResolvedFile(path, (fd) => readConcept(fd, entryMarker, spendBytes,
+      inspected.native.has(path) ? "metadata" : "applicable"));
+    if (document.frontmatter.kind === "unmarked") return;
+    if (document.frontmatter.kind === "unfinished") {
+      if (document.marked) finding(evidence, "catalogYaml", "The marked catalog entry has no closing --- line.", artifact);
       incomplete("Catalog frontmatter could not be classified.", artifact);
       return;
     }
-    const parsed = parseBoundedYaml(frontmatter.text, entryMarker);
-    const metadata = parsed.mapping;
+    const metadata = document.parsed?.mapping;
     if (metadata && metadata.type === "Knowledge Base Registry" &&
         Object.hasOwn(metadata, registryMarker)) {
       if (registryRoutes.has(path)) return;
-      if (Object.hasOwn(metadata, entryMarker)) pendingRegistry.set(path, parsed);
+      if (Object.hasOwn(metadata, entryMarker)) pendingRegistry.set(path, document);
       return;
     }
-    assessEntry(path, parsed);
+    assessEntry(path, document);
   }
 
   /** Evaluate entry facts after resolving known manifest and registry roles. */
-  function assessEntry(path: string, parsed: ParsedYaml): void {
+  function assessEntry(path: string, { parsed, marked, body }: ReturnType<typeof readConcept>): void {
     const artifact = location(root, path, "CATALOG_ENTRY");
+    if (!parsed) return;
     const metadata = parsed.mapping;
-    const marked = parsed.marked || (metadata && Object.hasOwn(metadata, entryMarker));
     if (!marked) {
       if (parsed.incomplete || parsed.syntaxInvalid || parsed.logicalInvalid || !metadata) {
         incomplete("Catalog-entry participation could not be established.", artifact);
       }
       return;
+    }
+    if (!inspected.native.has(path)) {
+      assessOkfConcept(metadata, body, evidence, artifact);
+      inspected.native.add(path);
     }
     if (parsed.syntaxInvalid || parsed.logicalInvalid) {
       finding(evidence, "catalogYaml", "The marked catalog entry must use valid YAML Core and FAK logical metadata.", artifact);
@@ -490,9 +470,12 @@ export function assessCatalog(
         if (addressed === undefined || (id !== undefined && addressed !== id)) {
           relationship = false;
           finding(evidence, "continuity", "The target address is invalid or changes the entry's unit identity.", artifact);
-        } else {
-          unresolvedTargets = true;
         }
+      }
+      const hint = isMapping(record.target.base) ? record.target.base.location : undefined;
+      if (typeof hint === "string" && invalidLocalHint(hint)) {
+        relationship = false;
+        finding(evidence, "entryRecord", "A local manifest-file hint must use the exact final entry knowledge.md.", artifact);
       }
     }
     const possibleCatalogRole = catalogRole || roleUnknown;
@@ -500,6 +483,11 @@ export function assessCatalog(
     if (id && claims) designations.set(id, claims);
     const source = record.source;
     const canonical = record.type === "canonical";
+    if (canonical && isMapping(source) && (source.type === "managed" || source.type === "unmanaged") &&
+        Object.hasOwn(source, "selection") && source.selection !== unknownValue && evidence.scope &&
+        !evidence.scope.description.endsWith(selectionDisclosure)) {
+      evidence.scope.description += ` ${selectionDisclosure}`;
+    }
     if (possibleCatalogRole && (record.type === unknownValue || (canonical &&
         (source === unknownValue || (isMapping(source) && source.type === unknownValue))))) {
       unknownDesignations = true;
@@ -516,11 +504,11 @@ export function assessCatalog(
       }
       // Retain independently established forward facts. Reverse eligibility
       // additionally requires the native catalog role and a valid relationship.
-      if (relationship && !Object.hasOwn(record, "target") && expected !== undefined &&
+      if (!Object.hasOwn(record, "target") && expected !== undefined &&
           typeof source.location === "string" && source.location.length) {
         const route = assessSource(source, expected, root, validators, evidence, artifact, spend, spendRead,
-          allowSourcePath, checkHiddenPath, forwardMetadata);
-        if (status !== "invalid") {
+          allowSourcePath, checkHiddenPath, inspected, spendBytes);
+        if (relationship && status !== "invalid") {
           claims?.push({ expected, route: (catalogRole && status === "valid") || route === null ? route : undefined });
         }
       } else {
@@ -532,8 +520,17 @@ export function assessCatalog(
         else if (expected && source.location === unknownValue) claims?.push({ expected, route: undefined });
       }
     }
-    if (claims && isMapping(source) && source.type === "unmanaged" && !Object.hasOwn(record, "target") &&
-        relationshipStatus(source, parsed, validators.unmanagedRelationship) !== "invalid") claims.push(null);
+    if (canonical && isMapping(source) && source.type === "unmanaged") {
+      const status = relationshipStatus(source, parsed, validators.unmanagedRelationship);
+      if (typeof source.location === "string" && invalidExplicitLocalPath(source.location)) {
+        relationship = false;
+        finding(evidence, "entryRecord", "The declared unmanaged local locator is not a portable relative path.", artifact);
+      }
+      if (status === "invalid" && !reportedStructuralFailure) {
+        finding(evidence, "entryRecord", "The unmanaged relationship violates the pinned catalog-entry schema.", artifact);
+      }
+      if (relationship && status !== "invalid" && !Object.hasOwn(record, "target")) claims?.push(null);
+    }
     if (id && envelope && structural && relationship && (record.type === "canonical" || record.type === "reference")) {
       eligible.add(id);
     }
@@ -563,6 +560,7 @@ export function assessCatalog(
       directories.add(directory);
       active.add(directory);
       try {
+        inspectBundleDirectory(directory);
         for (const entry of directoryEntries(directory, spend)) {
           if (excludeName(entry.name)) continue;
           if (!entry.isDirectory() && !entry.isSymbolicLink() && !eligibleMarkdown(entry.name)) continue;
@@ -617,8 +615,8 @@ export function assessCatalog(
   }
 
   walkMarkdown(catalog, "catalog", inspect, (reason, path) => incomplete(reason, location(root, path, "CATALOG")));
-  for (const [path, parsed] of pendingRegistry) {
-    if (!registryRoutes.has(path)) assessEntry(path, parsed);
+  for (const [path, document] of pendingRegistry) {
+    if (!registryRoutes.has(path)) assessEntry(path, document);
   }
   for (const duplicates of observed.values()) {
     if (duplicates.length < 2) continue;
@@ -627,10 +625,6 @@ export function assessCatalog(
     }
   }
   checkAdvertisements(manifest, eligible, complete, evidence);
-  if (unresolvedTargets) {
-    evidence.limitations.push({ capability: "FAK", reason: "Reference and redirect destinations were not resolved by the selected-base assessment." });
-  }
-
   /**
    * Resolve a base-relative assertion for document probes. Bundle membership
    * is assessed later and cannot change containment or the selected base.
@@ -691,11 +685,10 @@ export function assessCatalog(
     const displayPath = reservedAlias ?? path;
     let document;
     try {
-      const { frontmatter, linkCount } = readResolvedFile(path, (fd, linkCount) => ({
-        frontmatter: readFrontmatter(fd), linkCount,
+      const needsBody = !reservedDocument(basename(displayPath)) && !inspected.native.has(path);
+      document = readResolvedFile(path, (fd, linkCount) => ({
+        ...readConcept(fd, sourceMarker, spendBytes, needsBody ? "applicable" : "metadata"), linkCount,
       }));
-      const parsed = frontmatter.kind === "yaml" ? parseBoundedYaml(frontmatter.text, sourceMarker) : undefined;
-      document = { kind: frontmatter.kind, parsed, linkCount };
     } catch (error) {
       if (!(error instanceof InputError)) throw error;
       // Per-document read and parse limits leave the separate path check available.
@@ -703,15 +696,17 @@ export function assessCatalog(
       reportDocumentBundleRestriction(path, displayPath);
       return;
     }
-    const { kind, parsed, linkCount } = document;
-    if (kind === "unmarked") return;
-    if (!parsed) {
+    const { frontmatter, parsed, marked, body, linkCount } = document;
+    if (frontmatter.kind === "unmarked") return;
+    if (frontmatter.kind === "unfinished" && marked) {
+      finding(evidence, "sourceRecord", "The marked source has no closing --- line.", location(root, displayPath, "MANAGED_SOURCE"));
+    }
+    if (!parsed || frontmatter.kind !== "yaml") {
       reverseUnverified("The source marker could not be established.", displayPath);
       reportDocumentBundleRestriction(path, displayPath);
       return;
     }
 
-    const marked = parsed.marked || (parsed.mapping && Object.hasOwn(parsed.mapping, sourceMarker));
     if (!marked) {
       if (!parsed.mapping || parsed.incomplete || parsed.logicalInvalid || parsed.syntaxInvalid) {
         reverseUnverified("The source marker could not be established.", displayPath);
@@ -725,7 +720,11 @@ export function assessCatalog(
       reportDocumentBundleRestriction(path, displayPath);
       return;
     }
-    if (!forwardMetadata.has(path)) assessSourceMetadata(parsed, validators, evidence, artifact);
+    if (!inspected.forward.has(path)) assessSourceMetadata(parsed, validators, evidence, artifact);
+    if (!inspected.native.has(path)) {
+      assessOkfConcept(parsed.mapping, body, evidence, artifact);
+      inspected.native.add(path);
+    }
     if (reportDocumentBundleRestriction(path, displayPath)) return;
     const id = identity(parsed.mapping?.[sourceMarker]);
     if (!id || parsed.incomplete) {

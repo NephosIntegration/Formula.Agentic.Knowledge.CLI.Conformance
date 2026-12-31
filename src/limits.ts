@@ -6,6 +6,11 @@
  */
 export const limits = Object.freeze({
   frontmatterBytes: 256 * 1024,
+  // Decode large applicable Markdown incrementally. The lexer only receives
+  // a complete body within the smaller structural-analysis bound.
+  markdownBytes: 4 * 1024 * 1024,
+  markdownStructureBytes: 512 * 1024,
+  collectionMarkdownBytes: 64 * 1024 * 1024,
   configBytes: 64 * 1024,
   yamlDepth: 64,
   yamlValues: 10_000,

@@ -4,15 +4,15 @@
 
 - [x] 1.1 Record the founder's D1–D5 refinements in the design, inventory and delta scenarios.
 - [x] 1.2 Document [candidate lint rules](lint-candidates.md) and existing policy for the follow-on increment.
-- [ ] 1.3 Complete the final planning review before starting the two implementation PRs.
+- [x] 1.3 Founder approved the plan and merged [PR #12](https://github.com/NephosIntegration/Formula.Agentic.Knowledge.CLI.Conformance/pull/12) into main at `2df02ecd0e0bf078737116c2d8836d1409ff80a1`. The first slice is authorized.
 
 ## 2. First implementation PR — Selection and applicable validation
 
-- [ ] 2.1 Remove opaque selector limitations from managed-source evidence and add the approved scope disclosure for both source types. Exercise schema-valid opaque text, absent text and invalid values.
-- [ ] 2.2 Exercise valid/invalid selection together with missing source evidence and with known mismatch. Preserve MSI-020 eligibility and CLI-D030 location/context.
-- [ ] 2.3 Close the local FAK gaps in the inventory, including decisive malformed required metadata, role-specific declaration, locator and identity applicability. Keep explicit limitations where mandatory dependencies remain unavailable.
-- [ ] 2.4 Implement applicable OKF document and reserved/bundle-context checks using shared YAML, budgets and verified resolved paths. Add positive and negative fixtures for all approved clauses, including exact index discovery, ordinary and identified bundle contexts, conditional families and explicit OKF version disagreement. Keep scope, producer requirements and consumer tolerances traceable to the pin.
-- [ ] 2.5 Preserve partial reporting while any mandatory coverage remains outstanding. Verify baseline CAT, MSI, NAME and RPT regressions.
+- [x] 2.1 Remove opaque selector limitations from managed-source evidence and add the approved scope disclosure for both source types. Exercise schema-valid opaque text, absent text and invalid values.
+- [x] 2.2 Exercise valid/invalid selection together with missing source evidence and with known mismatch. Preserve MSI-020 eligibility and CLI-D030 location/context.
+- [x] 2.3 Close the local FAK gaps in the inventory, including decisive malformed required metadata, role-specific declaration, locator and identity applicability. Keep explicit limitations where mandatory dependencies remain unavailable.
+- [x] 2.4 Implement applicable OKF document and reserved/bundle-context checks using shared YAML, budgets and verified resolved paths. Add positive and negative fixtures for all approved clauses, including exact index discovery, ordinary and identified bundle contexts, conditional families and explicit OKF version disagreement. Keep scope, producer requirements and consumer tolerances traceable to the pin.
+- [x] 2.5 Preserve partial reporting while any mandatory coverage remains outstanding. Verify baseline CAT, MSI, NAME and RPT regressions.
 
 ## 3. Second implementation PR — Evidence-derived completion
 

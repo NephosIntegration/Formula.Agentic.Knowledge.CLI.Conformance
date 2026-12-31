@@ -6,8 +6,8 @@ cli [label="CLI adapter\nArguments / scope option / exit",fillcolor="#23639a",fo
 orchestration [label="Application orchestration\nScope · discovery-first lifecycle · failure containment"];
 discovery [label="Scoped discovery / resolution\nResolved destinations · membership boundaries\nInventory and reliable relationship facts"];
 analysis [label="Unified rule analysis\nApplicability · prerequisites · outcomes\nNormative FAK + native OKF validation / eligible advisory lint"];
-facts [label="Invocation state and bounded artifact access\nShared parsed YAML facts · inspection state · demand-driven loading"];
-adapters [label="Infrastructure adapters\nRead-only Node.js filesystem · YAML · schema"];
+facts [label="Invocation state and bounded artifact access\nShared YAML facts · bounded Markdown evidence · inspection state"];
+adapters [label="Infrastructure adapters\nRead-only Node.js filesystem · YAML · schema · Markdown lexer"];
 collector [label="Diagnostic collector / definition registry\nRaw occurrences, authoritative code metadata"];
 policy [label="Policy, aggregation and outcome\nEffective policy · conformance · completeness · exit"];
 render [label="Final report renderers\nstdout: terminal or JSON"];

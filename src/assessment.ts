@@ -10,10 +10,11 @@ import type { ErrorObject } from "ajv";
 import { contract, loadManifestValidator } from "./contract.js";
 import { type DiagnosticKey } from "./diagnostics.js";
 import { InputError, readConfigBytes, readManifest, selectDirectory } from "./local-input.js";
+import { assessOkfConcept, markdownBudget, readConcept } from "./okf-assessment.js";
 import { selectPolicy } from "./policy.js";
 import type { Evidence } from "./report.js";
 import {
-  decodeConfig, isMapping, parseBoundedYaml, readFrontmatter, unavailableNumber, unknownValue,
+  decodeConfig, isMapping, parseBoundedYaml, unavailableNumber, unknownValue,
   type Mapping, type Value,
 } from "./yaml-input.js";
 
@@ -178,22 +179,26 @@ function assessManifest(metadata: Mapping, evidence: Evidence): void {
  * embedded policy only after obtaining a usable mapping for a marked file.
  */
 function inspectManifest(root: string, sourceRoot: string | undefined, evidence: Evidence): Mapping | undefined {
-  const inspected = readManifest(root, (fd, path) => ({ frontmatter: readFrontmatter(fd), path }));
+  const spendBytes = markdownBudget();
+  const inspected = readManifest(root, (fd, path) => ({
+    ...readConcept(fd, marker, spendBytes, "required"), path,
+  }));
   if (!inspected) {
     add(evidence, "manifestEntry", "The selected root has no exact knowledge.md entry. Check the filename or choose the intended root with --base-path.");
     return undefined;
   }
-  const { frontmatter, path: manifestPath } = inspected;
+  const { frontmatter, parsed, marked, body, path: manifestPath } = inspected;
   if (frontmatter.kind === "unmarked") {
     add(evidence, "envelope", "knowledge.md must contain an x-fak-knowledge-base marker in its YAML frontmatter.");
     return undefined;
   }
-  if (frontmatter.kind !== "yaml") {
-    add(evidence, "read", "The manifest frontmatter is incomplete. Check the opening and closing --- lines in knowledge.md.");
+  if (frontmatter.kind === "unfinished") {
+    add(evidence, "yaml", "The manifest frontmatter has no closing --- line.");
+    add(evidence, "read", "Required manifest record evidence is unavailable without the closing delimiter.");
     return undefined;
   }
-  const parsed = parseBoundedYaml(frontmatter.text);
-  const marked = parsed.marked || (parsed.mapping !== undefined && Object.hasOwn(parsed.mapping, marker));
+  if (!parsed) return undefined;
+  assessOkfConcept(parsed.mapping, body, evidence, manifestLocation);
   if (parsed.incomplete) add(evidence, "read", "YAML inspection reached a local processing limit.");
   if (!marked) {
     if (parsed.syntaxInvalid || parsed.logicalInvalid || parsed.incomplete || !parsed.mapping) {
@@ -213,7 +218,7 @@ function inspectManifest(root: string, sourceRoot: string | undefined, evidence:
     assessManifest(parsed.mapping, evidence);
     const declaration = parsed.mapping[marker];
     if (isMapping(declaration) && evidence.specification?.contractVersion === contract.contractVersion) {
-      assessCatalog(root, manifestPath, declaration, evidence, sourceRoot);
+      assessCatalog(root, manifestPath, declaration, evidence, spendBytes, sourceRoot);
     } else {
       evidence.limitations.push({ capability: "FAK", reason: "Catalog assessment requires a supported manifest declaration." });
     }
@@ -276,7 +281,8 @@ function applyPolicy(invocation: Invocation, evidence: Evidence, metadata: Mappi
 /**
  * Assess exactly one operator selection. A failed manifest read does not
  * erase established root scope. Limitations disclose mandatory work that
- * remains beyond Increment 02B even when local relationship checks succeed.
+ * remains unconfirmed until assessment completion is connected in the next
+ * implementation slice.
  */
 export function assess(invocation: Invocation, evidence: Evidence): void {
   const absolute = resolve(invocation.basePath ?? ".");
@@ -286,13 +292,14 @@ export function assess(invocation: Invocation, evidence: Evidence): void {
     const toDisplay = displayPath(invocation.basePath ?? ".");
     evidence.scope = {
       kind: "LOCAL_BASE",
-      description: "The selected local base, its declared catalog and applicable local forward and reverse managed-source relationships.",
+      description: "The selected local base, its declared catalog, and applicable managed-source relationships. Reference and redirect target resolution is outside scope.",
       ...(toDisplay && { basePath: toDisplay }),
     };
     metadata = inspectManifest(root, invocation.sourceRoot, evidence);
   } catch (error) {
     if (!(error instanceof InputError)) throw error;
     if (evidence.scope) {
+      if (error.kind === "encoding") add(evidence, "yaml", "The manifest has invalid UTF-8.");
       add(evidence, error.kind === "manifestKind" ? "manifestEntry" : "read", error.message);
     } else evidence.findings.push({ key: "root", message: error.message });
   }
@@ -302,8 +309,8 @@ export function assess(invocation: Invocation, evidence: Evidence): void {
     return;
   }
   evidence.limitations.push(
-    { capability: "FAK", reason: "Whole-base FAK coverage remains incomplete, including applicable checks requiring broader resolution." },
-    { capability: "OKF", reason: "Applicable OKF assessment beyond the inspected representation remains unconfirmed." },
+    { capability: "FAK", reason: "Selected-base FAK completion is not yet derived from the assessed evidence." },
+    { capability: "OKF", reason: "Applicable OKF completion is not yet derived from the assessed evidence." },
   );
   if (evidence.specification?.contractVersion !== contract.contractVersion) {
     evidence.limitations.push({ capability: "FAK", reason: "Catalog and managed-source assessment need supported manifest evidence." });

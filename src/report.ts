@@ -102,6 +102,7 @@ export function terminal(report: ReturnType<typeof evaluate>): string {
     `Assessment ${summary.complete ? "complete" : "incomplete"} · Policy ${summary.policyPassed ? "passed" : "did not pass"} · Exit ${summary.exitCode}`,
     `Diagnostics ${counts.detected} detected, ${counts.suppressed} suppressed, ${counts.reported} reported`,
   ];
+  if (report.scope) lines.push(report.scope.description);
   for (const item of report.occurrences) {
     if (item.suppressed) continue;
     const references = [item.location?.path, item.context && `via ${item.context.path}`].filter(Boolean).join(" ");

@@ -12,7 +12,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import { diagnostics } from "../dist/diagnostics.js";
-import { managedEntry, managedSource, manifest } from "./fixture.mjs";
+import { managedEntry, managedSource, manifest, markdown } from "./fixture.mjs";
 
 const npm = process.env.npm_execpath;
 assert.ok(npm, "launch this check through npm run test:package");
@@ -85,7 +85,7 @@ try {
   writeFileSync(file, original);
   const entry = join(base, "catalog", "entry.md");
   const source = join(base, "docs", "source.md");
-  const entryText = managedEntry();
+  const entryText = managedEntry().replace("\n---\n", "\n    selection: A source-specific passage\n---\n");
   writeFileSync(entry, entryText);
   writeFileSync(source, managedSource("label.manual"));
   const tree = readdirSync(base, { recursive: true }).sort();
@@ -94,6 +94,17 @@ try {
   assert.equal(initial.specification.contractVersion, "0.1.0-draft.1");
   assert.equal(initial.specification.sourceRevision, "2f1719c4ef6b740ec09335633ca76e1d126ebd4a");
   assert.equal(initial.summary.conformance, "UNDETERMINED");
+  assert.match(initial.scope.description, /Passage verification/u);
+  assert.equal(initial.limitations.length, 2);
+
+  // The installed shim loads the lexer with network access explicitly
+  // disabled. Markdown syntax and managed identity remain independent.
+  writeFileSync(source, markdown(["type: Procedure", "x-fak-source-id: label.manual"],
+    "[invalid destination](<space here.md>) [missing but valid](missing.md)"));
+  const native = installedReport(shim, base);
+  assert.deepEqual(native.occurrences.map(({ code, location }) => [code, location?.path]),
+    [[diagnostics.okfDocument.code, "docs/source.md"]]);
+  writeFileSync(source, managedSource("label.manual"));
 
   // MSI-006: invoke the installed CLI under the default ownership
   // convention. Only the unmatched marked source belongs in orphan findings.

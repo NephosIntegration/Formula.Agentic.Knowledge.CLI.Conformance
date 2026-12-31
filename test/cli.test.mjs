@@ -1,5 +1,5 @@
 /**
- * Built-executable tests for the foundation and Increment 02A scenarios. Use real
+ * Built-executable tests for the foundation and selected-base assessment. Use real
  * local fixtures and validate every JSON report with the proposed contract.
  * Platform-specific tests distinguish unavailable setup from actual results.
  */
@@ -504,7 +504,7 @@ test("CLI-D030 / RPT-005: a single mismatch keeps its attribution when suppresse
   assert.match(terminal.stdout, /Diagnostics 2 detected, 1 suppressed, 1 reported/u);
 });
 
-test("CAT-001 and MSI-001: all layouts resolve literal manifest-relative sources and read only metadata", (t) => {
+test("CAT-001 and MSI-001: all layouts resolve literal manifest-relative managed sources", (t) => {
   for (const catalog of [".", "catalog/", "metadata/deep/catalog"]) {
     const cwd = fixture(t);
     put(cwd, "knowledge.md", manifest({ catalog }));
@@ -1226,4 +1226,164 @@ test("MSI-024: both catalog roles must be established for reverse eligibility", 
   assert.ok(!hasCode(unrelated, "orphan"));
   assert.ok(!unrelated.limitations.some(({ reason, location }) =>
     location?.path === "docs/source.md" && /absence/u.test(reason)));
+});
+
+test("SEL-001–003: selection declarations are opaque and preserve independent source checks", (t) => {
+  const cwd = fixture(t);
+  put(cwd, "knowledge.md", manifest());
+  const selector = "PRIVATE non-heading mechanism: section by color";
+  const selected = managedEntry().replace("\n---\n", `\n    selection: ${JSON.stringify(selector)}\n---\n`);
+  const managed = put(cwd, "catalog/managed.md", selected);
+  const unmanaged = put(cwd, "catalog/unmanaged.md", markdown([
+    "type: Catalog Entry", "title: Other unit", "description: Unmanaged selection",
+    "x-fak-catalog-entry:", "  id: unit.other", "  type: canonical",
+    "  source: { type: unmanaged, location: 'provider:opaque', selection: 'A phrase' }",
+  ]));
+  const source = put(cwd, "docs/source.md", managedSource());
+
+  const good = json(cwd);
+  assert.equal(good.summary.conformance, "UNDETERMINED");
+  assert.equal(good.occurrences.length, 0);
+  assert.equal(good.limitations.length, 2);
+  assert.equal((good.scope.description.match(/Passage verification/gu) ?? []).length, 1);
+  assert.ok(invoke(cwd).stdout.includes(good.scope.description));
+  assert.doesNotMatch(JSON.stringify(good), /PRIVATE non-heading/u);
+
+  // A bad declaration invalidates its relationship for reverse matching.
+  // The independently resolved destination still gives a forward mismatch.
+  writeFileSync(managed, selected.replace(JSON.stringify(selector), "false"));
+  writeFileSync(unmanaged, readFileSync(unmanaged, "utf8").replace("'A phrase'", "[]"));
+  writeFileSync(source, managedSource("source.changed"));
+  const bad = json(cwd);
+  assert.deepEqual(paths(bad, "entryRecord"), ["catalog/managed.md", "catalog/unmanaged.md"]);
+  assert.deepEqual(paths(bad, "sourceMismatch"), ["docs/source.md"]);
+  assert.deepEqual(paths(bad, "sourceMismatch", "context"), ["catalog/managed.md"]);
+  assert.deepEqual(paths(bad, "orphan"), ["docs/source.md"]);
+
+  rmSync(source);
+  writeFileSync(managed, selected);
+  const missing = json(cwd);
+  assert.deepEqual(paths(missing, "sourceUnavailable"), ["catalog/managed.md"]);
+  assert.match(missing.scope.description, /Passage verification/u);
+});
+
+test("CAT-013–016: target and unmanaged declaration checks stay local", (t) => {
+  const cwd = fixture(t);
+  put(cwd, "knowledge.md", manifest());
+  const external = targetEntry("unit.external", "registry.named.remote/base.example.remote/unit.label.external");
+  put(cwd, "catalog/external.md", external);
+  const redirect = (hint) => targetEntry("unit.local", "base.alias.example/unit.label.local", "redirect")
+    .replace("\n---\n", `\n    base: { location: '${hint}' }\n---\n`);
+  const local = put(cwd, "catalog/local.md", redirect("./missing/knowledge.md"));
+  const unmanaged = put(cwd, "catalog/unmanaged.md", markdown([
+    "type: Catalog Entry", "title: Other unit", "description: A provider-native source",
+    "x-fak-catalog-entry:", "  id: unit.other", "  type: canonical",
+    "  source: { type: unmanaged, location: 'service:opaque//path' }",
+  ]));
+  const valid = json(cwd);
+  assert.deepEqual(valid.occurrences, []);
+  assert.ok(!valid.limitations.some(({ reason }) => /redirect destinations/u.test(reason)));
+
+  writeFileSync(local, redirect("./missing/Knowledge.md"));
+  writeFileSync(unmanaged, readFileSync(unmanaged, "utf8").replace("service:opaque//path", "./malformed//path"));
+  const invalid = json(cwd);
+  assert.deepEqual(paths(invalid, "entryRecord"), ["catalog/local.md", "catalog/unmanaged.md"]);
+  assert.ok(!hasCode(invalid, "sourceUnavailable"));
+});
+
+test("MAN-001 and OKF-001: known delimiter and body encoding failures preserve independent facts", (t) => {
+  const cwd = fixture(t);
+  const file = put(cwd, "knowledge.md", "---\ntype: Knowledge Base\nx-fak-knowledge-base: {}\n");
+  assert.ok(hasCode(json(cwd), "yaml"));
+  writeFileSync(file, `---\ntype: Knowledge Base\n#${"a".repeat(limits.frontmatterBytes)}\n`);
+  assert.ok(!hasCode(json(cwd), "yaml"));
+  // A body decoding failure can coexist with the FAK mismatch located on the source.
+  writeFileSync(file, manifest());
+  put(cwd, "catalog/entry.md", managedEntry());
+  put(cwd, "docs/source.md", Buffer.concat([Buffer.from(managedSource("source.changed", "Some body")), Buffer.from([0xff])]));
+  const source = json(cwd);
+  assert.deepEqual(paths(source, "sourceMismatch"), ["docs/source.md"]);
+  assert.deepEqual(paths(source, "okfDocument"), ["docs/source.md"]);
+
+  writeFileSync(file, Buffer.concat([Buffer.from(manifest({ version: "0.2.0", body: "Body" })), Buffer.from([0xff])]));
+  const unsupported = json(cwd);
+  assert.ok(hasCode(unsupported, "unsupported"));
+  assert.deepEqual(paths(unsupported, "okfDocument"), ["knowledge.md"]);
+});
+
+test("OKF-002 and OKF-009: native representations observe optional and link-syntax rules", (t) => {
+  const cwd = fixture(t);
+  put(cwd, "knowledge.md", manifest());
+  put(cwd, "catalog/entry.md", managedEntry());
+  const fields = [
+    "type: Attested Computation", "runtime: example", "x-fak-source-id: source.manual",
+    "generated: { by: 'tool:example', at: 2026-01-01 }",
+    "verified: { by: 'human:someone', at: '2026-01-01T10:00:00+01:00' }",
+    "sources: { id: provenance, resource: all results in a scope, author: 'team:example' }",
+    "parameters: { name: example, type: integer }",
+    "executor: { resource: ./runner.md, receipt: [result] }",
+    "tags: one, two", "status: unknown-status", "stale_after: null", "x-adopter-rule: arbitrary",
+  ];
+  const body = [
+    "[unavailable](missing.md)\n",
+    "Claim.[^provenance]\n\n[^provenance]: <prose with spaces>\n",
+    "# Computation\n\n~~~\n[example syntax](bad%xx)\n~~~\n",
+  ].join("\n");
+  const source = put(cwd, "docs/source.md", markdown(fields, body).replaceAll("\n", "\r\n"));
+  assert.equal(json(cwd).occurrences.length, 0);
+
+  writeFileSync(source, markdown(fields.map((field) =>
+    field === "runtime: example" ? "runtime: null" :
+    field === "stale_after: null" ? "stale_after: 2026-02-30" :
+    field.startsWith("parameters:") ? "parameters: { name: example, type: integer, required: 'yes' }" : field),
+  "[bad](<unencoded space.md>) and [bad escape](bad%zz)"));
+  const invalid = json(cwd);
+  const messages = invalid.occurrences.filter(({ code }) => code === diagnostics.okfDocument.code).map(({ message }) => message);
+  assert.ok(messages.some((message) => /requires a runtime/u.test(message)));
+  assert.ok(messages.some((message) => /stale_after/u.test(message)));
+  assert.ok(messages.some((message) => /inline computation/u.test(message)));
+  assert.ok(messages.some((message) => /computation parameter/u.test(message)));
+  assert.equal(messages.filter((message) => /URI-reference syntax/u.test(message)).length, 2);
+  assert.ok(!hasCode(invalid, "sourceMismatch"));
+});
+
+test("OKF-003–008: exact index evidence, ordinary indexes, versions and reserved roles", (t) => {
+  const cwd = fixture(t);
+  put(cwd, "knowledge.md", manifest());
+  const indexBody = "# Overview\n\n- [Entry](missing.md)\n";
+  put(cwd, "other/Index.md", markdown(["okf_version: '9.0'"], indexBody));
+  put(cwd, "catalog/sub/index.md", indexBody);
+  assert.equal(json(cwd).occurrences.length, 0);
+
+  const root = put(cwd, "index.md", markdown(["okf_version: '9.0'"], indexBody));
+  const ordinary = json(cwd);
+  assert.equal(ordinary.occurrences.length, 0);
+  assert.deepEqual(ordinary.limitations.filter(({ reason }) => /declared OKF version/u.test(reason))
+    .map(({ location }) => location.path), ["index.md"]);
+
+  writeFileSync(root, markdown(["x-identifies: A bundle"], indexBody));
+  put(cwd, "catalog/sub/index.md", markdown(["title: Frontmatter is prohibited here"], indexBody));
+  put(cwd, "catalog/sub/log.md", "# History\n\n## 2026-03-01\n\n- first\n\n## 2026-11-02\n\n- wrong order");
+  put(cwd, "other/log.md", markdown(["title: Frontmatter"], "# History\n\n## 2026-01-01\n\n- entry"));
+  const invalid = json(cwd);
+  assert.deepEqual(paths(invalid, "okfReserved"), ["catalog/sub/index.md", "catalog/sub/log.md", "other/log.md"]);
+  assert.deepEqual(readdirSync(cwd).sort(), ["catalog", "index.md", "knowledge.md", "other"]);
+  assert.equal(readFileSync(root, "utf8"), markdown(["x-identifies: A bundle"], indexBody));
+});
+
+test("Bounded native analysis keeps metadata findings and suppresses only eligible detail", (t) => {
+  const cwd = fixture(t);
+  put(cwd, "knowledge.md", manifest());
+  put(cwd, "catalog/entry.md", managedEntry());
+  put(cwd, "docs/source.md", markdown([
+    "type: Procedure", "x-fak-source-id: source.manual", "resource: bad%zz",
+  ], "x".repeat(limits.markdownStructureBytes + 1)));
+  put(cwd, "policy.yml", `validate: { suppress: [${diagnostics.okfDocument.code}] }`);
+  const args = ["--config", "policy.yml"];
+  const report = json(cwd, ...args);
+  assert.equal(report.summary.conformance, "NONCONFORMANT");
+  assert.ok(report.limitations.some(({ capability, location, reason }) =>
+    capability === "OKF" && location?.path === "docs/source.md" && /processing limit/u.test(reason)));
+  assert.deepEqual(report.occurrences.map(({ code, suppressed }) => [code, suppressed]), [[diagnostics.okfDocument.code, true]]);
+  assert.ok(!invoke(cwd, ...args).stdout.includes(diagnostics.okfDocument.code));
 });

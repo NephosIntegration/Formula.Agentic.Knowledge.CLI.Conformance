@@ -13,7 +13,7 @@ tags:
 
 # Logical architecture
 
-**Status.** Founder-approved logical direction (CLI-D023–037). The [MVP technology baseline](../../research/ajv-compatibility/README.md) includes TypeScript, Node.js 24 and npm packaging. Exact dependency pins, the minimum supported Node version and production implementation remain open.
+**Status.** Founder-approved logical direction (CLI-D023–037). The [MVP technology baseline](../../research/ajv-compatibility/README.md) includes TypeScript, Node.js 24 and npm packaging. The implementation pins its runtime dependencies and uses Node 24.15.0 as the supported floor for development verification.
 
 ## System context
 
@@ -74,7 +74,7 @@ Interpret the applicable FAK draft: native OKF representation, YAML safety and p
 
 ## Safety and operational constraints
 
-Use portable, read-only filesystem access. Check resolved destinations for scope and eligibility before reading or descending, and stop cycles in catalog traversal. Canonical paths describe locations while CLI-D007 determines whether an artifact belongs to the base. Bound discovery, parsing and loads, respect OS permissions, and detect ordinary concurrent changes when practical. Inspect only the Markdown evidence a check needs. Report unavailable evidence and preserve reliable independent findings. The operator and execution environment provide access isolation and any required filesystem consistency.
+Use portable, read-only filesystem access. Check resolved destinations for scope and eligibility before reading or descending, and stop cycles in catalog traversal. Canonical paths describe locations while CLI-D007 determines whether an artifact belongs to the base. Bound discovery, parsing and loads, respect OS permissions, and detect ordinary concurrent changes when practical. Inspect only the Markdown evidence a check needs. Native OKF checks stream UTF-8 from applicable documents and use the pinned Marked lexer for bounded body structure. They consume tokens without rendering or following links. Report unavailable evidence and preserve reliable independent findings. The operator and execution environment provide access isolation and any required filesystem consistency.
 
 Exact bounds and cross-platform behavior must be tested. No speculative recovery, public SDK, microservices, package factoring or mandate to retain per-check execution logs.
 

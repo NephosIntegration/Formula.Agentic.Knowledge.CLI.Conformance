@@ -29,8 +29,8 @@ permittedTags.add("!");
  * bounded chunk temporarily contains part of the body. An absent opening
  * delimiter is evidence only when the first line was readable UTF-8.
  */
-export function readFrontmatter(fd: number): { kind: "unmarked" | "unfinished" } |
-  { kind: "yaml"; text: string } {
+export function readFrontmatter(fd: number): { kind: "unmarked" } |
+  { kind: "unfinished"; text: string } | { kind: "yaml"; text: string; bodyOffset: number } {
   const bytes = Buffer.alloc(limits.frontmatterBytes + 1);
   const delimiter = Buffer.from("---");
   let used = 0;
@@ -52,11 +52,12 @@ export function readFrontmatter(fd: number): { kind: "unmarked" | "unfinished" }
         }
         contentStart = cursor + 1;
       } else if (data.equals(delimiter)) {
-        return { kind: "yaml", text: decoder.decode(bytes.subarray(contentStart, line)) };
+        return { kind: "yaml", text: decoder.decode(bytes.subarray(contentStart, line)),
+          bodyOffset: cursor < end ? cursor + 1 : cursor };
       }
       line = cursor + 1;
     }
-    if (count === 0) return { kind: "unfinished" };
+    if (count === 0) return { kind: "unfinished", text: decoder.decode(bytes.subarray(contentStart, end)) };
     used += count;
     if (used > limits.frontmatterBytes) break;
   }

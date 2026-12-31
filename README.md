@@ -14,11 +14,11 @@ npm run build
 node dist/cli.js --base-path ./knowledge-base --json
 ```
 
-The CLI inspects the exact `knowledge.md` in the selected root, the eligible entries in its declared catalog, and supported local managed-source designations in both directions. Checks use the pinned FAK draft and locally packaged schemas. An independently identified nested base is outside the selected assessment. Use `--help` for the supported options.
+The CLI inspects the exact `knowledge.md` in the selected root, the eligible entries in its declared catalog, and supported local managed-source designations in both directions. Checks use the pinned FAK draft, its locally packaged schemas, and applicable native OKF representation. Source selections are opaque and disclosed as outside passage verification. An independently identified nested base is outside the selected assessment. Use `--help` for the supported options.
 
 For reverse assessment, selecting a base asserts ownership of its marked managed sources within the selected root, subject to independent-base boundaries and conflicting evidence. Use `--source-root <path>` to narrow that assertion to a directory relative to the base. Catalog and forward source locators still resolve from the manifest directory.
 
-Assessment runs report partial results and exit 2. Other-base catalog inquiry and broader applicable OKF checks remain outstanding. The report distinguishes established violations from unavailable evidence and records effective local policy when available. The package is private and intended for development and review.
+Assessment runs report conservative partial results and exit 2. Evidence-derived completion is planned for the second Increment 03 slice. Other-base catalog inquiry remains outside this local assessment. The report distinguishes established violations from unavailable evidence and records effective local policy when available. The package is private and intended for development and review.
 
 ## Project knowledge
 
