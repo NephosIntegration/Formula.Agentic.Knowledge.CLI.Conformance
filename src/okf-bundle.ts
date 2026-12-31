@@ -4,7 +4,7 @@
  * Bundle evidence informs eligibility and reserved roles, never FAK membership.
  */
 import { basename, dirname, join } from "node:path";
-import type { Artifact } from "./diagnostics.js";
+import type { Artifact, DiagnosticKey } from "./diagnostics.js";
 import { InputError, readResolvedFile, resolveLocal } from "./local-input.js";
 import { assessReservedBody, okfGap, readMarkdownBody } from "./okf-assessment.js";
 import type { Evidence } from "./report.js";
@@ -45,8 +45,8 @@ export function inspectBundles(
     return result.path;
   }
 
-  function invalid(message: string, location?: Artifact): void {
-    evidence.findings.push({ key: "okfReserved", message, ...(location && { location }) });
+  function invalid(key: DiagnosticKey, message: string, location?: Artifact): void {
+    evidence.findings.push({ key, message, ...(location && { location }) });
   }
 
   function inspectLog(directory: string): void {
@@ -59,10 +59,10 @@ export function inspectBundles(
         return frontmatter.kind === "unmarked" ? readMarkdownBody(fd, 0, spendBytes) : undefined;
       });
       if (body) assessReservedBody(body, "log", evidence, artifact);
-      else invalid("An OKF log must not contain frontmatter.", artifact);
+      else invalid("okfLog", "An OKF log must not contain frontmatter.", artifact);
     } catch (error) {
       if (!(error instanceof InputError)) throw error;
-      if (error.kind === "encoding") invalid("The OKF log contains invalid UTF-8.", artifact);
+      if (error.kind === "encoding") invalid("okfUtf8", "The OKF log contains invalid UTF-8.", artifact);
       else if (error.kind !== "absent") okfGap(evidence, `Required OKF log evidence. ${error.message}`, artifact);
     }
   }
@@ -79,23 +79,23 @@ export function inspectBundles(
         // As in MSI-026, a same-directory alias is not positive root
         // identification on its own. Inside a proven bundle its index role
         // can still be checked separately from the destination's own role.
-        const isRoot = index === candidate && !!parsed && identifiesRoot(parsed) && !enclosing.bundle;
+        const isRoot = index === candidate && !!parsed && identifiesRoot(parsed) && !enclosing.bundle && !enclosing.uncertain;
         const offset = frontmatter.kind === "yaml" ? frontmatter.bodyOffset : 0;
         const body = (isRoot || enclosing.bundle) && frontmatter.kind !== "unfinished"
           ? readMarkdownBody(fd, offset, spendBytes) : undefined;
         return { kind: frontmatter.kind, parsed, body, isRoot };
       });
       if (enclosing.bundle && result.kind !== "unmarked") {
-        invalid("An OKF subdirectory index must not contain frontmatter.", artifact);
+        invalid("okfIndex", "An OKF subdirectory index must not contain frontmatter.", artifact);
       }
       if (result.isRoot) {
         const mapping = result.parsed?.mapping;
-        if (result.parsed?.logicalInvalid) invalid("The OKF root index has invalid logical frontmatter.", artifact);
+        if (result.parsed?.logicalInvalid) invalid("okfBundleMetadata", "The OKF root index has invalid logical frontmatter.", artifact);
         if (mapping) {
           for (const field of bundleFields) {
             const value = mapping[field];
             if (value !== undefined && value !== unknownValue && value !== unavailableNumber &&
-                typeof value !== "string") invalid(`OKF index ${field} must be text.`, artifact);
+                typeof value !== "string") invalid("okfBundleMetadata", `OKF index ${field} must be text.`, artifact);
           }
           if (typeof mapping.okf_version === "string" && mapping.okf_version.length &&
               mapping.okf_version !== "0.3") {
@@ -116,7 +116,7 @@ export function inspectBundles(
       if (!(error instanceof InputError)) throw error;
       if (error.kind === "absent") return enclosing;
       if (enclosing.bundle) {
-        if (error.kind === "encoding") invalid("The OKF index contains invalid UTF-8.", artifact);
+        if (error.kind === "encoding") invalid("okfUtf8", "The OKF index contains invalid UTF-8.", artifact);
         else okfGap(evidence, `Required OKF index evidence. ${error.message}`, artifact);
       }
       if (!enclosing.bundle) {

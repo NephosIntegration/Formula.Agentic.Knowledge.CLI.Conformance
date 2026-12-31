@@ -130,3 +130,27 @@ test("FAK identity preserves opaque Unicode and decodes only address components"
   assert.equal(addressedUnit("base.b.invalid%FF/unit.u.ok"), undefined);
   assert.equal(addressedUnit("base.b.valid/unit.u.trailing#"), undefined);
 });
+
+test("Markdown aggregate budget exhaustion keeps independent native findings without a false violation", async (t) => {
+  const { mkdtempSync, writeFileSync, openSync, closeSync, rmSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const { readMarkdownBody, assessOkfConcept } = await import("../dist/okf-assessment.js");
+  const directory = mkdtempSync(join(tmpdir(), "fak-markdown-budget-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const path = join(directory, "body.md");
+  writeFileSync(path, "Some body");
+  const fd = openSync(path, "r");
+  try {
+    const body = readMarkdownBody(fd, 0, () => false);
+    const evidence = { findings: [], limitations: [] };
+    assessOkfConcept({ type: "Procedure" }, body, evidence);
+    assert.equal(evidence.findings.length, 0);
+    assert.equal(evidence.limitations.length, 1);
+    assessOkfConcept({ type: "Procedure", resource: "bad%zz" }, body, evidence);
+    assert.equal(evidence.findings.length, 1);
+    assert.equal(evidence.findings[0].key, "okfUri");
+  } finally {
+    closeSync(fd);
+  }
+});

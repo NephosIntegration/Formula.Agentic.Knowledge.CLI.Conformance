@@ -6,7 +6,7 @@
 import { readSync } from "node:fs";
 import { isIP } from "node:net";
 import { marked, type Token, type Tokens } from "marked";
-import type { Artifact } from "./diagnostics.js";
+import type { Artifact, DiagnosticKey } from "./diagnostics.js";
 import { InputError } from "./local-input.js";
 import { limits } from "./limits.js";
 import type { Evidence } from "./report.js";
@@ -85,8 +85,8 @@ export function okfGap(evidence: Evidence, reason: string, location?: Artifact):
   evidence.limitations.push({ capability: "OKF", reason, ...(location && { location }) });
 }
 
-function violation(evidence: Evidence, reserved: boolean, message: string, location?: Artifact): void {
-  evidence.findings.push({ key: reserved ? "okfReserved" : "okfDocument", message, ...(location && { location }) });
+function violation(evidence: Evidence, key: DiagnosticKey, message: string, location?: Artifact): void {
+  evidence.findings.push({ key, message, ...(location && { location }) });
 }
 
 const uriCharacters = /^[A-Za-z0-9._~:/?#[\]@!$&'()*+,;=%-]+$/u;
@@ -140,17 +140,17 @@ function knownPresent(value: unknown): boolean {
 function reportMetadata(record: Mapping, evidence: Evidence, location?: Artifact): void {
   function checkPath(value: unknown, field: string): void {
     if (knownPresent(value) && (typeof value !== "string" || !uriReference(value))) {
-      violation(evidence, false, `OKF ${field} must be a URI reference.`, location);
+      violation(evidence, "okfUri", `OKF ${field} must be a URI reference.`, location);
     }
   }
   function checkTimestamp(value: unknown, field: string): void {
     if (knownPresent(value) && (typeof value !== "string" || !timestamp(value))) {
-      violation(evidence, false, `OKF ${field} must be an RFC 3339 date or date-time.`, location);
+      violation(evidence, "okfTimestamp", `OKF ${field} must be an RFC 3339 date or date-time.`, location);
     }
   }
   function checkActor(value: unknown, field: string): void {
     if (knownPresent(value) && (typeof value !== "string" || !/^[^\s/:]+(?:\/[^\s]+|:.+)$/su.test(value))) {
-      violation(evidence, false, `OKF ${field} must use the actor form defined by OKF v0.3.`, location);
+      violation(evidence, "okfActor", `OKF ${field} must use the actor form defined by OKF v0.3.`, location);
     }
   }
   function checkWindow(value: unknown): void {
@@ -174,10 +174,9 @@ function reportMetadata(record: Mapping, evidence: Evidence, location?: Artifact
   }
   for (const item of mappings(record.sources)) {
     if (optional(item.resource)) continue;
-    // A sources resource can be natural-language scope. Only clear URI or
-    // explicit path evidence selects the URI grammar for an ambiguous value.
-    if (typeof item.resource !== "string" || /^(?:[A-Za-z][A-Za-z0-9+.-]*:|\/|\.\.?\/)/u.test(item.resource) ||
-        (!/\s/u.test(item.resource) && /[/%.]/u.test(item.resource))) {
+    // §5.1 also permits scope descriptions. Only an explicit scheme
+    // establishes URI intent here. Relative spellings remain ambiguous.
+    if (typeof item.resource !== "string" || /^[A-Za-z][A-Za-z0-9+.-]*:/u.test(item.resource)) {
       checkPath(item.resource, "sources.resource");
     }
     checkActor(item.author, "sources.author");
@@ -186,7 +185,7 @@ function reportMetadata(record: Mapping, evidence: Evidence, location?: Artifact
   }
   if (record.type !== "Attested Computation") return;
   if (typeof record.runtime !== "symbol" && (typeof record.runtime !== "string" || !record.runtime.length)) {
-    violation(evidence, false, "An OKF Attested Computation requires a runtime.", location);
+    violation(evidence, "okfRuntime", "An OKF Attested Computation requires a runtime.", location);
   }
   checkPath(record.computation, "computation");
   for (const parameter of mappings(record.parameters)) {
@@ -194,7 +193,7 @@ function reportMetadata(record: Mapping, evidence: Evidence, location?: Artifact
     if ((knownPresent(parameter.name) && typeof parameter.name !== "string") ||
         (knownPresent(parameter.type) && typeof parameter.type !== "string") ||
         (knownPresent(parameter.required) && typeof parameter.required !== "boolean")) {
-      violation(evidence, false, "An OKF computation parameter must use a text name and type and a boolean required flag when present.", location);
+      violation(evidence, "okfParameter", "An OKF computation parameter must use a text name and type and a boolean required flag when present.", location);
     }
   }
   if (isMapping(record.executor)) {
@@ -202,17 +201,17 @@ function reportMetadata(record: Mapping, evidence: Evidence, location?: Artifact
     const receipt = record.executor.receipt;
     if (knownPresent(receipt) && (!Array.isArray(receipt) ||
         receipt.some((field) => knownPresent(field) && typeof field !== "string"))) {
-      violation(evidence, false, "An OKF executor receipt must list the fields returned by the computation.", location);
+      violation(evidence, "okfReceipt", "An OKF executor receipt must list the fields returned by the computation.", location);
     }
   }
   if (isMapping(record.attester)) checkPath(record.attester.resource, "attester.resource");
 }
 
 /** Lex only complete bounded text. A lexical resource failure leaves structure unconfirmed. */
-function bodyTokens(body: Body | undefined, evidence: Evidence, location?: Artifact, reserved = false): TokensList | undefined {
+function bodyTokens(body: Body | undefined, evidence: Evidence, location?: Artifact): TokensList | undefined {
   if (!body) return undefined;
   if (body.kind === "invalid") {
-    violation(evidence, reserved, "The Markdown body contains invalid UTF-8.", location);
+    violation(evidence, "okfUtf8", "The Markdown body contains invalid UTF-8.", location);
     return undefined;
   }
   if (body.kind === "decoded" && body.text !== undefined) {
@@ -229,7 +228,7 @@ function bodyTokens(body: Body | undefined, evidence: Evidence, location?: Artif
 type TokensList = ReturnType<typeof marked.lexer>;
 
 /** Inspect actual Markdown link tokens; code samples and text that resembles links are data. */
-function reportLinks(tokens: Token[], evidence: Evidence, location?: Artifact, reserved = false): void {
+function reportLinks(tokens: Token[], evidence: Evidence, location?: Artifact): void {
   marked.walkTokens(tokens, (token) => {
     if (token.type !== "link") return;
     const link = token as Tokens.Link;
@@ -238,7 +237,7 @@ function reportLinks(tokens: Token[], evidence: Evidence, location?: Artifact, r
     // prose no destination semantics.
     if (/^\[\^[^\]\s]+\]$/u.test(link.raw)) return;
     if (link.raw.startsWith("[") && link.href && !uriReference(link.href)) {
-      violation(evidence, reserved, "An OKF Markdown link destination has invalid URI-reference syntax.", location);
+      violation(evidence, "okfUri", "An OKF Markdown link destination has invalid URI-reference syntax.", location);
     }
   });
 }
@@ -275,25 +274,26 @@ export function assessOkfConcept(
     // OKF §10.3 classifies a missing computation as non-attestable.
     // Its absence does not establish a representation violation.
     if (typeof mapping.computation === "string" && mapping.computation.length && inline) {
-      violation(evidence, false, "An OKF Attested Computation must use only one computation form.", location);
+      violation(evidence, "okfComputationForms", "An OKF Attested Computation must use only one computation form.", location);
     }
   }
 }
 
 /** Validate the reserved role using headings and list tokens, without imposing example punctuation. */
 export function assessReservedBody(body: Body, role: "index" | "log", evidence: Evidence, location?: Artifact): void {
-  const tokens = bodyTokens(body, evidence, location, true);
+  const tokens = bodyTokens(body, evidence, location);
   if (!tokens) return;
-  reportLinks(tokens, evidence, location, true);
+  reportLinks(tokens, evidence, location);
 
   let heading: string | undefined;
-  let hasIndexGroup = false;
+  let hasIndexSection = false;
   let ungroupedIndexEntries = false;
   let previousDate: string | undefined;
   let invalidLog = false;
   for (const token of tokens) {
     if (token.type === "heading") {
       heading = (token as Tokens.Heading).text;
+      hasIndexSection = true;
       if (role === "log" && /^\d{4}-\d/u.test(heading)) {
         if (!dateOnly(heading) || (previousDate !== undefined && previousDate < heading)) invalidLog = true;
         else previousDate = heading;
@@ -306,15 +306,12 @@ export function assessReservedBody(body: Body, role: "index" | "log", evidence: 
     }
     let link = false;
     marked.walkTokens([token], (item) => { if (item.type === "link" && item.raw.startsWith("[")) link = true; });
-    if (link) {
-      if (heading) hasIndexGroup = true;
-      else ungroupedIndexEntries = true;
-    }
+    if (link && !heading) ungroupedIndexEntries = true;
   }
-  if (role === "index" && (!hasIndexGroup || ungroupedIndexEntries)) {
-    violation(evidence, true, "An OKF index must group entries under a heading.", location);
+  if (role === "index" && (!hasIndexSection || ungroupedIndexEntries)) {
+    violation(evidence, "okfIndex", "An OKF index must have a section heading and group its entries under headings.", location);
   }
   if (role === "log" && invalidLog) {
-    violation(evidence, true, "An OKF log must group entries by ISO date with the newest dates first.", location);
+    violation(evidence, "okfLog", "An OKF log must group entries by ISO date with the newest dates first.", location);
   }
 }

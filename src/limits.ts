@@ -1,8 +1,8 @@
 /**
  * Resource ceilings shared by file readers and YAML processing. They bound
  * evidence collection, so exhaustion has an operational outcome. Keep these
- * defaults in one place. Future approved overrides can supply an equivalent
- * policy at invocation time without changing readers or introducing globals.
+ * defaults in one place. FR-02 records operator overrides as a configuration-contract review.
+ * These defaults are fixed and cannot be changed by assessed knowledge.
  */
 export const limits = Object.freeze({
   frontmatterBytes: 256 * 1024,

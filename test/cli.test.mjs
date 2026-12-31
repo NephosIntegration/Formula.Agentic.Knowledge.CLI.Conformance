@@ -1303,12 +1303,12 @@ test("MAN-001 and OKF-001: known delimiter and body encoding failures preserve i
   put(cwd, "docs/source.md", Buffer.concat([Buffer.from(managedSource("source.changed", "Some body")), Buffer.from([0xff])]));
   const source = json(cwd);
   assert.deepEqual(paths(source, "sourceMismatch"), ["docs/source.md"]);
-  assert.deepEqual(paths(source, "okfDocument"), ["docs/source.md"]);
+  assert.deepEqual(paths(source, "okfUtf8"), ["docs/source.md"]);
 
   writeFileSync(file, Buffer.concat([Buffer.from(manifest({ version: "0.2.0", body: "Body" })), Buffer.from([0xff])]));
   const unsupported = json(cwd);
   assert.ok(hasCode(unsupported, "unsupported"));
-  assert.deepEqual(paths(unsupported, "okfDocument"), ["knowledge.md"]);
+  assert.deepEqual(paths(unsupported, "okfUtf8"), ["knowledge.md"]);
 });
 
 test("OKF-002 and OKF-009: native representations observe optional and link-syntax rules", (t) => {
@@ -1338,7 +1338,7 @@ test("OKF-002 and OKF-009: native representations observe optional and link-synt
     field.startsWith("parameters:") ? "parameters: { name: example, type: integer, required: 'yes' }" : field),
   "[bad](<unencoded space.md>) and [bad escape](bad%zz)"));
   const invalid = json(cwd);
-  const messages = invalid.occurrences.filter(({ code }) => code === diagnostics.okfDocument.code).map(({ message }) => message);
+  const messages = invalid.occurrences.map(({ message }) => message);
   assert.ok(messages.some((message) => /requires a runtime/u.test(message)));
   assert.ok(messages.some((message) => /stale_after/u.test(message)));
   assert.ok(!messages.some((message) => /must declare a file or an inline computation/u.test(message)));
@@ -1366,7 +1366,8 @@ test("OKF-003–008: exact index evidence, ordinary indexes, versions and reserv
   put(cwd, "catalog/sub/log.md", "# History\n\n## 2026-03-01\n\n- first\n\n## 2026-11-02\n\n- wrong order");
   put(cwd, "other/log.md", markdown(["title: Frontmatter"], "# History\n\n## 2026-01-01\n\n- entry"));
   const invalid = json(cwd);
-  assert.deepEqual(paths(invalid, "okfReserved"), ["catalog/sub/index.md", "catalog/sub/log.md", "other/log.md"]);
+  assert.deepEqual(paths(invalid, "okfIndex"), ["catalog/sub/index.md"]);
+  assert.deepEqual(paths(invalid, "okfLog"), ["catalog/sub/log.md", "other/log.md"]);
   assert.deepEqual(readdirSync(cwd).sort(), ["catalog", "index.md", "knowledge.md", "other"]);
   assert.equal(readFileSync(root, "utf8"), markdown(["x-identifies: A bundle"], indexBody));
 });
@@ -1378,14 +1379,14 @@ test("Bounded native analysis keeps metadata findings and suppresses only eligib
   put(cwd, "docs/source.md", markdown([
     "type: Procedure", "x-fak-source-id: source.manual", "resource: bad%zz",
   ], "x".repeat(limits.markdownStructureBytes + 1)));
-  put(cwd, "policy.yml", `validate: { suppress: [${diagnostics.okfDocument.code}] }`);
+  put(cwd, "policy.yml", `validate: { suppress: [${diagnostics.okfUri.code}] }`);
   const args = ["--config", "policy.yml"];
   const report = json(cwd, ...args);
   assert.equal(report.summary.conformance, "NONCONFORMANT");
   assert.ok(report.limitations.some(({ capability, location, reason }) =>
     capability === "OKF" && location?.path === "docs/source.md" && /processing limit/u.test(reason)));
-  assert.deepEqual(report.occurrences.map(({ code, suppressed }) => [code, suppressed]), [[diagnostics.okfDocument.code, true]]);
-  assert.ok(!invoke(cwd, ...args).stdout.includes(diagnostics.okfDocument.code));
+  assert.deepEqual(report.occurrences.map(({ code, suppressed }) => [code, suppressed]), [[diagnostics.okfUri.code, true]]);
+  assert.ok(!invoke(cwd, ...args).stdout.includes(diagnostics.okfUri.code));
 });
 
 test("Reviewed OKF computation absence, relative provenance and bundle uncertainty", (t) => {
@@ -1398,21 +1399,145 @@ test("Reviewed OKF computation absence, relative provenance and bundle uncertain
   ]));
   assert.equal(json(cwd).occurrences.length, 0);
   writeFileSync(source, readFileSync(source, "utf8").replace("references/source.md", "references/source%zz.md"));
-  assert.deepEqual(paths(json(cwd), "okfDocument"), ["docs/source.md"]);
+  assert.equal(json(cwd).occurrences.length, 0);
   writeFileSync(source, readFileSync(source, "utf8").replace("references/source%zz.md", "./references/source%zz.md"));
-  assert.deepEqual(paths(json(cwd), "okfDocument"), ["docs/source.md"]);
+  assert.equal(json(cwd).occurrences.length, 0);
 
+  writeFileSync(source, readFileSync(source, "utf8").replace("./references/source%zz.md", "https://example.com/source%zz.md"));
   const index = put(cwd, "index.md", "---\ntitle: [\n---\n# Listing");
   const unresolved = json(cwd);
   assert.ok(unresolved.limitations.some(({ capability, location, reason }) =>
     capability === "OKF" && location?.path === "index.md" && /bundle role could not be established/u.test(reason)));
-  assert.deepEqual(paths(unresolved, "okfDocument"), ["docs/source.md"]);
-  assert.ok(!hasCode(unresolved, "okfReserved"));
+  assert.deepEqual(paths(unresolved, "okfUri"), ["docs/source.md"]);
+  assert.ok(!hasCode(unresolved, "okfIndex"));
   writeFileSync(index, "# Listing\n\n- [Source](docs/source.md)");
   const ordinary = json(cwd);
   assert.ok(!ordinary.limitations.some(({ reason }) => /bundle role could not be established/u.test(reason)));
   writeFileSync(index, markdown(["okf_version: '0.3'"], "# Listing\n\n- [Source](docs/source.md)"));
   const identified = json(cwd);
   assert.ok(!identified.limitations.some(({ reason }) => /bundle role could not be established/u.test(reason)));
-  assert.deepEqual(paths(identified, "okfDocument"), ["docs/source.md"]);
+  assert.deepEqual(paths(identified, "okfUri"), ["docs/source.md"]);
+});
+
+test("FR-01: provenance descriptors and explicit URI intent match approved dispositions", (t) => {
+  const cwd = fixture(t);
+  put(cwd, "knowledge.md", manifest());
+  put(cwd, "catalog/entry.md", managedEntry());
+  for (const [resource, invalid] of [
+    ["https://example.com/report%zz.pdf", true],
+    ["./references/report%zz.md", false],
+    ["references/report%zz.md", false],
+    ["100%", false],
+    ["All transactions during Q1/Q2", false],
+  ]) {
+    put(cwd, "docs/source.md", markdown([
+      "type: Procedure", "x-fak-source-id: source.manual",
+      `sources: [{resource: ${JSON.stringify(resource)}}]`,
+    ]));
+    const report = json(cwd);
+    assert.equal(hasCode(report, "okfUri"), invalid, resource);
+    assert.equal(report.occurrences.length, invalid ? 1 : 0, resource);
+  }
+});
+
+test("FR-03: native identifiers support targeted suppression and opaque actor IDs", (t) => {
+  const cwd = fixture(t);
+  put(cwd, "knowledge.md", manifest());
+  put(cwd, "catalog/entry.md", managedEntry());
+  const source = put(cwd, "docs/source.md", markdown([
+    "type: Procedure", "x-fak-source-id: source.manual",
+    "generated: {by: 'reference_agent/version-1'}",
+    "verified: [{by: 'unfamiliar:opaque name / percent%', at: '2026-01-01'}, {by: 'human:Jane Smith', at: '2026-01-01'}]",
+    "sources: [{resource: 'All transactions', author: 'team:finance'}]",
+  ]));
+  assert.equal(json(cwd).occurrences.length, 0);
+  writeFileSync(source, markdown([
+    "type: Attested Computation", "x-fak-source-id: source.manual",
+    "generated: {by: Jane Smith, at: '2026-02-30'}", "resource: bad%zz",
+    "runtime: null", "parameters: [{name: x, type: integer, required: 'yes'}]",
+    "executor: {receipt: false}",
+  ]));
+  const original = json(cwd);
+  for (const key of ["okfActor", "okfTimestamp", "okfUri", "okfRuntime", "okfParameter", "okfReceipt"]) {
+    assert.ok(hasCode(original, key), key);
+  }
+  put(cwd, "policy.yml", `validate: {suppress: [${diagnostics.okfTimestamp.code}]}`);
+  const selected = json(cwd, "--config", "policy.yml", "--fail-on-warnings");
+  assert.deepEqual(selected.occurrences.map(({ suppressed, ...item }) => item),
+    original.occurrences.map(({ suppressed, ...item }) => item));
+  assert.equal(selected.occurrences.filter(({ suppressed }) => suppressed).length, 1);
+  assert.equal(selected.occurrences.find(({ suppressed }) => suppressed).code, diagnostics.okfTimestamp.code);
+  assert.equal(selected.summary.conformance, "NONCONFORMANT");
+  const terminal = invoke(cwd, "--config", "policy.yml");
+  assert.ok(!terminal.stdout.includes(diagnostics.okfTimestamp.code));
+  assert.ok(terminal.stdout.includes(diagnostics.okfActor.code));
+});
+
+test("Native computation metadata tolerates incomplete entries and enforces supplied forms", (t) => {
+  const cwd = fixture(t);
+  put(cwd, "knowledge.md", manifest());
+  put(cwd, "catalog/entry.md", managedEntry());
+  const source = put(cwd, "docs/source.md", markdown([
+    "type: Attested Computation", "runtime: example", "x-fak-source-id: source.manual",
+    "parameters: [{name: x, type: adopter-specific, required: false, x-extra: allowed}, {name: incomplete}, {type: integer}]",
+    "generated: {at: not-a-timestamp}",
+    "verified: [{by: incomplete}, {at: not-a-timestamp}]",
+    "sources: [{author: incomplete, last_modified: not-a-timestamp}]",
+  ]));
+  assert.equal(json(cwd).occurrences.length, 0);
+  // A supplied computation can point to an unavailable or remote resource.
+  // Assessment checks its syntax and never retrieves or executes its text.
+  const declared = markdown([
+    "type: Attested Computation", "runtime: example", "x-fak-source-id: source.manual",
+    "computation: https://invalid.example/never-run.sql",
+  ]);
+  writeFileSync(source, declared);
+  assert.equal(json(cwd).occurrences.length, 0);
+  writeFileSync(source, declared + "\n# Computation\n\n~~~sql\nselect 'never execute'\n~~~\n");
+  assert.deepEqual(paths(json(cwd), "okfComputationForms"), ["docs/source.md"]);
+  writeFileSync(source, declared.replace("never-run.sql", "bad%zz.sql"));
+  assert.deepEqual(paths(json(cwd), "okfUri"), ["docs/source.md"]);
+});
+
+test("Index sections can omit entries while entries require grouping", (t) => {
+  const cwd = fixture(t);
+  put(cwd, "knowledge.md", manifest());
+  const index = put(cwd, "index.md", markdown(["okf_version: '0.3'"], "# Empty section"));
+  assert.equal(json(cwd).occurrences.length, 0);
+  writeFileSync(index, markdown(["okf_version: '0.3'"], ""));
+  assert.deepEqual(paths(json(cwd), "okfIndex"), ["index.md"]);
+  writeFileSync(index, markdown(["okf_version: '0.3'"], "- [Ungrouped](missing.md)\n\n# Later section"));
+  assert.deepEqual(paths(json(cwd), "okfIndex"), ["index.md"]);
+  writeFileSync(index, markdown(["okf_version: '9.0'"], "# Valid section"));
+  const unsupported = json(cwd);
+  assert.equal(unsupported.occurrences.length, 0);
+  assert.ok(unsupported.limitations.some(({ reason }) => /declared OKF version/u.test(reason)));
+});
+
+test("FR-02: content cannot override Markdown ceilings through embedded policy", (t) => {
+  const cwd = fixture(t);
+  put(cwd, "knowledge.md", manifest({
+    extra: "  attributes: {fak-conform: {limits: {markdownBytes: 999999999}}}",
+    body: "x".repeat(limits.markdownBytes + 1),
+  }));
+  const report = json(cwd);
+  assert.equal(report.occurrences.length, 0);
+  assert.ok(report.limitations.some(({ capability, location }) => capability === "OKF" && location?.path === "knowledge.md"));
+  put(cwd, "policy.yml", "limits: {markdownBytes: 999999999}");
+  const explicit = json(cwd, "--config", "policy.yml");
+  assert.ok(hasCode(explicit, "config"));
+  assert.ok(explicit.limitations.some(({ capability }) => capability === "OKF"));
+});
+
+test("Unresolved enclosing index does not invent a nested bundle or subordinate violation", (t) => {
+  const cwd = fixture(t);
+  put(cwd, "knowledge.md", manifest());
+  put(cwd, "index.md", "---\ntitle: [\n---\n# Unclassifiable");
+  put(cwd, "docs/index.md", markdown(["title: Possible root or subordinate index"], "# Section"));
+  const report = json(cwd);
+  assert.equal(report.occurrences.length, 0);
+  for (const path of ["index.md", "docs/index.md"]) {
+    assert.ok(report.limitations.some(({ capability, location, reason }) =>
+      capability === "OKF" && location?.path === path && /bundle role could not be established/u.test(reason)));
+  }
 });

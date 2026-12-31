@@ -84,7 +84,7 @@ The CLI SHALL discover exact `index.md` candidates in the bounded, authorized as
 - **AND** its provenance includes ordinary relative resources and natural-language scope descriptors
 - **WHEN** representation checks run
 - **THEN** absence of computation alone supplies no normative failure
-- **AND** malformed syntax in an unambiguous relative resource is reported without retrieving any destination
+- **AND** descriptive relative provenance remains accepted while malformed explicit URI syntax is reported without retrieving any destination
 
 #### Scenario: OKF-011 Unresolved index with independently assessed documents
 
@@ -92,3 +92,32 @@ The CLI SHALL discover exact `index.md` candidates in the bounded, authorized as
 - **WHEN** the CLI assesses the authorized scope
 - **THEN** an OKF limitation retains the unresolved reserved-file applicability for completion assessment
 - **AND** the independent document finding survives without a normative violation inferred from uncertainty
+
+#### Scenario: OKF-012 FR-01 Descriptive provenance tolerance
+
+- **GIVEN** source resources include a malformed scheme-prefixed URL, relative path-like strings, a percentage and a natural-language scope
+- **WHEN** native provenance checks run
+- **THEN** the malformed explicit URI is reported with the URI diagnostic
+- **AND** relative prefixes, separators, periods and percent signs alone establish no normative URI intent
+- **AND** the descriptive resources remain accepted without retrieval
+
+#### Scenario: OKF-013 FR-03 Targeted suppression
+
+- **GIVEN** native evidence establishes independent timestamp, actor and URI violations
+- **WHEN** effective policy suppresses only the timestamp diagnostic and enables the warning gate
+- **THEN** JSON retains each finding with only the timestamp marked suppressed
+- **AND** actor and URI details remain visible and normative conformance remains NONCONFORMANT
+
+#### Scenario: OKF-014 Optional entries and index sections
+
+- **GIVEN** optional native metadata entries lack required keys and an established index has a section heading without entries
+- **WHEN** applicable native checks run
+- **THEN** the incomplete optional entries are tolerated and the entry-free index section is accepted
+- **AND** a separately established index without sections or with ungrouped entries has an index-structure violation
+
+#### Scenario: OKF-015 Competing computation forms
+
+- **GIVEN** an Attested Computation supplies both a file reference and a fenced inline Computation block
+- **WHEN** the CLI assesses the representation
+- **THEN** it reports the conflicting computation forms
+- **AND** it neither retrieves the file nor executes the inline block

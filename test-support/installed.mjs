@@ -103,7 +103,11 @@ try {
     "[invalid destination](<space here.md>) [missing but valid](missing.md)"));
   const native = installedReport(shim, base);
   assert.deepEqual(native.occurrences.map(({ code, location }) => [code, location?.path]),
-    [[diagnostics.okfDocument.code, "docs/source.md"]]);
+    [[diagnostics.okfUri.code, "docs/source.md"]]);
+  writeFileSync(source, markdown(["type: Attested Computation", "runtime: example",
+    "x-fak-source-id: label.manual", "computation: https://invalid.example/never-run.sql",
+    "sources: [{resource: './references/report%zz.md'}, {resource: '100%'}]"]));
+  assert.equal(installedReport(shim, base).occurrences.length, 0);
   writeFileSync(source, managedSource("label.manual"));
 
   // MSI-006: invoke the installed CLI under the default ownership

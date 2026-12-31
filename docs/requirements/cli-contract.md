@@ -83,6 +83,8 @@ The general namespace and suppression vocabulary are accepted direction. The lat
 - Known nonsuppressible operational identifiers in effective suppression config are configuration errors even if never encountered.
 - Unknown identifiers are suppressible COMMON advisory warnings (CLI-D016); default nonblocking, fail under explicit warning gate if unsuppressed. Avoid recursive evaluation.
 
+The current explicit configuration supports suppression only. Markdown body, structure and aggregate byte ceilings are fixed defaults. Embedded knowledge cannot override them. FR-02 proposes explicit operator overrides for separate founder review because they change the configuration contract and its loading order. [FR-02 finding](../../openspec/changes/increment-03-normative-coverage-and-assessment-completion/coverage.md#fr-02-resource-configuration-finding)
+
 ## Diagnostic identity and occurrence
 
 Stable descriptive FAK-<TYPE>-<CATEGORY>-<DESCRIPTIVE_IDENTIFIER> codes, TYPE = VALIDATE, LINT or COMMON; candidate categories NORMATIVE, ADVISORY and OPERATIONAL. Exact inventory open. The registry defines canonical code metadata; severity independent of policy. Rule identity is not diagnostic identity. One rule can emit multiple codes; one code can occur at several affected locations/contexts.

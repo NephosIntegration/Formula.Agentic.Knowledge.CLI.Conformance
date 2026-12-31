@@ -35,3 +35,13 @@
 - [x] 5.2 Check reasonably unambiguous ordinary relative provenance resources while preserving scope descriptions.
 - [x] 5.3 Retain unresolved candidate-index applicability through the existing OKF limitations and preserve independent results.
 - [x] 5.4 Add focused executable regressions for the three corrections.
+
+
+## 6. Founder exception review
+
+- [x] 6.1 Apply FR-01 provenance interpretation and add all five founder regression examples.
+- [x] 6.2 Verify the fixed Markdown ceilings, rejection of explicit unsupported override keys, and absence of resource authority in embedded content. Document the material configuration-contract proposal under FR-02.
+- [ ] 6.3 Founder review of explicit-operator-only Markdown limit configuration and its earlier loading order. Implementation awaits that contract disposition.
+- [x] 6.4 Apply FR-03 diagnostic granularity, replace the two new broad identifiers, and exercise targeted suppression independently of normative results.
+- [x] 6.5 Verify native actor, parameter, index, computation, version, boundary and warning-policy behavior against the pins.
+- [x] 6.6 Reconcile deferred lint candidates and require their disposition and preservation in future lint planning and archival work.

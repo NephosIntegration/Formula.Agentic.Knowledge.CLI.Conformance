@@ -40,3 +40,24 @@ Apply these rules to the assembled report in implementation tests. The schema ch
 | [Complete with a suppressed violation](suppressed-violation.json) | NONCONFORMANT, complete, policy passed, exit 0. The occurrence remains visible in JSON and is counted as suppressed. |
 
 These synthetic examples use illustrative codes. The examples that establish a specification use the [approved FAK implementation pin](../../planning/implementation-proposal.md#supported-specification-baseline). Startup failures still omit facts they could not establish. The examples exercise report semantics and do not claim runtime behavior or a CLI release.
+
+
+## Native OKF diagnostic inventory
+
+PR #13's FR-03 review replaces `FAK-VALIDATE-NORMATIVE-INVALID_OKF_DOCUMENT` and `FAK-VALIDATE-NORMATIVE-INVALID_OKF_RESERVED_FILE`, introduced during that draft, with the following identifiers. Every row uses the prefix `FAK-VALIDATE-NORMATIVE-` and ERROR severity. The [registry](../../../src/diagnostics.ts) defines suppression eligibility. Existing diagnostics from earlier increments retain their identities.
+
+| Identifier suffix | Established failure |
+|---|---|
+| `INVALID_OKF_URI_REFERENCE` | Applicable native field or recognized link has invalid URI-reference syntax. |
+| `INVALID_OKF_TIMESTAMP` | Applicable timestamp violates the pinned date or date-time form. |
+| `INVALID_OKF_ACTOR` | Complete actor field violates both permitted actor forms. |
+| `INVALID_OKF_COMPUTATION_RUNTIME` | Required computation runtime is absent or has the wrong type. |
+| `INVALID_OKF_COMPUTATION_PARAMETER` | Complete parameter entry has an invalid name, type or required flag. |
+| `INVALID_OKF_EXECUTOR_RECEIPT` | Supplied receipt fails its list-of-field-names representation. |
+| `INVALID_OKF_UTF8` | Applicable body or established reserved document has invalid UTF-8. |
+| `CONFLICTING_OKF_COMPUTATION_FORMS` | A supplied computation path competes with an inline computation block. |
+| `INVALID_OKF_INDEX_STRUCTURE` | Established index role violates section, grouping or subordinate frontmatter rules. |
+| `INVALID_OKF_LOG_STRUCTURE` | Established log violates frontmatter, date or ordering rules. |
+| `INVALID_OKF_BUNDLE_METADATA` | Established root metadata has invalid logical or defined-field representation. |
+
+Specific suppression filters reporting after assessment. An invalid timestamp suppression leaves an invalid URI visible, and every occurrence remains in JSON. Unavailable evidence and processing-limit limitations remain independent from these normative identifiers.
