@@ -1341,7 +1341,7 @@ test("OKF-002 and OKF-009: native representations observe optional and link-synt
   const messages = invalid.occurrences.filter(({ code }) => code === diagnostics.okfDocument.code).map(({ message }) => message);
   assert.ok(messages.some((message) => /requires a runtime/u.test(message)));
   assert.ok(messages.some((message) => /stale_after/u.test(message)));
-  assert.ok(messages.some((message) => /inline computation/u.test(message)));
+  assert.ok(!messages.some((message) => /must declare a file or an inline computation/u.test(message)));
   assert.ok(messages.some((message) => /computation parameter/u.test(message)));
   assert.equal(messages.filter((message) => /URI-reference syntax/u.test(message)).length, 2);
   assert.ok(!hasCode(invalid, "sourceMismatch"));
@@ -1386,4 +1386,33 @@ test("Bounded native analysis keeps metadata findings and suppresses only eligib
     capability === "OKF" && location?.path === "docs/source.md" && /processing limit/u.test(reason)));
   assert.deepEqual(report.occurrences.map(({ code, suppressed }) => [code, suppressed]), [[diagnostics.okfDocument.code, true]]);
   assert.ok(!invoke(cwd, ...args).stdout.includes(diagnostics.okfDocument.code));
+});
+
+test("Reviewed OKF computation absence, relative provenance and bundle uncertainty", (t) => {
+  const cwd = fixture(t);
+  put(cwd, "knowledge.md", manifest());
+  put(cwd, "catalog/entry.md", managedEntry());
+  const source = put(cwd, "docs/source.md", markdown([
+    "type: Attested Computation", "runtime: python", "x-fak-source-id: source.manual",
+    "sources: [{resource: references/source.md}, {resource: all queries in project X}]",
+  ]));
+  assert.equal(json(cwd).occurrences.length, 0);
+  writeFileSync(source, readFileSync(source, "utf8").replace("references/source.md", "references/source%zz.md"));
+  assert.deepEqual(paths(json(cwd), "okfDocument"), ["docs/source.md"]);
+  writeFileSync(source, readFileSync(source, "utf8").replace("references/source%zz.md", "./references/source%zz.md"));
+  assert.deepEqual(paths(json(cwd), "okfDocument"), ["docs/source.md"]);
+
+  const index = put(cwd, "index.md", "---\ntitle: [\n---\n# Listing");
+  const unresolved = json(cwd);
+  assert.ok(unresolved.limitations.some(({ capability, location, reason }) =>
+    capability === "OKF" && location?.path === "index.md" && /bundle role could not be established/u.test(reason)));
+  assert.deepEqual(paths(unresolved, "okfDocument"), ["docs/source.md"]);
+  assert.ok(!hasCode(unresolved, "okfReserved"));
+  writeFileSync(index, "# Listing\n\n- [Source](docs/source.md)");
+  const ordinary = json(cwd);
+  assert.ok(!ordinary.limitations.some(({ reason }) => /bundle role could not be established/u.test(reason)));
+  writeFileSync(index, markdown(["okf_version: '0.3'"], "# Listing\n\n- [Source](docs/source.md)"));
+  const identified = json(cwd);
+  assert.ok(!identified.limitations.some(({ reason }) => /bundle role could not be established/u.test(reason)));
+  assert.deepEqual(paths(identified, "okfDocument"), ["docs/source.md"]);
 });

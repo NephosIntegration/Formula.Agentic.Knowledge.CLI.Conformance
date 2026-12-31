@@ -77,3 +77,18 @@ The CLI SHALL discover exact `index.md` candidates in the bounded, authorized as
 - **WHEN** the CLI assesses applicable OKF representation
 - **THEN** it reports the established syntax violation
 - **AND** an unavailable link destination alone creates neither a violation nor incomplete normative coverage
+
+#### Scenario: OKF-010 Missing computation and ordinary relative provenance
+
+- **GIVEN** an Attested Computation has a valid runtime and neither computation form
+- **AND** its provenance includes ordinary relative resources and natural-language scope descriptors
+- **WHEN** representation checks run
+- **THEN** absence of computation alone supplies no normative failure
+- **AND** malformed syntax in an unambiguous relative resource is reported without retrieving any destination
+
+#### Scenario: OKF-011 Unresolved index with independently assessed documents
+
+- **GIVEN** a candidate index has unclassifiable bundle evidence and a visible managed document has a confirmed representation defect
+- **WHEN** the CLI assesses the authorized scope
+- **THEN** an OKF limitation retains the unresolved reserved-file applicability for completion assessment
+- **AND** the independent document finding survives without a normative violation inferred from uncertainty

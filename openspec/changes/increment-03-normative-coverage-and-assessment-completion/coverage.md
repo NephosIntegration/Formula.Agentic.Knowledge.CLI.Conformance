@@ -82,3 +82,13 @@ The founder approved planning in PR #12. The implementation branch started from 
 The Markdown body rules need actual headings, lists, link forms and fenced code blocks. The runtime adds pinned Marked 18.4.5 (MIT, no transitive dependencies) for bounded tokenization only. It does not render, execute or fetch. Body decoding shares the verified descriptor with frontmatter and is capped at 4 MiB per document and 64 MiB per invocation. Structure checks use at most 512 KiB of complete body text. If a required structure check exceeds the available evidence, report a specific limitation. An ambiguous provenance footnote or provider-native string supplies no assertion about intent. OKF §11.2 tolerances remain in force.
 
 The second implementation PR still owns final FAK and OKF completeness derivation, replacement of the conservative partial summary, and acceptance for exit 0 and other completed-result outcomes. This slice does not claim whole-bundle conformance or verify historical identities. Review the exact native obligations, diagnostic additions and dependency at the first implementation gate.
+
+## Founder-approved review corrections
+
+The review of implementation commit `057901abe17b9902cbc521aa65fb92716ca19a51` identified three localized corrections. Missing computation alone supplies no normative failure under OKF §§10.2–10.3 and 11. Required runtime and supplied representation checks remain independent. Missing computation is recorded only as a future lint candidate.
+
+Provenance resources with reasonably clear relative path syntax receive URI-reference checks without requiring an explicit dot prefix. Natural-language scope descriptors remain permitted. The recognition uses existing explicit schemes and prefixes plus whitespace-free path punctuation, with no retrieval or assertion of universal classification.
+
+Unclassifiable candidate indexes retain a specific OKF limitation when their role prevents applicable reserved-file assessment. Ordinary indexes carry no such limitation. Identified bundle results and independent document findings remain available. The second slice can consume these existing limitation records without a new accounting interface. The focused review regression exercises these cases alongside the full suite.
+
+Correction verification on Linux x64 / Node 24.22.3 passed all 56 tests with `FAK_REQUIRE_PERMISSION_DENIAL=1`, zero failures and zero skips. Installed-package checks passed. Strict OpenSpec validation passed for all six items. Documentation checks verified 20 local links and anchors and 29 distinct numbered delta scenarios. Cross-platform results for the earlier implementation commit remain historical evidence until CI verifies this correction.

@@ -104,6 +104,9 @@ export function inspectBundles(
         }
       }
       if (result.body) assessReservedBody(result.body, "index", evidence, artifact);
+      if (!enclosing.bundle && !result.isRoot && (result.kind !== "unmarked" || index !== candidate)) {
+        okfGap(evidence, "The candidate index's bundle role could not be established. Applicable reserved-file assessment remains unverified.", artifact);
+      }
       return {
         bundle: enclosing.bundle || result.isRoot,
         uncertain: !enclosing.bundle && !result.isRoot &&
@@ -115,6 +118,9 @@ export function inspectBundles(
       if (enclosing.bundle) {
         if (error.kind === "encoding") invalid("The OKF index contains invalid UTF-8.", artifact);
         else okfGap(evidence, `Required OKF index evidence. ${error.message}`, artifact);
+      }
+      if (!enclosing.bundle) {
+        okfGap(evidence, `The candidate index's bundle role could not be established. ${error.message}`, artifact);
       }
       return { bundle: enclosing.bundle, uncertain: !enclosing.bundle };
     }

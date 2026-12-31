@@ -176,7 +176,8 @@ function reportMetadata(record: Mapping, evidence: Evidence, location?: Artifact
     if (optional(item.resource)) continue;
     // A sources resource can be natural-language scope. Only clear URI or
     // explicit path evidence selects the URI grammar for an ambiguous value.
-    if (typeof item.resource !== "string" || /^(?:[A-Za-z][A-Za-z0-9+.-]*:|\/|\.\.?\/)/u.test(item.resource)) {
+    if (typeof item.resource !== "string" || /^(?:[A-Za-z][A-Za-z0-9+.-]*:|\/|\.\.?\/)/u.test(item.resource) ||
+        (!/\s/u.test(item.resource) && /[/%.]/u.test(item.resource))) {
       checkPath(item.resource, "sources.resource");
     }
     checkActor(item.author, "sources.author");
@@ -271,9 +272,9 @@ export function assessOkfConcept(
   reportLinks(tokens, evidence, location);
   if (mapping?.type === "Attested Computation") {
     const inline = hasInlineComputation(tokens);
-    if (optional(mapping.computation) && !inline) {
-      violation(evidence, false, "An OKF Attested Computation must declare a file or an inline computation.", location);
-    } else if (typeof mapping.computation === "string" && mapping.computation.length && inline) {
+    // OKF §10.3 classifies a missing computation as non-attestable.
+    // Its absence does not establish a representation violation.
+    if (typeof mapping.computation === "string" && mapping.computation.length && inline) {
       violation(evidence, false, "An OKF Attested Computation must use only one computation form.", location);
     }
   }

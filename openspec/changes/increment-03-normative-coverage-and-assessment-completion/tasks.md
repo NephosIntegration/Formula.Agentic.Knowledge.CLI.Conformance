@@ -28,3 +28,10 @@
 - [ ] 4.4 Exercise an installed executable with a simple valid local base and with opaque selections. Verify CONFORMANT, complete=true, policyPassed=true and process exit 0 for each. Exercise programmatic read-only/offline checks and compare JSON with terminal on the same inputs and policy.
 - [ ] 4.5 Repeat founder dogfooding without treating zero findings as coverage. Compare purpose-built fixtures, optional pinned comparator evidence and observed CLI results separately. No upstream validator is needed at runtime.
 - [ ] 4.6 Run strict OpenSpec validation, verify doc links and scenario IDs, and record the final verification limits for founder review before any lifecycle transition.
+
+## 5. First-slice review corrections
+
+- [x] 5.1 Apply founder-approved removal of the computation absence-only violation and record the future lint candidate.
+- [x] 5.2 Check reasonably unambiguous ordinary relative provenance resources while preserving scope descriptions.
+- [x] 5.3 Retain unresolved candidate-index applicability through the existing OKF limitations and preserve independent results.
+- [x] 5.4 Add focused executable regressions for the three corrections.
