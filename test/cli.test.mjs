@@ -179,6 +179,8 @@ test("file aliases preserve root scope and unresolved routes stay unconfirmed", 
     symlinkSync(target, candidate, "file");
     const report = json(cwd);
     assert.ok(hasCode(report, "read"));
+    assert.deepEqual([report.summary.conformance, report.summary.complete, report.summary.policyPassed, report.summary.exitCode],
+      ["UNDETERMINED", false, false, 2]);
     assert.ok(!hasCode(report, "manifestEntry"));
     assert.ok(!hasCode(report, "structure"));
     assert.equal(report.specification, undefined);
@@ -674,6 +676,7 @@ test("CAT-003 and RPT-001: real catalog permission denial preserves another norm
     assert.deepEqual(paths(report, "catalogUnavailable"), ["catalog/denied.md"]);
     assert.ok(report.occurrences.find(({ code }) => code === diagnostics.continuity.code)?.suppressed);
     assert.equal(report.summary.conformance, "NONCONFORMANT");
+    assert.deepEqual([report.summary.complete, report.summary.policyPassed, report.summary.exitCode], [false, false, 2]);
     assert.doesNotMatch(invoke(cwd).stdout, new RegExp(diagnostics.continuity.code));
   });
 });
@@ -856,6 +859,7 @@ test("MSI-016: a YAML projection limit leaves a valid managed source unverified"
   assert.deepEqual(paths(limited, "sourceUnavailable"), ["catalog/limited.md"]);
   assert.ok(!hasCode(limited, "sourceRecord"));
   assert.equal(limited.summary.conformance, "UNDETERMINED");
+  assert.deepEqual([limited.summary.complete, limited.summary.policyPassed, limited.summary.exitCode], [false, false, 2]);
 
   // A previous independently malformed value survives projection exhaustion.
   put(cwd, "docs/limited.md", markdown(["invalid: .nan", ...expansions]));
@@ -1771,4 +1775,21 @@ test("completion distinguishes known exclusions and incomplete metadata", (t) =>
   assert.equal(incomplete.summary.complete, false);
   assert.equal(incomplete.summary.exitCode, 2);
   assert.equal(incomplete.capabilities.okf.status, "UNCONFIRMED");
+});
+
+
+test("invalid managed metadata reports its cause without inventing a processing limit", (t) => {
+  const cwd = fixture(t);
+  put(cwd, "knowledge.md", manifest());
+  put(cwd, "catalog/card.md", managedEntry());
+  for (const body of ["---\ntype: Procedure\nx-fak-source-id: source.manual\nbroken: [\n---\n",
+    markdown(["type: Procedure", "x-fak-source-id: source.manual", "broken: .nan"])]) {
+    put(cwd, "docs/source.md", body);
+    const report = json(cwd);
+    const occurrence = report.occurrences.find(({code}) => code === diagnostics.sourceUnavailable.code);
+    assert.match(occurrence.message, /Invalid managed-source metadata/u);
+    assert.doesNotMatch(occurrence.message, /processing.*limit/u);
+    assert.deepEqual([report.summary.conformance, report.summary.complete, report.summary.policyPassed, report.summary.exitCode],
+      ["NONCONFORMANT", false, false, 2]);
+  }
 });

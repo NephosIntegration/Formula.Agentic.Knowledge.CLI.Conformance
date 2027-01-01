@@ -240,7 +240,10 @@ function assessSource(
     inspected.forward.add(destination.path);
     if (parsed.incomplete || parsed.precisionUnconfirmed || parsed.logicalInvalid || parsed.syntaxInvalid) {
       evidence.limitations.push({ capability: "OKF", reason: "Managed-source metadata leaves native checks unconfirmed.", ...(entry && { location: entry }) });
-      gap(evidence, "sourceUnavailable", "Managed-source representation evidence reached a local processing limit.", entry);
+      const reason = parsed.incomplete || parsed.precisionUnconfirmed
+        ? "Managed-source representation evidence reached a local processing or precision limit."
+        : "Invalid managed-source metadata leaves dependent representation checks unconfirmed.";
+      gap(evidence, "sourceUnavailable", reason, entry);
       if (!parsed.mapping) return route;
     }
     if (!parsed.mapping) {
