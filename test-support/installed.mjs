@@ -50,11 +50,9 @@ function binResult(shim, cwd, ...args) {
 /** Assert report shape and partial exit from the actual installed executable. */
 function installedReport(shim, cwd, ...args) {
   const result = binResult(shim, cwd, ...args, "--json");
-  assert.equal(result.status, 2, result.stdout);
   const report = JSON.parse(result.stdout);
   assert.ok(validate(report), JSON.stringify(validate.errors));
-  assert.equal(report.summary.exitCode, 2);
-  assert.equal(report.summary.complete, false);
+  assert.equal(report.summary.exitCode, result.status);
   return report;
 }
 
@@ -86,16 +84,21 @@ try {
   const entry = join(base, "catalog", "entry.md");
   const source = join(base, "docs", "source.md");
   const entryText = managedEntry().replace("\n---\n", "\n    selection: A source-specific passage\n---\n");
-  writeFileSync(entry, entryText);
+  writeFileSync(entry, managedEntry());
   writeFileSync(source, managedSource("label.manual"));
+  const plain = installedReport(shim, base);
+  assert.deepEqual([plain.summary.conformance, plain.summary.complete, plain.summary.policyPassed, plain.summary.exitCode],
+    ["CONFORMANT", true, true, 0]);
+  writeFileSync(entry, entryText);
   const tree = readdirSync(base, { recursive: true }).sort();
   const initial = installedReport(shim, base);
   assert.equal(initial.occurrences.length, 0);
   assert.equal(initial.specification.contractVersion, "0.1.0-draft.1");
   assert.equal(initial.specification.sourceRevision, "2f1719c4ef6b740ec09335633ca76e1d126ebd4a");
-  assert.equal(initial.summary.conformance, "UNDETERMINED");
+  assert.deepEqual([initial.summary.conformance, initial.summary.complete, initial.summary.policyPassed, initial.summary.exitCode],
+    ["CONFORMANT", true, true, 0]);
   assert.match(initial.scope.description, /Passage verification/u);
-  assert.equal(initial.limitations.length, 2);
+  assert.equal(initial.limitations.length, 0);
 
   // The installed shim loads the lexer with network access explicitly
   // disabled. Markdown syntax and managed identity remain independent.

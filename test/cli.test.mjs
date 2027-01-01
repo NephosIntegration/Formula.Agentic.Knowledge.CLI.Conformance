@@ -51,10 +51,7 @@ function json(cwd, ...args) {
   const report = JSON.parse(process.stdout);
   assert.ok(validate(report), JSON.stringify(validate.errors));
   const { summary, occurrences } = report;
-  assert.equal(process.status, 2);
   assert.equal(process.status, summary.exitCode);
-  assert.equal(summary.complete, false);
-  assert.equal(summary.policyPassed, false);
   assert.equal(summary.total.detected, occurrences.length);
   assert.equal(summary.total.suppressed, occurrences.filter(({ suppressed }) => suppressed).length);
   for (const dimension of ["byType", "byCategory", "bySeverity", "byCode"]) {
@@ -454,7 +451,7 @@ test("CLI-D030 / RPT-004: shared mismatches identify one source and two catalog 
   const terminal = invoke(cwd);
   assert.equal(terminal.status, report.summary.exitCode);
   assert.match(terminal.stdout, /FAK conformance NONCONFORMANT/u);
-  assert.match(terminal.stdout, /Assessment incomplete .* Policy did not pass .* Exit 2/u);
+  assert.match(terminal.stdout, /Assessment complete .* Policy did not pass .* Exit 1/u);
   assert.match(terminal.stdout, /Diagnostics 4 detected, 0 suppressed, 4 reported/u);
   const details = terminal.stdout.split(/\r?\n/u).filter((line) => line.includes(diagnostics.sourceMismatch.code));
   assert.equal(details.length, mismatches.length);
@@ -1095,11 +1092,7 @@ test("MSI-023: hidden source scope does not redefine the applicable OKF bundle",
     assert.ok(!hasCode(report, "orphan"));
     assert.deepEqual(paths(report, "sourceUnavailable"), ["catalog/entry.md"]);
     assert.deepEqual(paths(report, "sourceRecord"), ["docs/.sources/malformed.md"]);
-    const exclusions = report.limitations.filter(({ capability, reason }) =>
-      capability === "OKF" && /outside the applicable OKF bundle/u.test(reason));
-    assert.deepEqual(exclusions.map(({ location }) => location?.path).sort(), [
-      "docs/.sources/.owned.md", "docs/.sources/limited.md", "docs/.sources/main.md", "docs/.sources/malformed.md",
-    ]);
+    assert.match(report.scope.description, /Hidden paths outside an established OKF bundle/u);
     assert.ok(report.limitations.some(({ reason, location }) =>
       location?.path === "docs/.sources/limited.md" && /resource limit/u.test(reason)));
     assert.ok(!report.limitations.some(({ reason }) => /Reverse source scope could not be established/u.test(reason)));
@@ -1138,8 +1131,7 @@ test("MSI-025: denied hidden document access preserves the bundle and independen
     const report = json(cwd);
     assert.deepEqual(paths(report, "orphan"), ["visible.md"]);
     assert.deepEqual(paths(report, "sourceRecord"), [".docs/malformed.md"]);
-    assert.ok(report.limitations.some(({ capability, reason, location }) =>
-      capability === "OKF" && location?.path === ".docs/denied.md" && /outside the applicable OKF bundle/u.test(reason)));
+    assert.match(report.scope.description, /Hidden paths outside an established OKF bundle/u);
     assert.ok(report.limitations.some(({ capability, reason, location }) =>
       capability === "FAK" && location?.path === ".docs/denied.md" && /denied access/u.test(reason)));
   });
@@ -1170,8 +1162,7 @@ test("MSI-026: index extension metadata and FAK representation are assessed inde
       fields.some((field) => field.startsWith("x-fak-source-id:")) ? ["docs/index.md"] : [], fields.join(", "));
     assert.deepEqual(paths(report, "sourceUnavailable"), ["catalog/entry.md"], fields.join(", "));
     assert.ok(!hasCode(report, "orphan"), fields.join(", "));
-    assert.ok(report.limitations.some(({ reason, location }) =>
-      location?.path === "docs/.unmatched.md" && /outside the applicable OKF bundle/u.test(reason)), fields.join(", "));
+    assert.match(report.scope.description, /Hidden paths outside an established OKF bundle/u, fields.join(", "));
   }
 });
 
@@ -1196,8 +1187,7 @@ test("MSI-026: ambiguous index evidence cannot grant hidden source eligibility",
   put(cwd, "index.md", markdown(["title: Enclosing bundle"]));
   const enclosing = json(cwd);
   assert.ok(!hasCode(enclosing, "orphan"));
-  assert.ok(enclosing.limitations.some(({ reason, location }) =>
-    location?.path === "docs/.unmatched.md" && /outside the applicable OKF bundle/u.test(reason)));
+  assert.match(enclosing.scope.description, /Hidden paths outside an established OKF bundle/u);
 });
 
 test("MSI-024: both catalog roles must be established for reverse eligibility", (t) => {
@@ -1242,9 +1232,9 @@ test("SEL-001–003: selection declarations are opaque and preserve independent 
   const source = put(cwd, "docs/source.md", managedSource());
 
   const good = json(cwd);
-  assert.equal(good.summary.conformance, "UNDETERMINED");
+  assert.equal(good.summary.conformance, "CONFORMANT");
   assert.equal(good.occurrences.length, 0);
-  assert.equal(good.limitations.length, 2);
+  assert.equal(good.limitations.length, 0);
   assert.equal((good.scope.description.match(/Passage verification/gu) ?? []).length, 1);
   assert.ok(invoke(cwd).stdout.includes(good.scope.description));
   assert.doesNotMatch(JSON.stringify(good), /PRIVATE non-heading/u);
@@ -1555,13 +1545,13 @@ test("FR-02 explicit budgets raise and lower structural evidence independently o
   const raised = json(cwd, "--config", "operator.yml");
   assert.equal(raised.occurrences.length, 0);
   assert.equal(raised.policy.mode, "EXPLICIT");
-  assert.equal(raised.limitations.length, 2);
+  assert.equal(raised.limitations.length, 0);
   writeFileSync(candidate, manifest({ body: "A complete small body." }));
   put(cwd, "operator.yml", "limits: {markdownStructureBytes: 1}");
   const lower = json(cwd, "--config", "operator.yml");
   assert.equal(lower.occurrences.length, 0);
   assert.ok(lower.limitations.some(({ reason }) => /processing limit/u.test(reason)));
-  assert.equal(json(cwd, "--strict").limitations.length, 2);
+  assert.equal(json(cwd, "--strict").limitations.length, 0);
   writeFileSync(candidate, baseText);
   assert.ok(json(cwd, "--strict", "--config", "operator.yml").occurrences.some(({ code }) =>
     code === diagnostics.invocation.code));
@@ -1659,7 +1649,7 @@ test("FRV-02: defined bundle fields establish role before their original YAML ty
       location?.path === "index.md" && /bundle role could not be established/u.test(reason)), declaration);
   }
   writeFileSync(index, "# Ordinary directory listing");
-  assert.equal(json(cwd).limitations.length, 2);
+  assert.equal(json(cwd).limitations.length, 0);
 });
 
 test("FRV-02: malformed bundle metadata still establishes applicable hidden-path boundaries", (t) => {
@@ -1718,7 +1708,7 @@ test("FRV-01: offset-aware leap-second placement rejects impossible timestamps a
   writeFileSync(source, markdown([
     "type: Procedure", "x-fak-source-id: source.manual", "stale_after: '2016-12-31T23:59:59Z'",
   ]));
-  assert.equal(json(cwd).limitations.length, 2);
+  assert.equal(json(cwd).limitations.length, 0);
 
   // Leap occurrence uncertainty cannot erase an independent field violation.
   writeFileSync(source, markdown([
@@ -1729,4 +1719,56 @@ test("FRV-01: offset-aware leap-second placement rejects impossible timestamps a
   assert.deepEqual(paths(partial, "okfUri"), ["docs/source.md"]);
   assert.equal(partial.summary.conformance, "NONCONFORMANT");
   assert.ok(partial.limitations.some(({ reason }) => /actual occurrence remains unverified/u.test(reason)));
+});
+
+test("INC03: completion, policy and evidence gaps agree in JSON and terminal", (t) => {
+  const cwd = fixture(t);
+  const manifestPath = put(cwd, "knowledge.md", manifest());
+  const card = put(cwd, "catalog/card.md", managedEntry());
+  put(cwd, "docs/source.md", managedSource());
+  const original = readFileSync(card, "utf8");
+  const verify = (expected, ...args) => {
+    const report = json(cwd, ...args);
+    const output = invoke(cwd, ...args);
+    assert.deepEqual([report.summary.conformance, report.summary.complete, report.summary.policyPassed, report.summary.exitCode], expected);
+    assert.equal(output.status, expected[3]);
+    assert.match(output.stdout, new RegExp(`FAK conformance ${expected[0]}`));
+    assert.match(output.stdout, new RegExp(`Assessment ${expected[1] ? "complete" : "incomplete"} .* Exit ${expected[3]}`));
+    return report;
+  };
+  verify(["CONFORMANT", true, true, 0]);
+  writeFileSync(card, original.replace("title: A catalog entry", "title: ''"));
+  const bad = verify(["NONCONFORMANT", true, false, 1]);
+  assert.ok(hasCode(bad, "entryRecord"));
+  const cfg = put(cwd, "policy.yml", `validate:\n  suppress: [${diagnostics.entryRecord.code}]\n`);
+  const suppressed = verify(["NONCONFORMANT", true, true, 0], "--config", cfg);
+  assert.ok(suppressed.occurrences.some((item) => item.code === diagnostics.entryRecord.code && item.suppressed));
+  assert.doesNotMatch(invoke(cwd, "--config", cfg).stdout, new RegExp(diagnostics.entryRecord.code));
+  const mixed = verify(["NONCONFORMANT", false, false, 2], "--config", cfg, "--source-root", "docs");
+  assert.ok(mixed.occurrences.some((item) => item.suppressed));
+  writeFileSync(card, original);
+  verify(["UNDETERMINED", false, false, 2], "--source-root", "docs");
+  writeFileSync(cfg, "limits: {markdownStructureBytes: 0}");
+  verify(["UNDETERMINED", false, false, 2], "--config", cfg);
+  writeFileSync(cfg, "common: {suppress: [FAK-COMMON-ADVISORY-UNKNOWN_RULE]}");
+  verify(["CONFORMANT", true, false, 1], "--config", cfg, "--fail-on-warnings");
+  assert.equal(readFileSync(manifestPath, "utf8"), manifest());
+  assert.equal(readFileSync(card, "utf8"), original);
+});
+
+test("completion distinguishes known exclusions and incomplete metadata", (t) => {
+  const cwd = fixture(t);
+  put(cwd, "knowledge.md", manifest());
+  put(cwd, "index.md", markdown(["title: Bundle"], "# Entries"));
+  put(cwd, ".hidden.md", managedSource());
+  const excluded = json(cwd);
+  assert.equal(excluded.summary.conformance, "CONFORMANT");
+  assert.equal(excluded.summary.exitCode, 0);
+  assert.match(excluded.scope.description, /Hidden paths outside an established OKF bundle/u);
+  put(cwd, "catalog/broken.md", managedEntry().replace("description: A synthetic unit", "description: .nan"));
+  const incomplete = json(cwd);
+  assert.equal(incomplete.summary.conformance, "NONCONFORMANT");
+  assert.equal(incomplete.summary.complete, false);
+  assert.equal(incomplete.summary.exitCode, 2);
+  assert.equal(incomplete.capabilities.okf.status, "UNCONFIRMED");
 });

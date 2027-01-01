@@ -13,6 +13,8 @@ export interface Evidence {
   specification?: { contractVersion: string; sourceRevision?: string; okfRevision?: string };
   policy?: Policy;
   lintRequested?: boolean;
+  /** Stages must affirmatively finish before their capability can complete. */
+  assessed?: { fak: boolean; okf: boolean };
   limitations: { capability: "FAK" | "OKF" | "INVOCATION"; reason: string; location?: Artifact }[];
 }
 
@@ -20,11 +22,10 @@ interface Counts { detected: number; suppressed: number; reported: number }
 const newCounts = (): Counts => ({ detected: 0, suppressed: 0, reported: 0 });
 
 /**
- * Use one occurrence list for every group and policy decision. The complete
- * path is unit-tested for later increments. The CLI always supplies false
- * for normativeComplete while broader normative work remains outstanding.
+ * Use one occurrence list for every group and policy decision. Capability
+ * completion requires a finished stage and no associated required evidence gap.
  */
-export function evaluate(evidence: Evidence, toolVersion: string, normativeComplete: boolean) {
+export function evaluate(evidence: Evidence, toolVersion: string) {
   const occurrences = evidence.findings.map((finding) => {
     const { type, category, severity, code } = diagnostics[finding.key];
     return {
@@ -52,7 +53,10 @@ export function evaluate(evidence: Evidence, toolVersion: string, normativeCompl
       else counts.reported++;
     }
   }
-  const complete = normativeComplete && !!evidence.scope && !!evidence.policy &&
+  const capabilityComplete = (name: "FAK" | "OKF") =>
+    !!evidence.assessed?.[name.toLowerCase() as "fak" | "okf"] &&
+    !evidence.limitations.some((limit) => limit.capability === name);
+  const complete = capabilityComplete("FAK") && capabilityComplete("OKF") && !!evidence.scope && !!evidence.policy &&
     evidence.lintRequested === false && evidence.limitations.length === 0 &&
     !occurrences.some(({ category }) => category === "OPERATIONAL");
   const knownViolation = occurrences.some(({ category }) => category === "NORMATIVE");
@@ -65,7 +69,7 @@ export function evaluate(evidence: Evidence, toolVersion: string, normativeCompl
   const firstReason = (capability: "FAK" | "OKF") =>
     evidence.limitations.find((limit) => limit.capability === capability)?.reason ??
     "The invocation did not establish the evidence needed for this assessment.";
-  const capability = (name: "FAK" | "OKF") => normativeComplete
+  const capability = (name: "FAK" | "OKF") => capabilityComplete(name)
     ? { status: "COMPLETE" }
     : { status: "UNCONFIRMED", reason: firstReason(name) };
 
