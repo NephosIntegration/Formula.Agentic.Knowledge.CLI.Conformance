@@ -30,3 +30,17 @@ Existing [coverage inventory](../archive/2026-12-31-increment-03-normative-cover
 Local dogfooding assessed both the CLI repository and the separately selected local upstream FAK base: each reported CONFORMANT, complete and policy passed, exit 0, with zero findings. These results do not establish coverage by themselves. The pinned comparator was not rerun. Cross-platform evidence and any unavailable permission or alias setup must be recorded at review.
 
 On Linux x64, Node 24.22.3/npm 11.19.1, locked installation, all 75 regressions with `FAK_REQUIRE_PERMISSION_DENIAL=1`, and installed-package checks passed. Strict validation passed for this change, six maintained specifications and five archived changes; the new report example validates against the existing schema. Fifty local document links and 13 distinct delta scenarios were checked. [CI run 53100748009](https://github.com/NephosIntegration/Formula.Agentic.Knowledge.CLI.Conformance/actions/runs/53100748009) passed Linux (Node 24.15.0 and 24.x), macOS and Windows (Node 24.15.0), on implementation commit `9a7172cbf936e9cc54d656f481df8cdb50910f26`. Windows emitted seven warnings that ACL changes did not deny access; those cases remain unverified there. The CI log download was unavailable, so exact Windows skip counts could not be independently read from logs.
+
+### Scenario trace
+
+The archived inventory's FAK and OKF tables map each clause group and its verified, partial, missing, deferred or N/A disposition to the maintained scenario and existing fixtures; its 03A implementation and founder-disposition sections record the subsequent coverage. This change keeps those dispositions and adds the completion evidence below. Upstream examples are referenced in that inventory; no comparator result is assumed.
+
+| 03B scenarios | Executable evidence |
+|---|---|
+| Manifest passes with incomplete work; missing required report evidence; startup or processing failure | `INC03`, invalid invocation/configuration and bounded/denied manifest tests in `test/cli.test.mjs`; report prerequisite tests in `test/logic.test.mjs`. |
+| Established violation survives incomplete work; RPT-001; RPT-002 | `INC03`, CAT-003/RPT-001, MSI-003/RPT-001 and limit exhaustion tests in `test/cli.test.mjs`. |
+| INC03-001 and INC03-005 | `INC03`, SEL-001–003, root selection and `test-support/installed.mjs`; the CI matrix runs the same fixtures across platforms. |
+| INC03-002–004 | `INC03`, real denial fixtures and report policy/independent capability tests; JSON is schema-validated and terminal/exit compared. |
+| MSI-027–028 | MSI-005–011/013/015/017–021/024 in `test/cli.test.mjs`, including denied catalog evidence, positive matches and proven orphan cases. |
+
+The 03A inventory links its supported/unsupported declarations, malformed and unavailable evidence, UTF-8, conditional native metadata, reserved roles and no-role-crossover cases to the same CLI and parser suites. The current run re-exercises those tests; deferred/N/A items remain outside assessment.
