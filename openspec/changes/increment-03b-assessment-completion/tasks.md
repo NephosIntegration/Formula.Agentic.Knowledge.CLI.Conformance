@@ -17,6 +17,8 @@ Founder approved implementation of PR #15. Unchecked tasks indicate verification
 
 ## 3. Review and verification
 
-- [ ] 3.1 Run locked `npm ci`, `npm test` and `npm run test:package` in the existing Linux, macOS and Windows workflow at Node 24.15.0/npm 11.12.1 and Linux Node 24.x; record revision, runtimes, results and skips.
-- [x] 3.2 Repeat founder dogfooding, distinguishing fixtures, optional pinned comparator and observed CLI results; zero findings do not prove coverage.
-- [ ] 3.3 Update affected guidance, maintained requirements and report examples for implementation review. Run strict OpenSpec validation, link/scenario and whitespace checks; record verification limits before any lifecycle transition.
+- [x] 3.1 Run locked `npm ci`, `npm test` and `npm run test:package` in the existing Linux, macOS and Windows workflow at Node 24.15.0/npm 11.12.1 and Linux Node 24.x; record revision, runtimes, results and skips.
+- [ ] 3.2 Repeat founder dogfooding, distinguishing fixtures, optional pinned comparator and observed CLI results; zero findings do not prove coverage.
+- [x] 3.3 Update affected guidance, maintained requirements and report examples for implementation review. Run strict OpenSpec validation, link/scenario and whitespace checks; record verification limits before any lifecycle transition.
+
+Verification limits: the archived inventory provides prior scenario-to-fixture mapping, but a complete 03B row-by-row mapping (2.1) remains for review. Local NTFS denial and independent Windows file-alias capability (2.4) were not established by the hosted runner. Only the available CLI and upstream bases were rerun for dogfooding (3.2); the founder's adopter and disposable practice bases were not available.
