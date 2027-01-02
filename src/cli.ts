@@ -82,7 +82,7 @@ function run(args: string[]): number {
       evidence.limitations.push({ capability: "INVOCATION", reason });
     }
   }
-  const report = evaluate(evidence, toolVersion, false);
+  const report = evaluate(evidence, toolVersion);
   process.stdout.write((json ? JSON.stringify(report) : terminal(report)) + "\n");
   return report.summary.exitCode;
 }

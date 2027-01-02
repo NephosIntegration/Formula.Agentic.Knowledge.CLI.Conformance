@@ -18,7 +18,7 @@ The CLI inspects the exact `knowledge.md` in the selected root, the eligible ent
 
 For reverse assessment, selecting a base asserts ownership of its marked managed sources within the selected root, subject to independent-base boundaries and conflicting evidence. Use `--source-root <path>` to narrow that assertion to a directory relative to the base. Catalog and forward source locators still resolve from the manifest directory.
 
-Assessment runs report conservative partial results and exit 2. Evidence-derived completion is planned for the second Increment 03 slice. Other-base catalog inquiry remains outside this local assessment. The report distinguishes established violations from unavailable evidence and records effective local policy when available. The package is private and intended for development and review.
+Completed assessments report evidence-derived conformance and policy outcomes: exit 0 when policy passes, exit 1 when a complete assessment fails policy, and exit 2 when required evidence is unavailable. Other-base catalog inquiry remains outside this local assessment. The report distinguishes established violations from unavailable evidence and records effective local policy when available. The package is private and intended for development and review.
 
 ## Project knowledge
 

@@ -8,12 +8,12 @@ Derive and present one terminal or JSON assessment result for the foundation CLI
 
 ### Requirement: Incomplete scope and normative outcome
 
-The CLI SHALL disclose remaining required FAK and applicable OKF work. For this slice, CONFORMANT SHALL require a complete assessment without established normative violations. An established normative violation SHALL yield NONCONFORMANT regardless of completeness or suppression. Otherwise an incomplete assessment SHALL yield UNDETERMINED. Incomplete reports SHALL have `complete: false`, `policyPassed: false` and exit 2.
+The CLI SHALL disclose required evidence gaps and derive applicable FAK and OKF capability status independently. Any established normative violation SHALL yield NONCONFORMANT regardless of completeness or suppression. Without a known violation, a complete assessment SHALL yield CONFORMANT and an incomplete assessment SHALL yield UNDETERMINED. An incomplete assessment SHALL report `complete: false`, `policyPassed: false` and exit 2.
 
 #### Scenario: Manifest passes while broader work remains
 
 - **GIVEN** the manifest structure passes and no normative violation has been established
-- **WHEN** the slice reports the selected base
+- **WHEN** an assessment with incomplete required evidence reports the selected base
 - **THEN** FAK and applicable OKF remain unconfirmed with reasons and conformance is UNDETERMINED
 - **AND** the process exits 2
 
@@ -97,3 +97,44 @@ For each established managed-source identity mismatch, the CLI SHALL identify th
 - **WHEN** effective policy suppresses the mismatch code
 - **THEN** JSON retains the suppressed occurrence with the source location and catalog context
 - **AND** the terminal omits the mismatch detail and agrees with the JSON summary and exit status
+
+### Requirement: Complete selected-base assessment
+
+The CLI SHALL establish that required normative work and effective policy are complete before issuing a successful assessment under CLI-D012. It SHALL use affirmative stage evidence under CLI-D033–034 and SHALL NOT infer completeness from diagnostic counts. Rule outcomes and diagnostic occurrences SHALL remain distinct. It SHALL render one evaluated result in terminal and JSON, preserving existing counting, policy, suppression and CLI-D030 attribution.
+
+#### Scenario: INC03-001 Fully assessed conformant local base
+
+- **GIVEN** an authorized local base has a valid supported manifest, fully inspected catalog, eligible designation for its managed concept, applicable OKF document checks concluded, and valid effective policy
+- **WHEN** the CLI runs from the installed package
+- **THEN** FAK and native OKF are COMPLETE for the assessed scope
+- **AND** the report is CONFORMANT, complete true, policy passed and exit 0
+
+#### Scenario: INC03-002 Required evidence unavailable with zero findings
+
+- **GIVEN** some applicable required check cannot conclude and there is no confirmed normative violation
+- **WHEN** the CLI reports the evidence
+- **THEN** it explains the affected capability gap and reports UNDETERMINED, complete false, policy failed and exit 2
+- **AND** independent completed capability evidence is preserved
+
+#### Scenario: INC03-003 Confirmed violation with and without suppression
+
+- **GIVEN** required checks conclude and a normative violation is confirmed
+- **WHEN** the CLI runs first without suppression and then with eligible effective suppression for all violations
+- **THEN** both runs report NONCONFORMANT and complete true
+- **AND** the unsuppressed run fails policy and exits 1
+- **AND** the suppressed run passes policy and exits 0 when the warning gate is satisfied
+- **AND** JSON retains suppressed occurrences and their generic references while the terminal omits their details
+
+#### Scenario: INC03-004 Confirmed violation with incomplete assessment
+
+- **GIVEN** a confirmed normative violation and an unrelated unavailable required check
+- **WHEN** the CLI reports both with eligible suppression of the violation
+- **THEN** the report remains NONCONFORMANT, complete false, policy failed and exit 2
+- **AND** JSON retains the suppressed violation and both renderers disclose the evidence gap
+
+#### Scenario: INC03-005 Consistent read-only portable assessment
+
+- **GIVEN** equivalent supported local fixtures on Windows, Linux and macOS with exact entry names and authorized local inputs
+- **WHEN** the CLI runs in terminal and JSON modes under the same policy on each platform
+- **THEN** the summary, occurrence counts and process exit agree across modes and equivalent platform evidence
+- **AND** no assessed file or directory contents change and no network, unauthorized reads or embedded execution occur

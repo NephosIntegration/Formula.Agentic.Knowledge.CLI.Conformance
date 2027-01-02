@@ -55,6 +55,9 @@ function gap(
 ): void {
   finding(evidence, key, reason, location);
   evidence.limitations.push({ capability: "FAK", reason, ...(location && { location }) });
+  if (key === "catalogUnavailable") {
+    evidence.limitations.push({ capability: "OKF", reason, ...(location && { location }) });
+  }
 }
 
 /**
@@ -206,6 +209,7 @@ function assessSource(
       finding(evidence, "entryRecord", "The declared managed local locator is not a portable relative path.", entry);
     }
     gap(evidence, "sourceUnavailable", "The managed source locator has no supported local interpretation.", entry);
+    evidence.limitations.push({ capability: "OKF", reason: "The designated managed document could not be inspected.", ...(entry && { location: entry }) });
     return undefined;
   }
 
@@ -234,8 +238,12 @@ function assessSource(
     }
     assessSourceMetadata(parsed, validators, evidence, entry);
     inspected.forward.add(destination.path);
-    if (parsed.incomplete || parsed.precisionUnconfirmed) {
-      gap(evidence, "sourceUnavailable", "Managed-source representation evidence reached a local processing limit.", entry);
+    if (parsed.incomplete || parsed.precisionUnconfirmed || parsed.logicalInvalid || parsed.syntaxInvalid) {
+      evidence.limitations.push({ capability: "OKF", reason: "Managed-source metadata leaves native checks unconfirmed.", ...(entry && { location: entry }) });
+      const reason = parsed.incomplete || parsed.precisionUnconfirmed
+        ? "Managed-source representation evidence reached a local processing or precision limit."
+        : "Invalid managed-source metadata leaves dependent representation checks unconfirmed.";
+      gap(evidence, "sourceUnavailable", reason, entry);
       if (!parsed.mapping) return route;
     }
     if (!parsed.mapping) {
@@ -263,6 +271,7 @@ function assessSource(
       finding(evidence, "sourceRecord", "The designated managed document has invalid UTF-8 metadata.", entry);
     }
     gap(evidence, "sourceUnavailable", `Managed source. ${error.message}`, entry);
+    evidence.limitations.push({ capability: "OKF", reason: "The designated managed document could not be inspected.", ...(entry && { location: entry }) });
     // A known missing or bundle-excluded route cannot supply an eligible
     // match. An unresolved link or uncertain bundle boundary still might.
     if (error.kind === "bundleExcluded" || (!route && error.kind === "absent")) return null;
@@ -296,6 +305,7 @@ export function assessCatalog(
   const locator = typeof manifest.catalog === "string" ? localComponents(manifest.catalog) : undefined;
   if (!locator) {
     evidence.limitations.push({ capability: "FAK", reason: "The manifest does not provide a usable catalog locator for catalog and reverse assessment.", location: manifestLocation });
+    evidence.limitations.push({ capability: "OKF", reason: "Applicable catalog and source documents could not be discovered.", location: manifestLocation });
     return;
   }
 
@@ -352,6 +362,7 @@ export function assessCatalog(
       gap(evidence, "catalogUnavailable", `Declared catalog. ${error.message}`, manifestLocation);
     }
     evidence.limitations.push({ capability: "FAK", reason: "Reverse reconciliation requires evidence from the declared catalog." });
+    evidence.limitations.push({ capability: "OKF", reason: "Applicable catalog and source documents could not be discovered." });
     return;
   }
 
@@ -426,6 +437,10 @@ export function assessCatalog(
     if (!metadata || parsed.incomplete || parsed.precisionUnconfirmed) {
       incomplete("Some marked catalog-entry facts could not be established.", artifact);
       if (!metadata) return;
+    } else if (parsed.logicalInvalid) {
+      // Invalid projected values can block dependent checks without making
+      // the entire catalog inventory unknown or erasing a proven orphan.
+      gap(evidence, "catalogUnavailable", "Some catalog-entry checks require valid metadata.", artifact);
     }
 
     const record = metadata[entryMarker];
@@ -641,11 +656,13 @@ export function assessCatalog(
     if (!(error instanceof InputError)) throw error;
     evidence.limitations.push({ capability: "FAK",
       reason: `Reverse source scope could not be established for the selected base. ${error.message}` });
+    evidence.limitations.push({ capability: "OKF", reason: "Applicable managed-source documents could not be discovered." });
     return;
   }
 
   if (sourceScope !== root) {
     const artifact = location(root, sourceScope, "MANAGED_SOURCE");
+    evidence.limitations.push({ capability: "OKF", reason: "Applicable managed-source documents outside the source root remain unverified." });
     evidence.limitations.push({ capability: "FAK",
       reason: "Reverse managed-source discovery is limited to the operator's source root. Work outside it remains unverified.",
       ...(artifact && { location: artifact }) });
@@ -653,9 +670,11 @@ export function assessCatalog(
   const index = indexDesignations(designations);
 
   /** Use the existing limitation channel for unknown ownership or coverage. */
-  function reverseUnverified(reason: string, path: string): void {
+  function reverseUnverified(reason: string, path: string, discovery = false): void {
     const artifact = location(root, path, "MANAGED_SOURCE");
     evidence.limitations.push({ capability: "FAK", reason: `Reverse managed-source assessment: ${reason}`,
+      ...(artifact && { location: artifact }) });
+    if (discovery) evidence.limitations.push({ capability: "OKF", reason: `Managed-source discovery: ${reason}`,
       ...(artifact && { location: artifact }) });
   }
 
@@ -675,6 +694,11 @@ export function assessCatalog(
     }
     if (!restriction) return false;
     const artifact = location(root, displayPath, "MANAGED_SOURCE");
+    if (restriction === "bundleExcluded") {
+      const disclosure = "Hidden paths outside an established OKF bundle are excluded from bundle membership.";
+      if (evidence.scope && !evidence.scope.description.includes(disclosure)) evidence.scope.description += ` ${disclosure}`;
+      return true;
+    }
     evidence.limitations.push({ capability: "OKF", reason: new InputError(restriction).message,
       ...(artifact && { location: artifact }) });
     return true;
@@ -692,7 +716,7 @@ export function assessCatalog(
     } catch (error) {
       if (!(error instanceof InputError)) throw error;
       // Per-document read and parse limits leave the separate path check available.
-      reverseUnverified(error.message, displayPath);
+      reverseUnverified(error.message, displayPath, true);
       reportDocumentBundleRestriction(path, displayPath);
       return;
     }
@@ -702,14 +726,14 @@ export function assessCatalog(
       finding(evidence, "sourceRecord", "The marked source has no closing --- line.", location(root, displayPath, "MANAGED_SOURCE"));
     }
     if (!parsed || frontmatter.kind !== "yaml") {
-      reverseUnverified("The source marker could not be established.", displayPath);
+      reverseUnverified("The source marker could not be established.", displayPath, true);
       reportDocumentBundleRestriction(path, displayPath);
       return;
     }
 
     if (!marked) {
       if (!parsed.mapping || parsed.incomplete || parsed.logicalInvalid || parsed.syntaxInvalid) {
-        reverseUnverified("The source marker could not be established.", displayPath);
+        reverseUnverified("The source marker could not be established.", displayPath, true);
         reportDocumentBundleRestriction(path, displayPath);
       }
       return;
@@ -726,6 +750,9 @@ export function assessCatalog(
       inspected.native.add(path);
     }
     if (reportDocumentBundleRestriction(path, displayPath)) return;
+    if (parsed.logicalInvalid || parsed.syntaxInvalid || parsed.incomplete || parsed.precisionUnconfirmed) {
+      reverseUnverified("Managed-source metadata leaves dependent checks unconfirmed.", displayPath, true);
+    }
     const id = identity(parsed.mapping?.[sourceMarker]);
     if (!id || parsed.incomplete) {
       reverseUnverified("The managed-source identity could not be established.", path);
@@ -748,6 +775,6 @@ export function assessCatalog(
       return;
     }
     finding(evidence, "orphan", "No eligible canonical catalog designation matches the owned managed source's destination and identity.", artifact);
-  }, reverseUnverified);
+  }, (reason, path) => reverseUnverified(reason, path, true));
 
 }

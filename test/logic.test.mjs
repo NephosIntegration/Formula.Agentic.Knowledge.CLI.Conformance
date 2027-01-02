@@ -57,9 +57,9 @@ test("report uses one occurrence list for policy and preserves complete-state ex
   const evidence = {
     scope: { kind: "LOCAL_BASE", description: "Synthetic scope" },
     findings: [{ key: "structure", message: "Synthetic violation" }],
-    lintRequested: false, limitations: [],
+    lintRequested: false, limitations: [], assessed: { fak: true, okf: true },
   };
-  const complete = () => evaluate(evidence, "test", true).summary;
+  const complete = () => evaluate(evidence, "test").summary;
   evidence.policy = selectPolicy("STRICT", false, undefined, evidence.findings);
   assert.equal(complete().exitCode, 1);
   evidence.policy = selectPolicy("EXPLICIT", false, {
@@ -91,8 +91,9 @@ test("finished normative work still requires evidence for a conformant summary",
     findings: [],
     lintRequested: false,
     limitations: [],
+    assessed: { fak: true, okf: true },
   };
-  assert.equal(evaluate(evidence, "test", true).summary.conformance, "CONFORMANT");
+  assert.equal(evaluate(evidence, "test").summary.conformance, "CONFORMANT");
 
   // Each case isolates one prerequisite so that normativeComplete alone
   // cannot make the final report conformant.
@@ -105,13 +106,13 @@ test("finished normative work still requires evidence for a conformant summary",
   };
   for (const [reason, gap] of Object.entries(gaps)) {
     const partial = { ...evidence, ...gap };
-    const { complete, conformance, policyPassed, exitCode } = evaluate(partial, "test", true).summary;
+    const { complete, conformance, policyPassed, exitCode } = evaluate(partial, "test").summary;
     assert.deepEqual({ complete, conformance, policyPassed, exitCode }, {
       complete: false, conformance: "UNDETERMINED", policyPassed: false, exitCode: 2,
     }, reason);
 
     partial.findings = [...partial.findings, { key: "structure", message: "Established violation" }];
-    const withViolation = evaluate(partial, "test", true).summary;
+    const withViolation = evaluate(partial, "test").summary;
     assert.equal(withViolation.conformance, "NONCONFORMANT", reason);
     assert.equal(withViolation.complete, false, reason);
     assert.equal(withViolation.policyPassed, false, reason);
@@ -224,4 +225,24 @@ validate: {suppress: [${diagnostics.okfUri.code}]}`);
     t.mock.restoreAll();
     syncBuiltinESMExports();
   }
+});
+
+test("capabilities retain independent evidence and an unstarted stage cannot complete", () => {
+  const evidence = {
+    scope: { kind: "LOCAL_BASE", description: "Synthetic scope" },
+    policy: selectPolicy("STRICT", false, undefined, []),
+    findings: [], lintRequested: false,
+    assessed: { fak: true, okf: true },
+    limitations: [{ capability: "FAK", reason: "Reverse designation is unconfirmed" }],
+  };
+  let result = evaluate(evidence, "test");
+  assert.equal(result.capabilities.fak.status, "UNCONFIRMED");
+  assert.equal(result.capabilities.okf.status, "COMPLETE");
+  assert.equal(result.summary.exitCode, 2);
+  evidence.limitations = [];
+  evidence.assessed.okf = false;
+  result = evaluate(evidence, "test");
+  assert.equal(result.capabilities.fak.status, "COMPLETE");
+  assert.equal(result.capabilities.okf.status, "UNCONFIRMED");
+  assert.equal(result.summary.conformance, "UNDETERMINED");
 });

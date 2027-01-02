@@ -1,0 +1,48 @@
+{
+  "toolVersion": "0.0.0-foundation",
+  "reportVersion": "0.1.0-draft.1",
+  "scope": {
+    "kind": "LOCAL_BASE",
+    "description": "The selected local base, its declared catalog, and applicable managed-source relationships. Reference and redirect target resolution is outside scope.",
+    "basePath": "."
+  },
+  "specification": {
+    "contractVersion": "0.1.0-draft.1",
+    "sourceRevision": "2f1719c4ef6b740ec09335633ca76e1d126ebd4a",
+    "okfRevision": "dfef2d1572aba0f9a1b7d305f6cf02836b62cce1"
+  },
+  "policy": {
+    "mode": "EMBEDDED",
+    "failOnWarnings": false
+  },
+  "lintRequested": false,
+  "capabilities": {
+    "fak": {
+      "status": "COMPLETE"
+    },
+    "okf": {
+      "status": "COMPLETE"
+    },
+    "lint": {
+      "status": "NOT_REQUESTED",
+      "reason": "The invocation did not select lint."
+    }
+  },
+  "limitations": [],
+  "occurrences": [],
+  "summary": {
+    "complete": true,
+    "conformance": "CONFORMANT",
+    "policyPassed": true,
+    "exitCode": 0,
+    "total": {
+      "detected": 0,
+      "suppressed": 0,
+      "reported": 0
+    },
+    "byType": {},
+    "byCategory": {},
+    "bySeverity": {},
+    "byCode": {}
+  }
+}

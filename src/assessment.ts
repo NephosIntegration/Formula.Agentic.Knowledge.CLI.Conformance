@@ -211,6 +211,8 @@ function inspectManifest(root: string, sourceRoot: string | undefined, evidence:
   }
   if (parsed.syntaxInvalid || parsed.logicalInvalid) {
     add(evidence, "yaml", "Check knowledge.md for valid YAML 1.2 Core frontmatter with unique string keys and finite, acyclic logical values.");
+    evidence.limitations.push({ capability: "FAK", reason: "Invalid manifest metadata leaves dependent checks unconfirmed.", location: manifestLocation });
+    evidence.limitations.push({ capability: "OKF", reason: "Invalid manifest metadata leaves native checks unconfirmed.", location: manifestLocation });
   }
   if (parsed.precisionUnconfirmed) {
     add(evidence, "precision", "A YAML number exceeds the available range or precision. Checks that need its exact value remain unconfirmed.");
@@ -220,6 +222,7 @@ function inspectManifest(root: string, sourceRoot: string | undefined, evidence:
     const declaration = parsed.mapping[marker];
     if (isMapping(declaration) && evidence.specification?.contractVersion === contract.contractVersion) {
       assessCatalog(root, manifestPath, declaration, evidence, budget, sourceRoot);
+      evidence.assessed = { fak: true, okf: true };
     } else {
       evidence.limitations.push({ capability: "FAK", reason: "Catalog assessment requires a supported manifest declaration." });
     }
@@ -365,15 +368,10 @@ export function assess(invocation: Invocation, evidence: Evidence): void {
     evidence.limitations.push({ capability: "INVOCATION", reason: "The selected local base could not be established." });
     return;
   }
-  evidence.limitations.push(
-    { capability: "FAK", reason: "Selected-base FAK completion is not yet derived from the assessed evidence." },
-    { capability: "OKF", reason: "Applicable OKF completion is not yet derived from the assessed evidence." },
-  );
   if (evidence.specification?.contractVersion !== contract.contractVersion) {
     evidence.limitations.push({ capability: "FAK", reason: "Catalog and managed-source assessment need supported manifest evidence." });
   }
-  const blocking = evidence.findings.find(({ key }) => ["manifestEntry", "read", "precision", "assets", "unsupported"].includes(key));
-  if (blocking) {
+  for (const blocking of evidence.findings.filter(({ key }) => ["manifestEntry", "read", "precision", "assets", "unsupported"].includes(key))) {
     evidence.limitations.unshift(
       { capability: "FAK", reason: blocking.message, ...(blocking.location && { location: blocking.location }) },
     );
