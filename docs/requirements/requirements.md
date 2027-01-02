@@ -265,7 +265,7 @@ Scenario: Suppressed violation does not restore lint eligibility
   And skipped lint scope is disclosed
 ```
 
-Increment 04 uses the founder-approved whole-base gate. Artifact-level eligibility remains a future consideration under CLI-D003. The two initial checks and all deferred candidate dispositions are recorded in the [Increment 04 design](../../openspec/changes/increment-04-optional-linting/design.md#candidate-dispositions). Diagnostic classification follows the applicable upstream contract version.
+Increment 04 uses the founder-approved whole-base gate. Artifact-level eligibility remains a future consideration under CLI-D003. The two initial checks and all deferred candidate dispositions are recorded in the [Increment 04 design](../../openspec/changes/archive/2027-01-02-increment-04-optional-linting/design.md#candidate-dispositions). Diagnostic classification follows the applicable upstream contract version.
 
 ## Local policy and diagnostics — UC-003 (CLI-D009–016, D019, D025–030)
 

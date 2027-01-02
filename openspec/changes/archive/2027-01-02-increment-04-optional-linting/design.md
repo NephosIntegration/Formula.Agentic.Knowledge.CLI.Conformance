@@ -20,7 +20,7 @@ Collect only the facts needed by these rules from existing validated metadata an
 | Index section without entries | Include. Use the existing section and Markdown list-link evidence in an established OKF index. Suggest adding navigation entries when material is available. |
 | Multiple spellings of a managed destination | Defer. Cross-relationship comparison and remediation need separate handling for valid aliases and shared sources. |
 
-Preserve the [original inventory](../archive/2026-12-31-increment-03-normative-coverage-and-assessment-completion/lint-candidates.md) and link these dispositions from the roadmap and assessment matrix through archival. Ungrouped index entries and competing computation forms remain in their existing normative paths.
+Preserve the [original inventory](../2026-12-31-increment-03-normative-coverage-and-assessment-completion/lint-candidates.md) and link these dispositions from the roadmap and assessment matrix through archival. Ungrouped index entries and competing computation forms remain in their existing normative paths.
 
 ## Policy and report
 
