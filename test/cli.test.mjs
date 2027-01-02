@@ -1951,14 +1951,16 @@ test("LINT-013: verbose detections stream during assessment and preserve final s
   // Record actual file opens inside the fixture in the same stderr stream.
   // A detection before a subsequent read proves it was emitted during
   // assessment. Comparing traces also detects file reads added by lint.
+  // Use the same native root spelling as the CLI for Windows path aliases.
   const traceReads = `
     import fs from "node:fs";
     import { syncBuiltinESMExports } from "node:module";
     import { isAbsolute, relative, sep } from "node:path";
+    const root = fs.realpathSync.native(process.cwd());
     const open = fs.openSync;
     fs.openSync = (path, ...args) => {
       if (typeof path === "string") {
-        const display = relative(process.cwd(), path);
+        const display = relative(root, path);
         if (display && !isAbsolute(display) && display.split(sep)[0] !== "..") {
           process.stderr.write("READ " + display.split(sep).join("/") + "\\n");
         }
@@ -1985,8 +1987,8 @@ test("LINT-013: verbose detections stream during assessment and preserve final s
   const report = JSON.parse(verbose.stdout);
   assert.ok(validate(report), JSON.stringify(validate.errors));
   assert.ok(report.occurrences.some(({ code, suppressed }) => code === diagnostics.lintDateOnly.code && suppressed));
-  const reads = (result) => result.stderr.match(/^READ .+$/gmu);
-  assert.ok(reads(plain).includes("READ docs/source.md"));
+  const reads = (result) => result.stderr.match(/^READ .+$/gmu) ?? [];
+  assert.ok(reads(plain).includes("READ docs/source.md"), plain.stderr);
   assert.deepEqual(reads(verbose), reads(plain));
 
   const normPolicy = `  attributes:\n    fak-conform:\n      validate:\n        suppress: [${diagnostics.structure.code}]`;
