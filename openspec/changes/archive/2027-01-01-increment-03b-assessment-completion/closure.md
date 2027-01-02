@@ -1,0 +1,7 @@
+# Increment 03B closure
+
+The founder approved implementation commit `193b9e5` for PR #15 and authorized specification synchronization and archival. This closure is documentation-only and awaits founder merge.
+
+Founder-reported local Windows acceptance ran 73 regression tests: 73 passed, none failed, and three file-symlink fixtures were skipped after EPERM was independently demonstrated. All seven actual NTFS permission-denial fixtures, directory junction and hard-link fixtures passed. Strict OpenSpec validation passed. Both actual FAK repositories reported CONFORMANT, complete, policy passed, exit 0 and zero diagnostics, with terminal/JSON agreement. Installed-package verification passed after refreshing npm registry metadata; stale cached metadata is the inferred cause of the earlier ETARGET, not a demonstrated distribution defect.
+
+The founder accepted the remaining Windows file-symlink verification limitation without further MVP investigation. The Windows results above are founder-reported; exact local runtime and platform versions were not supplied. See [design evidence](design.md#implementation-evidence) for local Linux, CI and coverage trace. The founder's separate adopter and disposable practice bases were not rerun in Cloud; the two actual repositories were independently assessed locally. Zero findings alone do not prove coverage. Existing timestamp occurrence uncertainty, deferred lint, other-base inquiry and other approved boundaries remain unchanged. Final closure CI is recorded in PR #15.

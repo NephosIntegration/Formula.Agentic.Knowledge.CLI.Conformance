@@ -25,7 +25,7 @@ Map the archived inventory dispositions to focused fixtures, including malformed
 
 ## Implementation evidence
 
-Existing [coverage inventory](../archive/2026-12-31-increment-03-normative-coverage-and-assessment-completion/coverage.md) maps pinned clauses and deferred/N/A dispositions to named maintained scenarios and fixtures; 03A closure records its verified implementation. The new INC03 CLI fixtures exercise the six outcome rows and schema/terminal agreement. Existing CAT/MSI and native OKF fixtures retain coverage of local roles, invalid versus unavailable inputs, encoding, conditional metadata, reserved files, scope and independent findings; installed-package checks exercise both plain and opaque-selection success without network access.
+Existing [coverage inventory](../2026-12-31-increment-03-normative-coverage-and-assessment-completion/coverage.md) maps pinned clauses and deferred/N/A dispositions to named maintained scenarios and fixtures; 03A closure records its verified implementation. The new INC03 CLI fixtures exercise the six outcome rows and schema/terminal agreement. Existing CAT/MSI and native OKF fixtures retain coverage of local roles, invalid versus unavailable inputs, encoding, conditional metadata, reserved files, scope and independent findings; installed-package checks exercise both plain and opaque-selection success without network access.
 
 Local dogfooding assessed both the CLI repository and the separately selected local upstream FAK base: each reported CONFORMANT, complete and policy passed, exit 0, with zero findings. These results do not establish coverage by themselves. The pinned comparator was not rerun. Cross-platform evidence and any unavailable permission or alias setup must be recorded at review.
 

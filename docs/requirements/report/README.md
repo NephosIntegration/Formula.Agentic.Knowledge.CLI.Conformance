@@ -10,7 +10,7 @@ tags:
 
 # Proposed JSON assessment report 0.1.0-draft.1
 
-The [schema](report.schema.json) is an independently versioned proposal under CLI-D022. It is a local Draft 2020-12 document. It describes final stdout in JSON mode. The implementation emits this draft shape and derives completion from required evidence. The [03B change](../../../openspec/changes/increment-03b-assessment-completion/proposal.md) is under review. Future CLI-D021 verbose pre-policy events remain outside this final stdout contract.
+The [schema](report.schema.json) is an independently versioned proposal under CLI-D022. It is a local Draft 2020-12 document. It describes final stdout in JSON mode. The implementation emits this draft shape and derives completion from required evidence. The [03B change](../../../openspec/changes/archive/2027-01-01-increment-03b-assessment-completion/proposal.md) is archived after founder implementation approval; PR #15 awaits merge. Future CLI-D021 verbose pre-policy events remain outside this final stdout contract.
 
 | Section | Meaning |
 |---|---|

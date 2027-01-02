@@ -10,7 +10,7 @@ tags:
 
 # Specification-to-assessment matrix
 
-Review with the [approved immutable baseline and scope](../planning/implementation-proposal.md#supported-specification-baseline). This matrix groups related checks by evidence and outcome. The [Increment 03 clause inventory](../../openspec/changes/archive/2026-12-31-increment-03-normative-coverage-and-assessment-completion/coverage.md) records the merged baseline through 02B and CLI-D030 and the implemented Increment 03A behavior under review in PR #13. Increment 03B evidence-derived completion is under review in PR #15. The report summarizes assessment capabilities and diagnostic occurrences. It does not require a runtime check ledger.
+Review with the [approved immutable baseline and scope](../planning/implementation-proposal.md#supported-specification-baseline). This matrix groups related checks by evidence and outcome. The [Increment 03 clause inventory](../../openspec/changes/archive/2026-12-31-increment-03-normative-coverage-and-assessment-completion/coverage.md) records the merged baseline through 02B and CLI-D030 and the implemented and merged Increment 03A behavior. Increment 03B evidence-derived completion is approved and archived in PR #15, pending merge. The report summarizes assessment capabilities and diagnostic occurrences. It does not require a runtime check ledger.
 
 | FAK / OKF reference | Scope and evidence | Intended assessment and unavailable evidence | Scenario or coverage |
 |---|---|---|---|
@@ -30,7 +30,7 @@ The detailed inventory traces implemented 03A checks and the remaining applicabi
 
 ## Implemented Increment 03A evidence
 
-These rows describe the active PR #13 implementation and its executable fixtures. They do not establish merged status or a completed whole-base assessment.
+These rows describe Increment 03A implementation and its executable fixtures; 03B completion is recorded separately in its archive.
 
 | Obligation | Implementation and current evidence | Remaining scope |
 |---|---|---|
