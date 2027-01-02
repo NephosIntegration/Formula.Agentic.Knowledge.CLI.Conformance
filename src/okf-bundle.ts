@@ -4,7 +4,7 @@
  * Bundle evidence informs eligibility and reserved roles, never FAK membership.
  */
 import { basename, dirname, join } from "node:path";
-import type { Artifact, DiagnosticKey } from "./diagnostics.js";
+import { recordFinding, type Artifact, type DiagnosticKey } from "./diagnostics.js";
 import { InputError, readResolvedFile, resolveLocal } from "./local-input.js";
 import { assessReservedBody, okfGap, readMarkdownBody, type MarkdownBudget } from "./okf-assessment.js";
 import type { Evidence } from "./report.js";
@@ -56,7 +56,7 @@ export function inspectBundles(
   }
 
   function invalid(key: DiagnosticKey, message: string, location?: Artifact): void {
-    evidence.findings.push({ key, message, ...(location && { location }) });
+    recordFinding(evidence, { key, message, ...(location && { location }) });
   }
 
   function inspectLog(directory: string): void {

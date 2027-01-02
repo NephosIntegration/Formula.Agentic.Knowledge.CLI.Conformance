@@ -6,6 +6,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { diagnostics } from "../dist/diagnostics.js";
+import { assessLint } from "../dist/lint.js";
 import { selectPolicy } from "../dist/policy.js";
 import { evaluate } from "../dist/report.js";
 import { parseBoundedYaml, unavailableNumber } from "../dist/yaml-input.js";
@@ -60,11 +61,11 @@ test("report uses one occurrence list for policy and preserves complete-state ex
     lintRequested: false, limitations: [], assessed: { fak: true, okf: true },
   };
   const complete = () => evaluate(evidence, "test").summary;
-  evidence.policy = selectPolicy("STRICT", false, undefined, evidence.findings);
+  evidence.policy = selectPolicy("STRICT", false, undefined, evidence);
   assert.equal(complete().exitCode, 1);
   evidence.policy = selectPolicy("EXPLICIT", false, {
     validate: { suppress: [diagnostics.structure.code] },
-  }, evidence.findings);
+  }, evidence);
   assert.equal(complete().conformance, "NONCONFORMANT");
   assert.equal(complete().exitCode, 0);
 
@@ -73,13 +74,13 @@ test("report uses one occurrence list for policy and preserves complete-state ex
     evidence.findings.length = 0;
     evidence.policy = selectPolicy("EMBEDDED", gate, {
       common: { suppress: ["FAK-COMMON-ADVISORY-UNREGISTERED"] },
-    }, evidence.findings);
+    }, evidence);
     assert.equal(complete().exitCode, gate ? 1 : 0);
   }
   evidence.findings.length = 0;
   evidence.policy = selectPolicy("EMBEDDED", true, {
     common: { suppress: ["FAK-COMMON-ADVISORY-UNREGISTERED", diagnostics.unknownSuppression.code] },
-  }, evidence.findings);
+  }, evidence);
   assert.equal(complete().total.suppressed, 1);
   assert.equal(complete().exitCode, 0);
 });
@@ -87,7 +88,7 @@ test("report uses one occurrence list for policy and preserves complete-state ex
 test("finished normative work still requires evidence for a conformant summary", () => {
   const evidence = {
     scope: { kind: "LOCAL_BASE", description: "Synthetic scope" },
-    policy: selectPolicy("STRICT", false, undefined, []),
+    policy: selectPolicy("STRICT", false, undefined, { findings: [] }),
     findings: [],
     lintRequested: false,
     limitations: [],
@@ -230,7 +231,7 @@ validate: {suppress: [${diagnostics.okfUri.code}]}`);
 test("capabilities retain independent evidence and an unstarted stage cannot complete", () => {
   const evidence = {
     scope: { kind: "LOCAL_BASE", description: "Synthetic scope" },
-    policy: selectPolicy("STRICT", false, undefined, []),
+    policy: selectPolicy("STRICT", false, undefined, { findings: [] }),
     findings: [], lintRequested: false,
     assessed: { fak: true, okf: true },
     limitations: [{ capability: "FAK", reason: "Reverse designation is unconfirmed" }],
@@ -245,4 +246,30 @@ test("capabilities retain independent evidence and an unstarted stage cannot com
   assert.equal(result.capabilities.fak.status, "COMPLETE");
   assert.equal(result.capabilities.okf.status, "UNCONFIRMED");
   assert.equal(result.summary.conformance, "UNDETERMINED");
+});
+
+test("LINT-012: an interrupted eligible pass retains completed validation and reliable lint detections", () => {
+  const evidence = {
+    scope: { kind: "LOCAL_BASE", description: "Synthetic scope" },
+    policy: selectPolicy("STRICT", false, undefined, { findings: [] }),
+    findings: [], limitations: [], lintRequested: true, assessed: { fak: true, okf: true },
+  };
+  // Interrupt the pass after a reliable finding without needing to exhaust
+  // resources or change the normative fixture and its availability.
+  const candidates = {
+    *[Symbol.iterator]() {
+      yield { kind: "emptyIndex", location: { path: "index.md" } };
+      throw new Error("Synthetic lint interruption");
+    },
+  };
+  assessLint(evidence, candidates);
+  const report = evaluate(evidence, "test");
+  assert.deepEqual(
+    [report.summary.conformance, report.summary.complete, report.summary.policyPassed, report.summary.exitCode],
+    ["CONFORMANT", false, false, 2],
+  );
+  assert.deepEqual(Object.values(report.capabilities).map(({ status }) => status),
+    ["COMPLETE", "COMPLETE", "UNCONFIRMED"]);
+  assert.deepEqual(report.limitations, [{ capability: "LINT", reason: report.capabilities.lint.reason }]);
+  assert.equal(report.occurrences[0].code, diagnostics.lintEmptyIndex.code);
 });

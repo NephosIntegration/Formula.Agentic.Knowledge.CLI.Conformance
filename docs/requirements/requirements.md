@@ -242,38 +242,30 @@ Verify path spelling, linked and unresolved destinations, ordinary permission fa
 
 ```gherkin
 Scenario: Validation alone
-  Given a conformant catalog entry lacks helpful Markdown navigation
+  Given a conformant base has an established OKF index without navigation entries
   When fak-conform executes without --lint
-  Then no violation is reported solely for that advisory concern
+  Then the assessment produces no lint occurrence
 
 Scenario: Lint is additive
-  Given an eligible conformant entry has a quality concern
+  Given an eligible conformant base has a quality concern
   And an applicable built-in lint rule exists
   When fak-conform --lint executes
   Then normative validation is performed
   And the rule's advisory finding does not change normative conformance
 
-Scenario: Preferred artifact-level gating
-  Given artifact A satisfies applicable normative checks and dependencies
-  And artifact B has a normative violation
-  And the implementation selects artifact-level gating
+Scenario: Whole-base MVP gating
+  Given required validation fails or cannot complete anywhere in the selected base
   When fak-conform --lint executes
-  Then A is eligible for lint and B is not
-
-Scenario: Permitted whole-base MVP fallback
-  Given the implementation chooses whole-base gating
-  And required validation fails or cannot complete
-  When fak-conform --lint executes
-  Then lint is skipped and that limitation is disclosed
+  Then lint is skipped for the whole base and the reason is disclosed
 
 Scenario: Suppressed violation does not restore lint eligibility
   Given a normative violation affecting an artifact is suppressed
   When fak-conform --lint executes
-  Then its normative violation still prevents the affected lint eligibility
+  Then its normative violation still prevents whole-base lint eligibility
   And skipped lint scope is disclosed
 ```
 
-Choose the gating strategy during implementation design; do not require both alternatives to be implemented. Lint rules becoming normative later are classified by the applicable upstream version, not retroactively.
+Increment 04 uses the founder-approved whole-base gate. Artifact-level eligibility remains a future consideration under CLI-D003. The two initial checks and all deferred candidate dispositions are recorded in the [Increment 04 design](../../openspec/changes/increment-04-optional-linting/design.md#candidate-dispositions). Diagnostic classification follows the applicable upstream contract version.
 
 ## Local policy and diagnostics — UC-003 (CLI-D009–016, D019, D025–030)
 
@@ -324,7 +316,7 @@ Scenario: Source cannot self-suppress
   When the tool assesses a relationship to that source
   Then the source declaration has no suppression authority
 
-Scenario: Relationship-specific policy
+Scenario: Relationship-specific policy (deferred)
   Given entries A and B designate the same source with an applicable finding
   And entry A suppresses that finding and entry B does not
   When a complete assessment evaluates policy
@@ -362,7 +354,7 @@ Scenario: Incomplete with a known violation
   Then conformance is NONCONFORMANT and exitCode is 2
 ```
 
-Warning gates include VALIDATE, LINT and COMMON warning origins; suppression does not mutate severity. Known code with zero detected occurrences is valid; an unknown advisory may itself be suppressed. Invalid syntax versus unregistered identifiers remains to finalize.
+Warning gates include VALIDATE, LINT and COMMON warning origins; suppression does not mutate severity. Known code with zero detected occurrences is valid; an unknown advisory may itself be suppressed. Malformed identifiers invalidate effective configuration. Well-formed unregistered identifiers produce the COMMON advisory warning.
 
 ## Reporting and diagnostic identity — UC-004 (CLI-D013–022, D030, D033–034)
 
@@ -388,7 +380,7 @@ Scenario: Shared summary and JSON evidence
 Scenario: Verbose JSON stream separation
   Given an occurrence is detected and later suppressed
   When fak-conform --json --verbose executes
-  Then stderr may show it as DETECTED before policy
+  Then stderr shows it as DETECTED during assessment before suppression is applied
   And stdout contains the final JSON report without verbose messages
   And final details identify suppression and exit is unaffected by verbosity
 

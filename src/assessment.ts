@@ -8,11 +8,11 @@ import { isAbsolute, resolve } from "node:path";
 import { assessCatalog } from "./catalog-assessment.js";
 import type { ErrorObject } from "ajv";
 import { contract, loadManifestValidator } from "./contract.js";
-import { type DiagnosticKey } from "./diagnostics.js";
+import { recordFinding, type DiagnosticKey } from "./diagnostics.js";
 import { InputError, readConfigBytes, readManifest, selectDirectory } from "./local-input.js";
 import { assessOkfConcept, markdownBudget, readConcept } from "./okf-assessment.js";
 import { limits, type MarkdownLimits } from "./limits.js";
-import { selectPolicy, type Policy } from "./policy.js";
+import { policySections, selectPolicy, type Policy } from "./policy.js";
 import type { Evidence } from "./report.js";
 import {
   decodeConfig, isMapping, parseBoundedYaml, unavailableNumber, unknownValue,
@@ -42,7 +42,7 @@ const semver = new RegExp(
 
 /** Record a manifest fact or condition and attach the safe fixed locator. */
 function add(evidence: Evidence, key: DiagnosticKey, message: string): void {
-  evidence.findings.push({ key, message, location: manifestLocation });
+  recordFinding(evidence, { key, message, location: manifestLocation });
 }
 
 /** Short public scope display excludes absolute, control and escaping paths. */
@@ -264,8 +264,8 @@ function loadOperatorConfiguration(path: string, gate: boolean, evidence: Eviden
     if (!data || parsed.syntaxInvalid || parsed.logicalInvalid || parsed.incomplete || parsed.precisionUnconfirmed) {
       return { markdown: blockedMarkdown, reason: "The operator configuration must be a readable YAML 1.2 mapping within processing limits." };
     }
-    if (Object.keys(data).some((key) => !["common", "validate", "limits"].includes(key))) {
-      return { markdown: blockedMarkdown, reason: "Operator configuration permits only common, validate and limits sections." };
+    if (Object.keys(data).some((key) => key !== "limits" && !policySections.includes(key))) {
+      return { markdown: blockedMarkdown, reason: "Operator configuration permits only common, validate, lint and limits sections." };
     }
     const configured = data.limits;
     const markdown: MarkdownLimits = {
@@ -287,14 +287,14 @@ function loadOperatorConfiguration(path: string, gate: boolean, evidence: Eviden
       }
     }
     // Keep resource selection out of suppression policy. The same parsed
-    // mapping supplies both namespaces, and policy is evaluated only once.
+    // mapping supplies both kinds of configuration. Evaluate policy once.
     const policyData: Mapping = Object.create(null);
-    for (const key of ["common", "validate"]) {
+    for (const key of policySections) {
       if (data[key] !== undefined) policyData[key] = data[key];
     }
-    const policy = selectPolicy("EXPLICIT", gate, policyData, evidence.findings);
+    const policy = selectPolicy("EXPLICIT", gate, policyData, evidence);
     return policy ? { markdown, policy } :
-      { markdown: blockedMarkdown, reason: "Check the operator configuration's common.suppress and validate.suppress lists." };
+      { markdown: blockedMarkdown, reason: "Check the operator configuration's common.suppress, validate.suppress and lint.suppress lists." };
   } catch (error) {
     if (error instanceof InputError) return { markdown: blockedMarkdown, reason: `Operator configuration. ${error.message}` };
     if (error instanceof TypeError && (error as NodeJS.ErrnoException).code === "ERR_ENCODING_INVALID_ENCODED_DATA") {
@@ -311,22 +311,22 @@ function applyPolicy(
   const gate = invocation.failOnWarnings ?? false;
   let failureReason: string | undefined;
   if (invocation.strict) {
-    evidence.policy = selectPolicy("STRICT", gate, undefined, evidence.findings);
+    evidence.policy = selectPolicy("STRICT", gate, undefined, evidence);
   } else if (operator) {
     evidence.policy = operator.policy;
     failureReason = operator.reason;
   } else if (metadata) {
-    evidence.policy = selectPolicy("EMBEDDED", gate, embeddedPolicy(metadata), evidence.findings);
+    evidence.policy = selectPolicy("EMBEDDED", gate, embeddedPolicy(metadata), evidence);
   }
 
   if (!evidence.policy) {
     const reason = failureReason ?? (invocation.config !== undefined || metadata
-      ? "Check the configuration's common.suppress and validate.suppress lists. Use supported sections and eligible diagnostic identifiers."
+      ? "Check the configuration's common.suppress, validate.suppress and lint.suppress lists. Use supported sections and eligible diagnostic identifiers."
       : "Embedded configuration remains unconfirmed until the manifest can be inspected.");
     // An invalid operator file or readable embedded policy is an observed
     // config failure. A missing manifest merely leaves embedded policy unknown.
     if (invocation.config !== undefined || metadata) {
-      evidence.findings.push({ key: "config", message: reason });
+      recordFinding(evidence, { key: "config", message: reason });
     }
     evidence.limitations.push({ capability: "INVOCATION", reason });
   }
@@ -335,8 +335,7 @@ function applyPolicy(
 /**
  * Assess exactly one operator selection. A failed manifest read does not
  * erase established root scope. Limitations disclose mandatory work that
- * remains unconfirmed until assessment completion is connected in the next
- * implementation slice.
+ * remains unconfirmed. The caller runs eligible lint after policy is established.
  */
 export function assess(invocation: Invocation, evidence: Evidence): void {
   const absolute = resolve(invocation.basePath ?? ".");
@@ -357,12 +356,12 @@ export function assess(invocation: Invocation, evidence: Evidence): void {
     if (evidence.scope) {
       if (error.kind === "encoding") add(evidence, "yaml", "The manifest has invalid UTF-8.");
       add(evidence, error.kind === "manifestKind" ? "manifestEntry" : "read", error.message);
-    } else evidence.findings.push({ key: "root", message: error.message });
+    } else recordFinding(evidence, { key: "root", message: error.message });
   }
 
   if (!evidence.scope) {
     if (operator?.reason) {
-      evidence.findings.push({ key: "config", message: operator.reason });
+      recordFinding(evidence, { key: "config", message: operator.reason });
       evidence.limitations.push({ capability: "INVOCATION", reason: operator.reason });
     }
     evidence.limitations.push({ capability: "INVOCATION", reason: "The selected local base could not be established." });

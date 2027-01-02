@@ -135,6 +135,26 @@ try {
   rmSync(bundleIndex);
   writeFileSync(source, managedSource("label.manual"));
 
+  // Exercise both opt-in rules through the same installed, offline shim.
+  // The final warning gate can fail a complete conformant assessment.
+  const lintSource = markdown([
+    "type: Procedure", "x-fak-source-id: label.manual",
+    "generated: {by: fixture/generator, at: '2026-12-31'}",
+  ]);
+  const lintIndex = markdown(["okf_version: '0.3'"], "# Navigation");
+  writeFileSync(source, lintSource);
+  writeFileSync(bundleIndex, lintIndex);
+  const linted = installedReport(shim, base, "--lint", "--strict", "--fail-on-warnings");
+  assert.equal(linted.capabilities.lint.status, "COMPLETE");
+  assert.deepEqual([linted.summary.conformance, linted.summary.complete, linted.summary.policyPassed, linted.summary.exitCode],
+    ["CONFORMANT", true, false, 1]);
+  assert.deepEqual(linted.occurrences.map(({ code }) => code).sort(),
+    [diagnostics.lintDateOnly.code, diagnostics.lintEmptyIndex.code]);
+  assert.equal(readFileSync(source, "utf8"), lintSource);
+  assert.equal(readFileSync(bundleIndex, "utf8"), lintIndex);
+  rmSync(bundleIndex);
+  writeFileSync(source, managedSource("label.manual"));
+
   // MSI-006: invoke the installed CLI under the default ownership
   // convention. Only the unmatched marked source belongs in orphan findings.
   const orphanBase = join(scratch, "orphan-base");
