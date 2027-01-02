@@ -7,7 +7,7 @@ import { fstatSync, readSync } from "node:fs";
 import { constants } from "node:buffer";
 import { isIP } from "node:net";
 import { marked, type Token, type Tokens } from "marked";
-import type { Artifact, DiagnosticKey } from "./diagnostics.js";
+import { recordFinding, type Artifact, type DiagnosticKey } from "./diagnostics.js";
 import { InputError } from "./local-input.js";
 import { limits, type MarkdownLimits } from "./limits.js";
 import type { Evidence } from "./report.js";
@@ -106,7 +106,7 @@ export function okfGap(evidence: Evidence, reason: string, location?: Artifact):
 }
 
 function violation(evidence: Evidence, key: DiagnosticKey, message: string, location?: Artifact): void {
-  evidence.findings.push({ key, message, ...(location && { location }) });
+  recordFinding(evidence, { key, message, ...(location && { location }) });
 }
 
 const uriCharacters = /^[A-Za-z0-9._~:/?#[\]@!$&'()*+,;=%-]+$/u;
@@ -143,8 +143,8 @@ function dateOnly(value: string): boolean {
  * A plausible insertion remains unconfirmed: §5.7 requires an actual
  * announced occurrence, which syntax and UTC arithmetic cannot establish.
  */
-function timestamp(value: string): "valid" | "invalid" | "unconfirmed" {
-  if (dateOnly(value)) return "valid";
+function timestamp(value: string): "date-only" | "valid" | "invalid" | "unconfirmed" {
+  if (dateOnly(value)) return "date-only";
   const time = /^(\d{4}-\d{2}-\d{2})[Tt]([01]\d|2[0-3]):([0-5]\d):([0-5]\d|60)(?:\.\d+)?([Zz]|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/u.exec(value);
   if (!time || !dateOnly(time[1]!)) return "invalid";
   if (time[4] !== "60") return "valid";
@@ -174,13 +174,14 @@ function knownPresent(value: unknown): boolean {
   return !optional(value) && value !== unknownValue && value !== unavailableNumber;
 }
 
+/** Assess metadata and retain only permitted date forms needed by optional lint. */
 function reportMetadata(record: Mapping, evidence: Evidence, location?: Artifact): void {
   function checkPath(value: unknown, field: string): void {
     if (knownPresent(value) && (typeof value !== "string" || !uriReference(value))) {
       violation(evidence, "okfUri", `OKF ${field} must be a URI reference.`, location);
     }
   }
-  function checkTimestamp(value: unknown, field: string): void {
+  function checkTimestamp(value: unknown, field: string) {
     if (!knownPresent(value)) return;
     const result = typeof value === "string" ? timestamp(value) : "invalid";
     if (result === "invalid") {
@@ -188,6 +189,7 @@ function reportMetadata(record: Mapping, evidence: Evidence, location?: Artifact
     } else if (result === "unconfirmed") {
       okfGap(evidence, `OKF ${field} has plausible leap-second placement, but its actual occurrence remains unverified.`, location);
     }
+    return result;
   }
   function checkActor(value: unknown, field: string): void {
     if (knownPresent(value) && (typeof value !== "string" || !/^[^\s/:]+(?:\/[^\s]+|:.+)$/su.test(value))) {
@@ -204,14 +206,19 @@ function reportMetadata(record: Mapping, evidence: Evidence, location?: Artifact
   if (record.status === "deprecated") checkPath(record.superseded_by, "superseded_by");
   checkTimestamp(record.stale_after, "stale_after");
   checkWindow(record.usage_window);
+  let generatedDateOnly = false;
+  let verifiedDateOnly = false;
   if (isMapping(record.generated) && !optional(record.generated.by)) {
     checkActor(record.generated.by, "generated.by");
-    checkTimestamp(record.generated.at, "generated.at");
+    generatedDateOnly = checkTimestamp(record.generated.at, "generated.at") === "date-only";
   }
   for (const item of mappings(record.verified)) {
     if (optional(item.by) || optional(item.at)) continue;
     checkActor(item.by, "verified.by");
-    checkTimestamp(item.at, "verified.at");
+    if (checkTimestamp(item.at, "verified.at") === "date-only") verifiedDateOnly = true;
+  }
+  if (evidence.lintCandidates && (generatedDateOnly || verifiedDateOnly)) {
+    evidence.lintCandidates.push({ kind: "dates", generatedDateOnly, verifiedDateOnly, location });
   }
   for (const item of mappings(record.sources)) {
     if (optional(item.resource)) continue;
@@ -328,6 +335,7 @@ export function assessReservedBody(body: Body, role: "index" | "log", evidence: 
 
   let heading: string | undefined;
   let hasIndexSection = false;
+  let hasIndexEntry = false;
   let ungroupedIndexEntries = false;
   let previousDate: string | undefined;
   let invalidLog = false;
@@ -347,10 +355,16 @@ export function assessReservedBody(body: Body, role: "index" | "log", evidence: 
     }
     let link = false;
     marked.walkTokens([token], (item) => { if (item.type === "link" && item.raw.startsWith("[")) link = true; });
-    if (link && !heading) ungroupedIndexEntries = true;
+    if (link) {
+      hasIndexEntry = true;
+      if (!heading) ungroupedIndexEntries = true;
+    }
   }
   if (role === "index" && (!hasIndexSection || ungroupedIndexEntries)) {
     violation(evidence, "okfIndex", "An OKF index must have a section heading and group its entries under headings.", location);
+  }
+  if (role === "index" && hasIndexSection && !hasIndexEntry) {
+    evidence.lintCandidates?.push({ kind: "emptyIndex", location });
   }
   if (role === "log" && invalidLog) {
     violation(evidence, "okfLog", "An OKF log must group entries by ISO date with the newest dates first.", location);

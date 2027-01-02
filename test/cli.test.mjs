@@ -70,10 +70,11 @@ test("informational requests require no base and startup errors keep JSON stdout
   const help = invoke(cwd, "--help");
   assert.equal(help.status, 0);
   assert.match(help.stdout, /Usage: fak-conform/);
-  assert.doesNotMatch(help.stdout, /--lint|--verbose/);
+  assert.match(help.stdout, /--lint/u);
+  assert.match(help.stdout, /--verbose/u);
   assert.equal(invoke(cwd, "--version").status, 0);
 
-  for (const args of [["validate"], ["--lint"], ["--verbose"], ["--bogus"], ["--base-path="],
+  for (const args of [["validate"], ["lint"], ["--fix"], ["--bogus"], ["--base-path="],
     ["--source-root="], ["--strict", "--config", "private.yml"]]) {
     const report = json(cwd, ...args);
     assert.ok(hasCode(report, "invocation"));
@@ -1792,4 +1793,210 @@ test("invalid managed metadata reports its cause without inventing a processing 
     assert.deepEqual([report.summary.conformance, report.summary.complete, report.summary.policyPassed, report.summary.exitCode],
       ["NONCONFORMANT", false, false, 2]);
   }
+});
+
+/** A complete local bundle with both initial lint concerns and a populated index. */
+function lintFixture(t, extra = "") {
+  const cwd = fixture(t);
+  put(cwd, "knowledge.md", manifest({ extra }));
+  put(cwd, "catalog/card.md", managedEntry());
+  put(cwd, "docs/source.md", markdown([
+    "type: Procedure", "x-fak-source-id: source.manual",
+    "generated: {by: fixture/generator, at: '2026-12-31'}",
+    "verified: [{by: fixture/verifier, at: '2026-12-31'}, {by: fixture/verifier, at: '2027-01-01'}]",
+  ]));
+  put(cwd, "index.md", markdown(["okf_version: '0.3'"], "# Navigation\n\n- Material pending"));
+  put(cwd, "docs/index.md", "# Documents\n\n- [Source](source.md)");
+  return cwd;
+}
+
+const lintOccurrences = (report) => report.occurrences.filter(({ type }) => type === "LINT");
+const lintPolicy = (list) => `  attributes:\n    fak-conform:\n      lint:\n        suppress: ${list}`;
+
+test("LINT-001/004/005/007/008/011: opt-in checks, documented commands, policy overrides and warning exits", (t) => {
+  const cwd = lintFixture(t);
+  const snapshot = () => readdirSync(cwd, { recursive: true, withFileTypes: true })
+    .filter((item) => item.isFile())
+    .map(({ parentPath, name }) => join(parentPath, name)).sort()
+    .map((path) => [path, readFileSync(path)]);
+  const before = snapshot();
+  const baseline = json(cwd);
+  assert.equal(baseline.capabilities.lint.status, "NOT_REQUESTED");
+  assert.equal(baseline.summary.exitCode, 0);
+  assert.deepEqual(baseline.occurrences, []);
+  assert.equal(invoke(cwd).status, 0);
+
+  const linted = json(cwd, "--lint");
+  assert.equal(linted.lintRequested, true);
+  assert.equal(linted.capabilities.lint.status, "COMPLETE");
+  assert.deepEqual(
+    [linted.summary.conformance, linted.summary.complete, linted.summary.policyPassed, linted.summary.exitCode],
+    ["CONFORMANT", true, true, 0],
+  );
+  assert.deepEqual(linted.capabilities.fak, baseline.capabilities.fak);
+  assert.deepEqual(linted.capabilities.okf, baseline.capabilities.okf);
+  const concerns = lintOccurrences(linted);
+  assert.equal(concerns.length, 2);
+  assert.deepEqual(concerns.map(({ code, location, category, severity }) => [code, location.path, category, severity]).sort(), [
+    [diagnostics.lintDateOnly.code, "docs/source.md", "ADVISORY", "WARNING"],
+    [diagnostics.lintEmptyIndex.code, "index.md", "ADVISORY", "WARNING"],
+  ]);
+  assert.match(concerns.find(({ code }) => code === diagnostics.lintDateOnly.code).message,
+    /generated\.at and verified\[\]\.at.*UTC offset/u);
+  assert.match(invoke(cwd, "--lint").stdout, /Lint COMPLETE/u);
+  assert.equal(invoke(cwd, "--lint", "--strict").status, 0);
+  const gated = json(cwd, "--lint", "--fail-on-warnings");
+  assert.deepEqual([gated.summary.conformance, gated.summary.complete, gated.summary.policyPassed, gated.summary.exitCode],
+    ["CONFORMANT", true, false, 1]);
+  assert.equal(invoke(cwd, "--lint", "--fail-on-warnings").status, 1);
+  assert.deepEqual(snapshot(), before);
+
+  const codes = `[${diagnostics.lintDateOnly.code}, ${diagnostics.lintEmptyIndex.code}]`;
+  put(cwd, "knowledge.md", manifest({ extra: lintPolicy(codes) }));
+  const options = ["--lint", "--fail-on-warnings"];
+  const embedded = json(cwd, ...options);
+  assert.equal(embedded.summary.exitCode, 0);
+  assert.deepEqual(embedded.summary.total, { detected: 2, suppressed: 2, reported: 0 });
+  assert.ok(lintOccurrences(embedded).every(({ suppressed, severity }) => suppressed && severity === "WARNING"));
+  assert.doesNotMatch(invoke(cwd, ...options).stdout, /FAK-LINT-ADVISORY/u);
+  for (const override of [["--strict"], ["--config", put(cwd, "policy.yml", "{}")]]) {
+    const result = json(cwd, ...options, ...override);
+    assert.equal(result.summary.conformance, embedded.summary.conformance);
+    assert.equal(result.summary.exitCode, 1);
+    assert.deepEqual(result.summary.total, { detected: 2, suppressed: 0, reported: 2 });
+  }
+  const explicit = put(cwd, "policy.yml", `lint: {suppress: ${codes}}`);
+  assert.equal(json(cwd, ...options, "--config", explicit).summary.total.suppressed, 2);
+  assert.equal(json(cwd, "--config", explicit).summary.exitCode, 0);
+});
+
+test("LINT-002/003: whole-base gating preserves suppressed violations and independent incomplete evidence", (t) => {
+  const cwd = lintFixture(t);
+  put(cwd, "catalog/card.md", managedEntry().replace("title: A catalog entry", "title: ''"));
+  const config = put(cwd, "policy.yml", `validate: {suppress: [${diagnostics.entryRecord.code}]}`);
+  const suppressed = json(cwd, "--lint", "--config", config);
+  assert.equal(suppressed.capabilities.lint.status, "NOT_APPLICABLE");
+  assert.match(suppressed.capabilities.lint.reason, /normative violation/u);
+  assert.match(invoke(cwd, "--lint", "--config", config).stdout, /Lint NOT_APPLICABLE/u);
+  assert.deepEqual([suppressed.summary.conformance, suppressed.summary.complete, suppressed.summary.exitCode],
+    ["NONCONFORMANT", true, 0]);
+  assert.ok(suppressed.occurrences.some(({ code, suppressed }) => code === diagnostics.entryRecord.code && suppressed));
+  assert.deepEqual(lintOccurrences(suppressed), []);
+
+  const narrowed = ["--lint", "--source-root", "docs", "--config", config];
+  const mixed = json(cwd, ...narrowed);
+  assert.equal(mixed.capabilities.lint.status, "NOT_APPLICABLE");
+  assert.match(mixed.capabilities.lint.reason, /incomplete/u);
+  assert.deepEqual([mixed.summary.conformance, mixed.summary.complete, mixed.summary.exitCode],
+    ["NONCONFORMANT", false, 2]);
+  assert.ok(hasCode(mixed, "entryRecord"));
+  assert.deepEqual(lintOccurrences(mixed), []);
+  put(cwd, "catalog/card.md", managedEntry());
+  const incomplete = json(cwd, ...narrowed);
+  assert.deepEqual([incomplete.summary.conformance, incomplete.summary.complete, incomplete.summary.exitCode],
+    ["UNDETERMINED", false, 2]);
+  assert.equal(incomplete.capabilities.lint.status, "NOT_APPLICABLE");
+});
+
+test("LINT-004/005/006: ordinary indexes and absent, ignored or precise timestamps add no advice", (t) => {
+  const cwd = fixture(t);
+  put(cwd, "knowledge.md", manifest());
+  put(cwd, "index.md", "# Ordinary notes");
+  put(cwd, "catalog/card.md", managedEntry());
+  put(cwd, "docs/source.md", markdown([
+    "type: Procedure", "x-fak-source-id: source.manual",
+    "generated: {at: '2026-12-31'}",
+    "verified: [{at: '2026-12-31'}, {by: fixture/verifier, at: '2026-12-31T15:12:00+01:00'}]",
+    "stale_after: '2026-12-31'",
+  ]));
+  for (const extra of [undefined, markdown(["okf_version: '0.3'"], "# Navigation\n\n- [Source](docs/source.md)")]) {
+    if (extra) put(cwd, "index.md", extra);
+    const report = json(cwd, "--lint");
+    assert.equal(report.capabilities.lint.status, "COMPLETE");
+    assert.equal(report.summary.complete, true);
+    assert.equal(report.summary.exitCode, 0);
+    assert.deepEqual(report.occurrences, []);
+  }
+});
+
+test("LINT-009/010: lint policy validation respects request, namespaces and precedence", (t) => {
+  const cwd = lintFixture(t);
+  for (const list of ["[invalid]", `[${diagnostics.structure.code}]`, `[${diagnostics.internal.code}]`]) {
+    put(cwd, "knowledge.md", manifest({ extra: lintPolicy(list) }));
+    assert.equal(json(cwd).summary.exitCode, 0);
+    const report = json(cwd, "--lint");
+    assert.equal(report.summary.exitCode, 2);
+    assert.ok(hasCode(report, "config"));
+    assert.equal(report.policy, undefined);
+    assert.equal(report.capabilities.lint.status, "NOT_APPLICABLE");
+    assert.equal(json(cwd, "--lint", "--strict").summary.exitCode, 0);
+    const explicit = put(cwd, "explicit.yml", `lint: {suppress: ${list}}`);
+    assert.ok(hasCode(json(cwd, "--config", explicit), "config"));
+  }
+  put(cwd, "knowledge.md", manifest({ extra: lintPolicy("[FAK-LINT-ADVISORY-FUTURE_RULE]") }));
+  assert.ok(!hasCode(json(cwd), "unknownSuppression"));
+  assert.ok(hasCode(json(cwd, "--lint"), "unknownSuppression"));
+  const unknown = json(cwd, "--lint", "--fail-on-warnings");
+  assert.equal(unknown.summary.exitCode, 1);
+  assert.equal(unknown.capabilities.lint.status, "COMPLETE");
+  assert.ok(unknown.occurrences.some(({ type, code, severity }) =>
+    type === "COMMON" && code === diagnostics.unknownSuppression.code && severity === "WARNING"));
+  const noCandidates = fixture(t);
+  put(noCandidates, "knowledge.md", manifest({ extra: lintPolicy(`[${diagnostics.lintDateOnly.code}]`) }));
+  assert.deepEqual(json(noCandidates, "--lint").occurrences, []);
+});
+
+test("LINT-013: verbose detections stream during assessment and preserve final stdout, policy and read scope", (t) => {
+  const cwd = lintFixture(t, lintPolicy(`[${diagnostics.lintDateOnly.code}]`));
+  // Record actual file opens inside the fixture in the same stderr stream.
+  // A detection before a subsequent read proves it was emitted during
+  // assessment. Comparing traces also detects file reads added by lint.
+  // Use the same native root spelling as the CLI for Windows path aliases.
+  const traceReads = `
+    import fs from "node:fs";
+    import { syncBuiltinESMExports } from "node:module";
+    import { isAbsolute, relative, sep } from "node:path";
+    const root = fs.realpathSync.native(process.cwd());
+    const open = fs.openSync;
+    fs.openSync = (path, ...args) => {
+      if (typeof path === "string") {
+        const display = relative(root, path);
+        if (display && !isAbsolute(display) && display.split(sep)[0] !== "..") {
+          process.stderr.write("READ " + display.split(sep).join("/") + "\\n");
+        }
+      }
+      return open(path, ...args);
+    };
+    syncBuiltinESMExports();
+  `;
+  const traced = (...args) => {
+    const result = spawnSync(process.execPath, [
+      "--import", `data:text/javascript,${encodeURIComponent(traceReads)}`, cli, ...args, "--json",
+    ], { cwd, encoding: "utf8", timeout: 10_000, env: { ...process.env, NODE_OPTIONS: "" } });
+    assert.ifError(result.error);
+    assert.equal(result.signal, null);
+    return result;
+  };
+  const plain = traced();
+  const verbose = traced("--lint", "--verbose");
+  const unobserved = invoke(cwd, "--lint", "--json");
+  assert.equal(verbose.stdout, unobserved.stdout);
+  assert.equal(verbose.status, unobserved.status);
+  assert.match(verbose.stderr, /^PROGRESS .+/mu);
+  assert.match(verbose.stderr, new RegExp(`^DETECTED ${diagnostics.lintDateOnly.code} \\(docs/source\\.md\\)`, "mu"));
+  const report = JSON.parse(verbose.stdout);
+  assert.ok(validate(report), JSON.stringify(validate.errors));
+  assert.ok(report.occurrences.some(({ code, suppressed }) => code === diagnostics.lintDateOnly.code && suppressed));
+  const reads = (result) => result.stderr.match(/^READ .+$/gmu) ?? [];
+  assert.ok(reads(plain).includes("READ docs/source.md"), plain.stderr);
+  assert.deepEqual(reads(verbose), reads(plain));
+
+  const normPolicy = `  attributes:\n    fak-conform:\n      validate:\n        suppress: [${diagnostics.structure.code}]`;
+  put(cwd, "knowledge.md", manifest({ id: "invalid id", extra: normPolicy }));
+  const partial = traced("--lint", "--verbose");
+  const detection = partial.stderr.indexOf(`DETECTED ${diagnostics.structure.code}`);
+  const laterRead = partial.stderr.indexOf("READ docs/source.md");
+  assert.ok(detection >= 0 && laterRead > detection, partial.stderr);
+  assert.ok(JSON.parse(partial.stdout).occurrences.some(({ code, suppressed }) =>
+    code === diagnostics.structure.code && suppressed));
 });

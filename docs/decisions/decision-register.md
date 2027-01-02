@@ -21,7 +21,7 @@ The [implementation proposal](../planning/implementation-proposal.md#supported-s
 |---|---|---|
 | [CLI-D001](#cli-d001--product-identity-and-repository-boundary) | Product identity and repository boundary | Founder-approved |
 | [CLI-D002](#cli-d002--reusable-capabilities) | Reusable capabilities | Covered by CLI-D023 |
-| [CLI-D003](#cli-d003--conformance-versus-additive-lint) | Conformance versus additive lint | Founder-approved; implementation gating choice pending |
+| [CLI-D003](#cli-d003--conformance-versus-additive-lint) | Conformance versus additive lint | Founder-approved; whole-base MVP gate selected in PR #16 |
 | [CLI-D004](#cli-d004--local-first-read-only) | Local-first read-only | Covered by CLI-D006 and CLI-D035–036 |
 | [CLI-D005](#cli-d005--knowledge-base-target-selection) | Knowledge base target selection | Founder-directed |
 | [CLI-D006](#cli-d006--assessment-boundary) | Assessment boundary | Founder-approved |
@@ -79,9 +79,11 @@ The [implementation proposal](../planning/implementation-proposal.md#supported-s
 
 ## CLI-D003 — Conformance versus additive lint
 
-**Status:** Founder-approved; implementation gating choice pending.
+**Status:** Founder-approved. PR #16 selects whole-base gating for the MVP.
 
 **Decision / direction:** Normative validation always runs. Optional --lint adds advisory quality/usage checks; advisories do not become normative requirements unless adopted by the applicable upstream contract version. Prefer artifact-level linting only after applicable required normative checks and dependencies succeed; simpler whole-base successful-validation gating is explicitly permitted for MVP if materially simpler. Suppressed normative violations still disqualify affected artifacts; required incomplete assessment also blocks eligibility. Disclose skipped lint scope. Do not run advisory checks on artifacts without the necessary validation guarantees.
+
+**Increment 04:** The founder approved whole-base eligibility in [PR #16](https://github.com/NephosIntegration/Formula.Agentic.Knowledge.CLI.Conformance/pull/16). Artifact-level eligibility remains a future consideration.
 
 **Context, alternatives, rationale and consequences:** Alternatives: undifferentiated findings, separate tools, or unified analysis with separate result domains. Unified analysis avoids duplicate parsing/work; gating avoids misleading advice. Artifact-level gating improves useful feedback but must not induce speculative recovery. Whole-base gating may reduce coverage. Document suppression caveats.
 

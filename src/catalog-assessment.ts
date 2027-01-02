@@ -6,7 +6,7 @@
  */
 import { basename, dirname, join, relative, sep } from "node:path";
 import { loadCollectionValidators } from "./contract.js";
-import type { Artifact, DiagnosticKey } from "./diagnostics.js";
+import { recordFinding, type Artifact, type DiagnosticKey } from "./diagnostics.js";
 import { addressedUnit, identity } from "./identity.js";
 import { limits } from "./limits.js";
 import {
@@ -46,7 +46,7 @@ function location(root: string, path: string, artifactType: string): Artifact | 
  * declared the relationship. Keep the references separate for report consumers.
  */
 function finding(evidence: Evidence, key: DiagnosticKey, message: string, location?: Artifact, context?: Artifact): void {
-  evidence.findings.push({ key, message, ...(location && { location }), ...(context && { context }) });
+  recordFinding(evidence, { key, message, ...(location && { location }), ...(context && { context }) });
 }
 
 function gap(

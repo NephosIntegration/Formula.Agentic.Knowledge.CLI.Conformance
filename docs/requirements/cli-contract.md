@@ -13,11 +13,9 @@ tags:
 
 # CLI interface and reporting direction
 
-These requirements and examples describe the full target interface under CLI-D028. The [foundation change](../../openspec/changes/archive/2026-12-29-establish-fak-conform-foundation/proposal.md) implements a subset for the first manifest assessment. The [draft JSON Schema and examples](report/README.md) also cover later capabilities.
+The assessment command follows CLI-D028. See the [JSON Schema and examples](report/README.md) for the final report.
 
 ## Invocation
-
-These examples include future options. Run the foundation executable with `--help` for its available options.
 
 ```sh
 fak-conform
@@ -41,6 +39,17 @@ fak-conform --lint --strict --fail-on-warnings --json --verbose
 
 Invalid invocation, absent root manifest, malformed effective config, failure to reliably complete: exit 2. Old positional validate/lint commands are not supported.
 
+## Optional lint
+
+Run `fak-conform --lint` to add these built-in advisories after required validation succeeds for the whole selected base. An incomplete validation or any established violation, including a suppressed one, prevents lint and is disclosed in the report.
+
+| Diagnostic | Trigger |
+|---|---|
+| `FAK-LINT-ADVISORY-OKF_DATE_ONLY_PROVENANCE` | An inspected OKF concept uses a valid date without a time in assessed generation or verification metadata. Use a date-time with a UTC offset when the exact time is known. |
+| `FAK-LINT-ADVISORY-OKF_INDEX_WITHOUT_ENTRIES` | A recognized OKF index has a section and no navigation entries. Add entries when material is available. |
+
+Both rules report warnings, so a complete conformant assessment can exit 1 with `--fail-on-warnings`. Verbose stderr shows findings as `DETECTED` before policy, including findings subsequently suppressed. For final evaluated findings and policy status, use the terminal summary or `--json` stdout.
+
 ## Local policy versus conformance
 
 | Condition | Normative conformance | Overall complete | Exit |
@@ -57,7 +66,7 @@ Ineligible or unrequested lint is disclosed where appropriate, not unconfirmed. 
 
 Invalid invocation or configuration may leave no established scope or effective policy. For a JSON assessment failure, retain independently established facts and omit unavailable fields. Report an operational failure and exit 2. See the [application acceptance invariants and examples](report/README.md#application-acceptance-invariants) for cross-capability limitations, uncertain ownership and known violations in partial reports.
 
-## Configuration (illustrative, not runtime-validated schema)
+## Configuration
 
 Within the existing `x-fak-knowledge-base` mapping, use the attributes extension for manifest policy, for example:
 
@@ -69,15 +78,16 @@ attributes:
         - FAK-COMMON-ADVISORY-UNKNOWN_SUPPRESSION_ID
     validate:
       suppress:
-        - FAK-VALIDATE-NORMATIVE-SOURCE_ID_MISMATCH
+        - FAK-VALIDATE-NORMATIVE-MANAGED_SOURCE_ID_MISMATCH
     lint:
       suppress:
-        - FAK-LINT-ADVISORY-MISSING_NAVIGATION
+        - FAK-LINT-ADVISORY-OKF_INDEX_WITHOUT_ENTRIES
 ```
 
-The general namespace and suppression vocabulary are accepted direction. The latter two code names are illustrative, not a promised inventory. No suppressions are configured in this seed. Catalog-entry policy lives under its own FAK attributes extension (same tool namespace concept), applies only to that entry and its applicable source relationship. Source-embedded suppression has no policy authority. The exact matching syntax and explicit external config schema remain implementation decisions. No implicit rule skipping or custom rule definitions.
+Suppressions apply base-wide under the authorized policy. Catalog-entry suppression is deferred. Source metadata has no suppression authority.
 
-- EMBEDDED uses base-wide and applicable catalog-local policy.
+- EMBEDDED evaluates `lint.suppress` only when lint is requested.
+- An explicit file uses top-level `common`, `validate`, `lint` and `limits` sections. Its lint suppression list is validated on every assessment invocation.
 - EXPLICIT replaces all embedded policy; an explicit empty suppression list does not merge defaults from the manifest.
 - STRICT bypasses embedded tool policy without bypassing normative artifact checks.
 - Known nonsuppressible operational identifiers in effective suppression config are configuration errors even if never encountered.

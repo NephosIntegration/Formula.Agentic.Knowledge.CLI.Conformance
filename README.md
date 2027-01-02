@@ -20,6 +20,17 @@ For reverse assessment, selecting a base asserts ownership of its marked managed
 
 Completed assessments report evidence-derived conformance and policy outcomes: exit 0 when policy passes, exit 1 when a complete assessment fails policy, and exit 2 when required evidence is unavailable. Other-base catalog inquiry remains outside this local assessment. The report distinguishes established violations from unavailable evidence and records effective local policy when available. The package is private and intended for development and review.
 
+## Advisory lint
+
+Add `--lint` after building or installing the CLI. Once the selected base passes required normative checks, lint can suggest more precise generation or verification timestamps and navigation entries for empty OKF indexes.
+
+```sh
+node dist/cli.js --base-path ./knowledge-base --lint --json
+node dist/cli.js --base-path ./knowledge-base --lint --strict --fail-on-warnings
+```
+
+Advisory findings preserve normative conformance. Use `--fail-on-warnings` to fail local policy on unsuppressed warnings, and `--verbose` to stream detections before suppression to stderr. See [lint and configuration](docs/requirements/cli-contract.md#optional-lint).
+
 ## Project knowledge
 
 Begin with the [knowledge manifest](knowledge.md), [catalog](catalog/index.md), or [knowledge-base home](docs/project/home.md). See the [architecture](docs/architecture/architecture.md), [requirements](docs/requirements/requirements.md), [roadmap](docs/planning/roadmap.md), and [foundation change](openspec/changes/archive/2026-12-29-establish-fak-conform-foundation/proposal.md). Historical feasibility research remains isolated under `research/`.

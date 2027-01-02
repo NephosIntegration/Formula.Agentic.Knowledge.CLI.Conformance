@@ -1,10 +1,12 @@
 /**
- * Canonical diagnostic definitions for the foundation slice. A new check
+ * Canonical diagnostic definitions for assessment. A new check
  * registers its stable identifier, trigger, classification and policy here.
  * Occurrences provide context and reference a definition key. Future
  * knowledge generation can use this registry without inspecting call sites.
  */
-type Origin = "COMMON" | "VALIDATE";
+import type { Evidence } from "./report.js";
+
+type Origin = "COMMON" | "VALIDATE" | "LINT";
 type Category = "OPERATIONAL" | "NORMATIVE" | "ADVISORY";
 
 function definition(
@@ -88,6 +90,10 @@ export const diagnostics = Object.freeze({
     "Established bundle-root metadata violates applicable logical or native field requirements."),
   unknownSuppression: definition("COMMON", "ADVISORY", "UNKNOWN_SUPPRESSION_ID",
     "Effective policy names a well-formed diagnostic code outside the registry.", "WARNING"),
+  lintDateOnly: definition("LINT", "ADVISORY", "OKF_DATE_ONLY_PROVENANCE",
+    "An assessed generation or verification timestamp uses a permitted date-only value.", "WARNING"),
+  lintEmptyIndex: definition("LINT", "ADVISORY", "OKF_INDEX_WITHOUT_ENTRIES",
+    "An established index has sections but no recognized navigation entries.", "WARNING"),
   internal: definition("COMMON", "OPERATIONAL", "ASSESSMENT_INTERRUPTED",
     "An unexpected failure interrupted assessment."),
 });
@@ -108,3 +114,9 @@ export interface Finding {
 }
 
 export const definitionsByCode = new Map<string, (typeof diagnostics)[DiagnosticKey]>(Object.values(diagnostics).map((entry) => [entry.code, entry]));
+
+/** Record a raw detection once and notify the optional pre-policy observer. */
+export function recordFinding(evidence: Evidence, finding: Finding): void {
+  evidence.findings.push(finding);
+  evidence.onFinding?.(finding);
+}
